@@ -1,0 +1,22 @@
+{
+  "name": "kent-fine-touch",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace frontend",
+    "build": "npm run build --workspace frontend",
+    "lint": "npm run lint --workspace frontend",
+    "typecheck": "tsc --noEmit -p tsconfig.tools.json && npm run typecheck --workspace frontend",
+    "import:products": "tsx migration/shopify/import.ts",
+    "media:download": "tsx migration/shopify/download-media.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "tsx": "^4.21.0"
+  }
+}

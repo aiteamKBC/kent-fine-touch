@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.env*
+!.env.example
+products_export*.csv
+migration/shopify/*.csv
+database/local/
+migration/shopify/reports/
+frontend/public/media/
+playwright-report/
+test-results/
+*.log
+.DS_Store

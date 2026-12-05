@@ -1,0 +1,67 @@
+# Kent Fine Touch
+
+A bilingual local storefront and product-management preview built with Next.js App Router, React, TypeScript and Tailwind CSS. Arabic is the default. No Shopify API or production service is required.
+
+## Windows quick start
+
+Open PowerShell in `C:\Users\KENT\Projects\Kent-Fine-Touch`:
+
+```powershell
+npm.cmd ci
+npm.cmd run import:products
+npm.cmd run dev
+```
+
+Open **http://127.0.0.1:3000/ar** (Arabic), **http://127.0.0.1:3000/en** (English), or **http://127.0.0.1:3000/admin** (local administration). Keep the terminal running; Ctrl+C stops it. Restart from the project root with `npm.cmd run dev`. Do not change PowerShell execution policy.
+
+The canonical private CSV is `migration/shopify/products_export_1.csv`. The supplied root CSV and both supplied root logos remain intact. CSVs are intentionally ignored by Git. On a fresh checkout, copy your private CSV into that canonical location before importing. An absent CSV produces an explicit error; the UI can run empty without it.
+
+## Local product management
+
+At `/admin`, choose **Editor**, **Admin**, or **Super Admin** to start the explicitly labeled development preview. The Products page contains all non-deleted products, including Hidden products. Search, filter, add, edit prices/stock/options/images/bilingual descriptions, change visibility, configure customization, and soft-delete. Save updates the server-side local files and storefront on refresh. New products default to Active. Zero prices and incomplete variants cannot be added to the cart.
+
+This role selector is not staff authentication. It works only in `next dev`, on localhost/127.0.0.1, and is disabled in a production build. A signed HttpOnly cookie lasts up to eight hours; restarting the server invalidates sessions. Editor restrictions are checked in the UI and mutation/read handlers. There is no production customer authentication, checkout, order placement or payment processing.
+
+## Commands
+
+```powershell
+npm.cmd run dev
+npm.cmd run build
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run import:products
+npm.cmd test
+npm.cmd exec -- playwright install chromium
+npm.cmd exec -- playwright test
+```
+
+Run browser tests while the local dev server is listening on port 3000. They create and soft-delete isolated verification products and retain their local audit records; they do not alter imported products. Screenshots and traces are in ignored `test-results/`. Unit tests reconcile the supplied private export and test multiline CSV, sanitization, identities, visibility, permissions, stock and default status.
+
+`npm.cmd run build` checks a production build. To inspect it, stop dev first, then run `npm.cmd run start --workspace frontend`; administration preview remains disabled. Use `npm.cmd run dev` for product management.
+
+## Data and media
+
+- `database/local/imported.json`: private source snapshot with raw migration references.
+- `database/local/editorial.json`: local editorial overrides and audit trail (actor, timestamp, before/after). Back up this directory; it is ignored by Git.
+- `migration/shopify/reports/import-report.json`: detailed private reconciliation report.
+- `database/local/media.json`: mapping from source URL to verified local WebP preview asset.
+- `frontend/public/media/`: downloaded preview photos; ignored by Git.
+- Cart and wishlist are browser-local and survive refresh. They do not represent production orders.
+
+Re-running the importer replaces only the source snapshot, keyed by stable IDs. Local edits and soft deletion records take precedence as complete editorial overrides; upstream changes to edited products require deliberate reconciliation. Products absent from a subsequent CSV are not treated as an authorized deletion; review removals manually. Raw rows preserve prices, original inventory, options, weights, costs, metafields and source status privately. No invented Shopify numeric IDs are added.
+
+Download visible images first, resume after interruption, or opt into the complete migration queue:
+
+```powershell
+npm.cmd run media:download -- --limit=55
+npm.cmd run media:download
+npm.cmd run media:download -- --all
+```
+
+The downloader prioritizes all Active primary photos, then Active galleries, then Hidden media only with `--all`. It accepts the supplied Shopify CDN host, decodes source images, saves bounded WebP preview copies and verifies the saved file. The checkpoint manifest persists after each success. Existing entries are re-opened before skipping. Failed URLs are reported and retried on the next run. Run one downloader at a time. Full-size archival originals and independent production object storage remain pending; gallery URLs absent from the manifest still depend on Shopify CDN.
+
+## Structure and direction
+
+`frontend/` contains the runnable app; `migration/shopify/` the importer/downloader; `assets/brand/` preserved logo copies; `backend/` and `database/` the future architecture contracts; `documentation/` approved scope and implementation status. Next.js/React dependencies and root `package-lock.json` are checked in. Self-hosted Noto Sans Arabic fonts include their OFL license.
+
+See [the project brief](documentation/PROJECT_BRIEF.md), [implementation status](documentation/IMPLEMENTATION_STATUS.md), and [API contract](backend/API_CONTRACT.md). Future NestJS/PostgreSQL/Prisma/S3 services are not required to run this preview.
