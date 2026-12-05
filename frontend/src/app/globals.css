@@ -7,6 +7,7 @@
   --font-sans: var(--font-kent), Arial, sans-serif;
 }
 :root {
+  --font-kent: var(--font-tajawal-arabic), var(--font-tajawal-latin);
   --orange: #f07820;
   --cream: #f5f1eb;
   --ink: #171717;

@@ -2,7 +2,7 @@
 
 ## Working locally
 
-- Next.js **16.5.0** App Router, React **19.3.1**, TypeScript, Tailwind CSS **4.3.5**, npm workspaces and root lockfile. Self-hosted Noto Sans Arabic; original logo variants preserved in `assets/brand/` and original export preserved privately in `migration/shopify/`.
+- Next.js **16.5.0** App Router, React **19.3.1**, TypeScript, Tailwind CSS **4.3.5**, npm workspaces and root lockfile. Per the owner's font preference, self-hosted **Tajawal** serves Arabic and Latin text throughout the storefront and administration, with local 400/500/700 font files and OFL license; original logo variants preserved in `assets/brand/` and original export preserved privately in `migration/shopify/`.
 - Light Premium responsive Arabic/RTL and English/LTR storefront. Root server HTML direction comes from the URL; language choice is remembered. Bilingual navigation, controls, form layouts and EGP formatting. Source Arabic remains the explicit fallback for missing English product content.
 - Homepage in approved order: hero, categories, products, story, why choose us; header/footer. Genuine review content is unavailable, so no reviews section is rendered. No prohibited merchandising sections, metrics or fabricated promises.
 - All-product/category/detail routes, ordered image galleries, real options/variants, source HTML sanitized before display, source materials/color and source-provided dimensions/components in the description. Same-category related items only for known categories. Search, category/material/color/availability filters and price sorting.
@@ -59,6 +59,7 @@ While completing this step, an actual temporary Windows `EPERM` rename failure e
 - Browser checks create temporary local products and soft-delete them, preserving audit references. The non-deleted catalog remains 213 products. No imported product was edited by those checks.
 - After source-file organization: importing from the canonical CSV and all seven focused tests passed again. A read-only Chromium check loaded the logos on Arabic, English and administration pages; both served PNGs matched their original SHA-256 values. The public API still returned 47 products. No application code, layout or behavior changed in the organization commit.
 - After the separate media continuation: all 652 Active image files were re-opened and their dimensions verified. The public API returned 47 products with zero remote gallery/variant photo URLs. In Chromium with Shopify CDN blocked, the main and last gallery images loaded for representative Office Sets, Office Accessories and Crystal Stands products.
+- After switching to Tajawal: lint, TypeScript and the production build passed. Chromium's rendered-font inspection confirmed Tajawal on Arabic, English and administration pages at desktop (1440px) and mobile (390px) widths, without horizontal overflow or external font requests. Previous Noto font files/dependency were replaced with locally licensed Tajawal Arabic/Latin assets.
 
 ## Pending production scope
 

@@ -2,14 +2,24 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
-const font = localFont({
+const tajawalArabic = localFont({
   src: [
-    { path: "./fonts/noto-sans-arabic-400.woff2", weight: "400" },
-    { path: "./fonts/noto-sans-arabic-500.woff2", weight: "500" },
-    { path: "./fonts/noto-sans-arabic-600.woff2", weight: "600" },
-    { path: "./fonts/noto-sans-arabic-700.woff2", weight: "700" },
+    { path: "./fonts/tajawal-arabic-400.woff2", weight: "400" },
+    { path: "./fonts/tajawal-arabic-500.woff2", weight: "500" },
+    { path: "./fonts/tajawal-arabic-700.woff2", weight: "700" },
   ],
-  variable: "--font-kent",
+  variable: "--font-tajawal-arabic",
+  adjustFontFallback: false,
+  display: "swap",
+});
+const tajawalLatin = localFont({
+  src: [
+    { path: "./fonts/tajawal-latin-400.woff2", weight: "400" },
+    { path: "./fonts/tajawal-latin-500.woff2", weight: "500" },
+    { path: "./fonts/tajawal-latin-700.woff2", weight: "700" },
+  ],
+  variable: "--font-tajawal-latin",
+  adjustFontFallback: false,
   display: "swap",
 });
 export const metadata: Metadata = {
@@ -33,7 +43,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
-      className={font.variable}
+      className={`${tajawalArabic.variable} ${tajawalLatin.variable}`}
     >
       <body>{children}</body>
     </html>

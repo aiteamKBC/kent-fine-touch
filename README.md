@@ -64,6 +64,6 @@ All **652 distinct photos used by the 47 Active products** now have verified loc
 
 ## Structure and direction
 
-`frontend/` contains the runnable app; `migration/shopify/` the importer/downloader; `assets/brand/` preserved logo copies; `backend/` and `database/` the future architecture contracts; `documentation/` approved scope and implementation status. Next.js/React dependencies and root `package-lock.json` are checked in. Self-hosted Noto Sans Arabic fonts include their OFL license.
+`frontend/` contains the runnable app; `migration/shopify/` the importer/downloader; `assets/brand/` preserved logo copies; `backend/` and `database/` the future architecture contracts; `documentation/` approved scope and implementation status. Next.js/React dependencies and root `package-lock.json` are checked in. Self-hosted Tajawal fonts include Arabic and Latin subsets in weights 400, 500 and 700, together with their OFL license. The storefront and administration share this font without external font requests.
 
 See [the project brief](documentation/PROJECT_BRIEF.md), [implementation status](documentation/IMPLEMENTATION_STATUS.md), and [API contract](backend/API_CONTRACT.md). Future NestJS/PostgreSQL/Prisma/S3 services are not required to run this preview.
