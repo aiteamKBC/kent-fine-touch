@@ -14,7 +14,7 @@ npm.cmd run dev
 
 Open **http://127.0.0.1:3000/ar** (Arabic), **http://127.0.0.1:3000/en** (English), or **http://127.0.0.1:3000/admin** (local administration). Keep the terminal running; Ctrl+C stops it. Restart from the project root with `npm.cmd run dev`. Do not change PowerShell execution policy.
 
-The canonical private CSV is `migration/shopify/products_export_1.csv`. The supplied root CSV and both supplied root logos remain intact. CSVs are intentionally ignored by Git. On a fresh checkout, copy your private CSV into that canonical location before importing. An absent CSV produces an explicit error; the UI can run empty without it.
+The canonical private CSV is `migration/shopify/products_export_1.csv`. The supplied original logo files live in `assets/brand/`; the exact copies needed by the running application are `frontend/public/brand/logo-dark.png` and `frontend/public/brand/logo-light.png`. Root duplicates were removed only after SHA-256 comparisons confirmed that the destination files were identical. No differing file was overwritten. CSVs are intentionally ignored by Git. On a fresh checkout, copy your private CSV into that canonical location before importing. An absent CSV produces an explicit error; the UI can run empty without it.
 
 ## Local product management
 

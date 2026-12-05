@@ -2,7 +2,7 @@
 
 ## Working locally
 
-- Next.js **16.5.0** App Router, React **19.3.1**, TypeScript, Tailwind CSS **4.3.5**, npm workspaces and root lockfile. Self-hosted Noto Sans Arabic; original logo variants and root assets preserved.
+- Next.js **16.5.0** App Router, React **19.3.1**, TypeScript, Tailwind CSS **4.3.5**, npm workspaces and root lockfile. Self-hosted Noto Sans Arabic; original logo variants preserved in `assets/brand/` and original export preserved privately in `migration/shopify/`.
 - Light Premium responsive Arabic/RTL and English/LTR storefront. Root server HTML direction comes from the URL; language choice is remembered. Bilingual navigation, controls, form layouts and EGP formatting. Source Arabic remains the explicit fallback for missing English product content.
 - Homepage in approved order: hero, categories, products, story, why choose us; header/footer. Genuine review content is unavailable, so no reviews section is rendered. No prohibited merchandising sections, metrics or fabricated promises.
 - All-product/category/detail routes, ordered image galleries, real options/variants, source HTML sanitized before display, source materials/color and source-provided dimensions/components in the description. Same-category related items only for known categories. Search, category/material/color/availability filters and price sorting.
@@ -33,7 +33,7 @@
 
 Active category counts: Office Sets 22, Office Accessories 12, Crystal Stands 10, unclassified/other 3. Known source product types map to product categories; tags never become purported Shopify collections. The 81 uncertain records remain available for staff classification.
 
-Source CSV hashes match between the untouched root original and canonical private copy. Stable product and variant IDs derive from handle/options/occurrence, not SKU. Full raw source rows preserve private historical prices, costs, weights, inventory, metafields and original status. There are no invented Shopify numeric IDs.
+Before organizing the source files, SHA-256 comparisons confirmed that both root logo files matched their counterparts in `assets/brand/`, and the root CSV matched `migration/shopify/products_export_1.csv` byte for byte. Only those identical root duplicates were removed; canonical originals and the runtime logo copies were retained without replacement. The private CSV SHA-256 remains `8B8A69238FA3346D5916A1DD0E7FCD79A8709DA603AAF3985A7F965AD36E587A`. Stable product and variant IDs derive from handle/options/occurrence, not SKU. Full raw source rows preserve private historical prices, costs, weights, inventory, metafields and original status. There are no invented Shopify numeric IDs.
 
 **160** source images have independently stored, decoded and verified local WebP preview copies, including all 47 Active primary photos. Remaining gallery/admin photos still depend on Shopify CDN. Full-size archival media migration and S3 storage are not complete. The downloader can resume from its checkpoint and reports failures privately.
 
@@ -54,6 +54,7 @@ Source CSV hashes match between the untouched root original and canonical privat
 - TypeScript (application + importer/tests), ESLint and optimized production build passed. npm audit: no known vulnerabilities in installed dependencies.
 - Separate production server check confirmed public pages return 200, private product API returns 401 anonymously, and development role-session creation returns 403. The production server is stopped after verification; the requested dev server remains available on port 3000.
 - Browser checks create temporary local products and soft-delete them, preserving audit references. The non-deleted catalog remains 213 products. No imported product was edited by those checks.
+- After source-file organization: importing from the canonical CSV and all seven focused tests passed again. A read-only Chromium check loaded the logos on Arabic, English and administration pages; both served PNGs matched their original SHA-256 values. The public API still returned 47 products. No application code, layout or behavior changed in the organization commit.
 
 ## Pending production scope
 

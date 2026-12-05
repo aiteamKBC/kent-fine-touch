@@ -4,7 +4,7 @@
 
 Executive office desk sets, individual office accessories, crystal stands and clocks. Reference store: https://kentwnl.com/. Shopify is a migration source only. The final platform is independent: custom frontend/backend/database, customer accounts, administration, orders, inventory, payments, shipping and CMS.
 
-The immediate milestone is a polished functional local frontend, actual CSV import and persistent product-management preview. No Shopify API, developer account, payment credentials, production database or GitHub remote is required. Use the existing checkout, retain root originals, and do not inspect unrelated computer folders.
+The immediate milestone is a polished functional local frontend, actual CSV import and persistent product-management preview. No Shopify API, developer account, payment credentials, production database or GitHub remote is required. Use the existing checkout and do not inspect unrelated computer folders. Per the owner's subsequent organization instruction, preserve original logos in `assets/brand/` and the private original export in `migration/shopify/`, with no redundant root copies. Compare existing destinations before moving: identical duplicates may be removed, but differing files must never be overwritten or discarded. Keep the exact runtime logo copies in `frontend/public/brand/`.
 
 ## Foundation
 
