@@ -35,7 +35,7 @@ npm.cmd exec -- playwright install chromium
 npm.cmd exec -- playwright test
 ```
 
-Run browser tests while the local dev server is listening on port 3000. They create and soft-delete isolated verification products and retain their local audit records; they do not alter imported products. Screenshots and traces are in ignored `test-results/`. Unit tests reconcile the supplied private export and test multiline CSV, sanitization, identities, visibility, permissions, stock and default status.
+Run browser tests while the local dev server is listening on port 3000. They create and soft-delete isolated verification products and retain their local audit records; they do not alter imported products. Screenshots and traces are in ignored `test-results/`. Unit tests reconcile the supplied private export and test multiline CSV, sanitization, identities, visibility, permissions, stock and default status. Media checkpoint regression tests cover temporary Windows locks, recovery after a failed save, and concurrent saves preserving the newest manifest.
 
 `npm.cmd run build` checks a production build. To inspect it, stop dev first, then run `npm.cmd run start --workspace frontend`; administration preview remains disabled. Use `npm.cmd run dev` for product management.
 
@@ -58,7 +58,9 @@ npm.cmd run media:download
 npm.cmd run media:download -- --all
 ```
 
-The downloader prioritizes all Active primary photos, then Active galleries, then Hidden media only with `--all`. It accepts the supplied Shopify CDN host, decodes source images, saves bounded WebP preview copies and verifies the saved file. The checkpoint manifest persists after each success. Existing entries are re-opened before skipping. Failed URLs are reported and retried on the next run. Run one downloader at a time. Full-size archival originals and independent production object storage remain pending; gallery URLs absent from the manifest still depend on Shopify CDN.
+The downloader prioritizes all Active primary photos, then Active galleries, then Hidden media only with `--all`. It accepts the supplied Shopify CDN host, decodes source images, saves bounded WebP preview copies and verifies the saved file. The checkpoint manifest persists atomically after each success, with bounded retries for temporary Windows file locks. A failed checkpoint does not prevent subsequent saves; checkpoint warnings are reported separately from failed image downloads, and final checkpoint failure stops the command. Existing entries are re-opened before skipping. Reports distinguish new downloads, verified existing files, and remaining Active/full-catalog images. Failed URLs are reported and retried on the next run. Run one downloader at a time.
+
+All **652 distinct photos used by the 47 Active products** now have verified local preview copies, including galleries and variant photos. Public photo responses use `/media/` paths and were checked with Shopify CDN blocked in Chromium. Hidden-product photos used in administration, full-size archival originals and independent production object storage remain pending; any source image URL not mapped by the adapter still depends on its original host.
 
 ## Structure and direction
 

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { Product } from "../../frontend/src/lib/model";
+import { createJsonCheckpoint } from "./checkpoint";
 const root = process.cwd();
 const dir = path.join(root, "frontend/public/media");
 await mkdir(dir, { recursive: true });
@@ -23,21 +24,14 @@ const queue = [
 ].filter((x): x is string => !!x);
 const limitArg = process.argv.find((a) => a.startsWith("--limit="));
 const limit = limitArg ? Number(limitArg.split("=")[1]) : queue.length;
-const urls = [...new Set(queue)].slice(0, limit);
+const requestedUrls = [...new Set(queue)].slice(0, limit);
+const urls = [...requestedUrls];
 let done = 0;
+let verifiedExisting = 0;
 const failures: { url: string; error: string }[] = [];
+const checkpointWarnings: { url: string; error: string }[] = [];
 const sharp = (await import("sharp")).default;
-let checkpointQueue = Promise.resolve();
-function checkpoint() {
-  const snapshot = JSON.stringify(manifest, null, 2);
-  checkpointQueue = checkpointQueue
-    .then(() => writeFile(manifestPath + ".tmp", snapshot))
-    .then(async () => {
-      const { rename } = await import("node:fs/promises");
-      await rename(manifestPath + ".tmp", manifestPath);
-    });
-  return checkpointQueue;
-}
+const checkpoint = createJsonCheckpoint(manifestPath);
 async function worker() {
   for (;;) {
     const url = urls.shift();
@@ -47,6 +41,7 @@ async function worker() {
         await sharp(
           path.join(root, "frontend/public", manifest[url]),
         ).metadata();
+        verifiedExisting++;
         continue;
       } catch {
         delete manifest[url];
@@ -74,21 +69,36 @@ async function worker() {
       await sharp(path.join(dir, filename)).metadata();
       manifest[url] = `/media/${filename}`;
       done++;
-      await checkpoint();
+      try {
+        await checkpoint(manifest);
+      } catch (error) {
+        checkpointWarnings.push({ url, error: String(error) });
+      }
     } catch (e) {
       failures.push({ url, error: String(e) });
     }
   }
 }
 await Promise.all(Array.from({ length: 5 }, worker));
-await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+// Also checkpoint all verified existing files on a rerun. Fail visibly if the
+// final manifest cannot be persisted; never fall back to a partial JSON write.
+await checkpoint(manifest);
 await writeFile(
   path.join(root, "migration/shopify/reports/media-report.json"),
   JSON.stringify(
     {
+      requested: requestedUrls.length,
       downloaded: done,
+      verifiedExisting,
       totalStored: Object.keys(manifest).length,
+      remainingActiveImages: [
+        ...new Set(active.flatMap((p) => p.images.map((i) => i.url))),
+      ].filter((url) => !manifest[url]).length,
+      remainingCatalogImages: [
+        ...new Set(products.flatMap((p) => p.images.map((i) => i.url))),
+      ].filter((url) => !manifest[url]).length,
       failures,
+      checkpointWarnings,
       remainingRemote:
         "Gallery URLs absent from media.json still depend on Shopify CDN.",
     },
@@ -97,7 +107,10 @@ await writeFile(
   ),
 );
 console.log({
+  requested: requestedUrls.length,
   downloaded: done,
+  verifiedExisting,
   totalStored: Object.keys(manifest).length,
   failures: failures.length,
+  checkpointWarnings: checkpointWarnings.length,
 });

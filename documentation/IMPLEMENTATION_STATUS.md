@@ -35,7 +35,9 @@ Active category counts: Office Sets 22, Office Accessories 12, Crystal Stands 10
 
 Before organizing the source files, SHA-256 comparisons confirmed that both root logo files matched their counterparts in `assets/brand/`, and the root CSV matched `migration/shopify/products_export_1.csv` byte for byte. Only those identical root duplicates were removed; canonical originals and the runtime logo copies were retained without replacement. The private CSV SHA-256 remains `8B8A69238FA3346D5916A1DD0E7FCD79A8709DA603AAF3985A7F965AD36E587A`. Stable product and variant IDs derive from handle/options/occurrence, not SKU. Full raw source rows preserve private historical prices, costs, weights, inventory, metafields and original status. There are no invented Shopify numeric IDs.
 
-**160** source images have independently stored, decoded and verified local WebP preview copies, including all 47 Active primary photos. Remaining gallery/admin photos still depend on Shopify CDN. Full-size archival media migration and S3 storage are not complete. The downloader can resume from its checkpoint and reports failures privately.
+**652** distinct source images now have independently stored, decoded and verified local WebP preview copies, covering every gallery/variant photo for all 47 Active products. This continuation added 492 images to the previous 160. Public product image URLs all resolve to local `/media/` paths. The remaining 1,049 distinct catalog source URLs belong outside the Active image set; administration still uses source photo URLs. Full-size archival media migration and S3 storage are not complete.
+
+While completing this step, an actual temporary Windows `EPERM` rename failure exposed a checkpoint queue that stopped attempting later saves. The migration tool now retries temporary locks, preserves the previous valid manifest on failure, allows later checkpoints to proceed, and saves the final manifest atomically. Checkpoint warnings and image download failures are reported separately. A rerun verified all 652 files, downloaded no duplicate images, and reported zero image failures or checkpoint warnings. The storefront code and design were not changed.
 
 ## Preview-only interfaces
 
@@ -49,12 +51,14 @@ Before organizing the source files, SHA-256 comparisons confirmed that both root
 ## Verification performed
 
 - Seven focused automated tests passed: actual export reconciliation, stable identities, multiline/quoted UTF-8 CSV, image extraction, sanitization, visibility, permissions, tracked/untracked/continue stock behavior, positive-price purchase rules and Active defaults.
+- Three additional media checkpoint regression tests passed for temporary Windows locks, preserving valid JSON and resuming after failure, and serialized concurrent saves. The current focused test suite totals ten passing tests; TypeScript checks also passed for the added migration code/tests.
 - Five Playwright browser/integration tests passed in Chromium: anonymous/Hidden protection, Editor API restrictions, persistent price/stock/status changes and audit, tracked exhaustion, UI product creation, customization-distinct cart lines, import preserving editorial changes, search, variants, cart/wishlist refresh, language switching, mobile menu, mobile RTL/LTR overflow and dialog keyboard focus/Escape.
 - Desktop 1440×1000 and mobile 390×844 screenshots were generated and visually inspected. Corrected logo selection, story-image overflow and dialog initial focus. Screenshots/traces are ignored under `test-results/`.
 - TypeScript (application + importer/tests), ESLint and optimized production build passed. npm audit: no known vulnerabilities in installed dependencies.
 - Separate production server check confirmed public pages return 200, private product API returns 401 anonymously, and development role-session creation returns 403. The production server is stopped after verification; the requested dev server remains available on port 3000.
 - Browser checks create temporary local products and soft-delete them, preserving audit references. The non-deleted catalog remains 213 products. No imported product was edited by those checks.
 - After source-file organization: importing from the canonical CSV and all seven focused tests passed again. A read-only Chromium check loaded the logos on Arabic, English and administration pages; both served PNGs matched their original SHA-256 values. The public API still returned 47 products. No application code, layout or behavior changed in the organization commit.
+- After the separate media continuation: all 652 Active image files were re-opened and their dimensions verified. The public API returned 47 products with zero remote gallery/variant photo URLs. In Chromium with Shopify CDN blocked, the main and last gallery images loaded for representative Office Sets, Office Accessories and Crystal Stands products.
 
 ## Pending production scope
 
