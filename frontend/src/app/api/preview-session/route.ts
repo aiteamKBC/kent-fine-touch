@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { roles, sameOrigin, signRole } from "@/lib/auth";
+import { isRole, sameOrigin, signRole } from "@/lib/auth";
 export async function POST(request: Request) {
   if (process.env.NODE_ENV !== "development" || !sameOrigin(request))
     return NextResponse.json(
@@ -7,7 +7,8 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   const { role } = await request.json().catch(() => ({}));
-  if (!roles.includes(role))
+  // Only SUPER_ADMIN and ADMIN exist; the removed EDITOR role is rejected.
+  if (!isRole(role))
     return NextResponse.json(
       { error: "Invalid role / دور غير صالح" },
       { status: 400 },

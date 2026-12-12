@@ -1,0 +1,66 @@
+:global(.storefront):has(.dock) {
+  --whatsapp-size: 52px;
+  --whatsapp-left: max(32px, env(safe-area-inset-left));
+  --whatsapp-inset: max(36px, env(safe-area-inset-bottom));
+}
+
+/* Main ends above the footer. A zero-height sticky dock gives the button that limit. */
+.dock {
+  position: sticky;
+  inset-block-end: 0;
+  block-size: 0;
+  z-index: 25;
+}
+
+.button {
+  position: absolute;
+  left: var(--whatsapp-left);
+  inset-block-end: var(--whatsapp-inset);
+  display: grid;
+  place-items: center;
+  inline-size: var(--whatsapp-size);
+  block-size: var(--whatsapp-size);
+  border: 1px solid #e5f0e8;
+  border-radius: 50%;
+  background-color: #4fcb7a;
+  box-shadow: 0 3px 10px #173e2726;
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.button > img {
+  inline-size: calc(var(--whatsapp-size) / 2);
+  block-size: auto;
+  filter: drop-shadow(0 1px 1px #173e2740);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background-color: #45c071;
+    box-shadow: 0 4px 12px #173e2730;
+  }
+}
+
+.button:focus-visible {
+  outline: 2px solid #12623d;
+  outline-offset: 3px;
+}
+
+:global(.storefront):has(.dock) > :global(.toast) {
+  bottom: calc(var(--whatsapp-inset) + var(--whatsapp-size) + 10px);
+}
+
+@media (max-width: 640px) {
+  :global(.storefront):has(.dock) {
+    --whatsapp-size: 46px;
+    --whatsapp-left: max(24px, env(safe-area-inset-left));
+    --whatsapp-inset: max(28px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

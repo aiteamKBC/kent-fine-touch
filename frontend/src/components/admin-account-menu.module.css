@@ -1,0 +1,231 @@
+/* The signed-in member in the top bar and its short menu. Same warm palette
+   as the order alerts panel. */
+.wrap {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  block-size: 48px;
+  padding-block: 4px;
+  padding-inline: 4px 10px;
+  border: 1px solid #e6d8c7;
+  border-radius: 14px;
+  background: #fff;
+  color: #2b241e;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.trigger:hover,
+.open {
+  box-shadow: 0 0 0 3px #f5ebe0;
+}
+.trigger:focus-visible {
+  outline: 2px solid #a8642c;
+  outline-offset: 2px;
+}
+.wrap .trigger :global(.staff-avatar) {
+  inline-size: 38px;
+  block-size: 38px;
+  font-size: 1.05rem;
+  box-shadow: none;
+}
+.trigger :global(.staff-identity) {
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: clamp(76px, 14vw, 160px);
+  line-height: 1.25;
+}
+.trigger :global(.staff-identity) > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trigger :global(.staff-identity) strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.trigger :global(.staff-identity) span {
+  color: #8c8075;
+  font-size: 0.78rem;
+}
+.chevron {
+  flex: none;
+  color: #8c8075;
+  transition: transform 0.15s ease;
+}
+.open .chevron {
+  transform: rotate(180deg);
+}
+
+.menu {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  z-index: 60;
+  inline-size: min(248px, calc(100vw - 24px));
+  overflow: hidden;
+  border: 1px solid #ece4d9;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 28px 60px -24px rgb(107 74 42 / 40%);
+  color: #2b241e;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  border-block-end: 1px solid #efe3d4;
+  background: linear-gradient(160deg, #fbf3e9, #f6eadb);
+}
+.headAvatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 50px;
+  block-size: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6ec, #e9cfae);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 6px 14px -6px rgb(143 79 19 / 40%);
+  color: #7a4a22;
+  font-family: var(--admin-serif, Georgia, serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.headText {
+  display: grid;
+  justify-items: start;
+  min-inline-size: 0;
+}
+.headText strong,
+.email {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.headText strong {
+  font-size: 0.95rem;
+}
+.email {
+  margin-block: 1px 7px;
+  color: #8c8075;
+  font-size: 0.76rem;
+}
+.role {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid #ead9c4;
+  border-radius: 999px;
+  background: #fff;
+  color: #8a4b10;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.list {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.item:hover,
+.item:focus-visible {
+  background: #fbf8f4;
+  outline: none;
+}
+.item:focus-visible {
+  box-shadow: inset 0 0 0 2px #e6d8c7;
+}
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+  background: #f7eee3;
+  color: #a8642c;
+}
+.text {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+.text b {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.text small {
+  color: #8c8075;
+  font-size: 0.76rem;
+}
+.go {
+  flex: none;
+  color: #c2b5a6;
+}
+.foot {
+  padding: 2px 12px 12px;
+}
+.signOut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 42px;
+  border: 1px solid #f6ddd5;
+  border-radius: 12px;
+  background: #fdf2ee;
+  color: #b4432f;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.signOut:hover {
+  background: #fbe7e0;
+}
+.signOut:focus-visible {
+  outline: 2px solid #b4432f;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .trigger {
+    block-size: 40px;
+    padding-inline: 3px 6px;
+    gap: 6px;
+  }
+  .wrap .trigger :global(.staff-avatar) {
+    inline-size: 32px;
+    block-size: 32px;
+    font-size: 0.9rem;
+  }
+  .trigger :global(.staff-identity) {
+    display: none;
+  }
+}

@@ -1,18 +1,21 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { auditEntries } from "./support/backend";
+import path from "node:path";
 import type { Product } from "../frontend/src/lib/model";
-const base = "http://127.0.0.1:3000";
+import { base, dataDir } from "./support/isolated";
 test("public routes and API exclude hidden products; anonymous admin cannot read or mutate", async ({
   request,
 }) => {
   const imported = JSON.parse(
-    await readFile("database/local/imported.json", "utf8"),
+    await readFile(path.join(dataDir, "imported.json"), "utf8"),
   ) as { products: Product[] };
   const hidden = imported.products.find((p) => p.status === "Hidden")!;
+  const active = imported.products.filter((p) => p.status === "Active");
   const r = await request.get(`${base}/api/catalog`);
   expect(r.ok()).toBeTruthy();
   const { products } = await r.json();
-  expect(products).toHaveLength(47);
+  expect(products).toHaveLength(active.length);
   expect(JSON.stringify(products)).not.toContain("Cost per item");
   expect(products.some((p: Product) => p.id === hidden.id)).toBeFalsy();
   expect(
@@ -30,14 +33,14 @@ test("public routes and API exclude hidden products; anonymous admin cannot read
   const admin = await request.get(`${base}/admin`);
   expect(await admin.text()).not.toContain(hidden.title.ar);
 });
-test("Editor mutations persist, default Active, enforce stock and hide direct public access", async ({
+test("Admin mutations persist, default Active, enforce stock and hide direct public access", async ({
   request,
 }) => {
   expect(
     (
       await request.post(`${base}/api/preview-session`, {
         headers: { Origin: base },
-        data: { role: "EDITOR" },
+        data: { role: "ADMIN" },
       })
     ).ok(),
   ).toBeTruthy();
@@ -45,18 +48,14 @@ test("Editor mutations persist, default Active, enforce stock and hide direct pu
     await request.get(`${base}/api/admin/products`)
   ).json();
   expect(catalog.products.length).toBeGreaterThanOrEqual(213);
-  for (const operation of [
-    "orders",
-    "customers",
-    "reports",
-    "payments",
-    "staff",
-    "technical",
-    "design",
-  ])
+  // Admin: commerce operations allowed; staff management and technical
+  // integrations remain Super Admin only.
+  for (const operation of ["orders", "customers", "history", "design"])
     expect((await request.get(`${base}/api/admin/${operation}`)).status()).toBe(
-      403,
+      200,
     );
+  expect((await request.get(`${base}/api/admin/technical`)).status()).toBe(403);
+  expect((await request.get(`${base}/api/admin/staff`)).status()).toBe(403);
   const source: Product = catalog.products[0];
   const handle = `qa-${Date.now()}`;
   const draft = {
@@ -89,9 +88,9 @@ test("Editor mutations persist, default Active, enforce stock and hide direct pu
     ).products.find((p: Product) => p.id === id);
     expect(p.status).toBe("Active");
     expect(p.variants[0].price).toBe(1250);
-    const visible = await request.get(`${base}/en/product/${handle}`);
+    const visible = await request.get(`${base}/ar/product/${handle}`);
     expect(visible.status()).toBe(200);
-    expect(await visible.text()).toContain("Out of stock");
+    expect(await visible.text()).toContain("نفد المخزون");
     p = {
       ...p,
       status: "Hidden",
@@ -114,13 +113,9 @@ test("Editor mutations persist, default Active, enforce stock and hide direct pu
     expect(persisted.status).toBe("Hidden");
     expect(persisted.variants[0].price).toBe(1300);
     expect(persisted.variants[0].inventory).toBe(4);
-    const fsState = JSON.parse(
-      await readFile("database/local/editorial.json", "utf8"),
-    );
     expect(
-      fsState.audit.some(
-        (a: { productId: string; role: string; timestamp: string }) =>
-          a.productId === id && a.role === "EDITOR" && a.timestamp,
+      (await auditEntries("product", id)).some(
+        (a) => a.productId === id && a.role === "ADMIN" && Boolean(a.timestamp),
       ),
     ).toBeTruthy();
     // Missing Origin is rejected even with a valid development role cookie.
@@ -134,15 +129,15 @@ test("Editor mutations persist, default Active, enforce stock and hide direct pu
     });
   }
 });
-test("desktop storefront search, variant selection, cart, wishlist, refresh and language switch", async ({
+test("desktop storefront search, variant selection and cart persist after refresh", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`${base}/ar`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator(".hero h1")).toBeVisible();
+  await expect(page.locator(".home-hero h1")).toBeVisible();
   await page.screenshot({
-    path: "test-results/home-desktop-ar.png",
+    path: test.info().outputPath("home-desktop-ar.png"),
     fullPage: true,
   });
   expect(
@@ -150,29 +145,26 @@ test("desktop storefront search, variant selection, cart, wishlist, refresh and 
       .locator(".hero-image>img")
       .evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0),
   ).toBeTruthy();
-  await page.locator(".language").click();
-  await expect(page).toHaveURL(`${base}/en`);
-  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  await page.goto(`${base}/en/products`);
+  await page.goto(`${base}/ar/products`);
   await page.getByRole("searchbox").count();
   await page.locator(".search-field input").fill("فيلورا");
   await expect(page.locator(".product-card")).toHaveCount(1);
-  await page.locator(".wish-button").click();
   await page.reload();
-  await expect(page.locator(".product-card")).toHaveCount(47);
+  const publicCount = (
+    await (await page.request.get(`${base}/api/catalog`)).json()
+  ).products.length;
+  await expect(page.locator(".product-card")).toHaveCount(publicCount);
   await page.locator(".search-field input").fill("فيلورا");
-  await expect(page.locator(".wish-button")).toHaveClass(/selected/);
+  await expect(page.locator(".product-card")).toHaveCount(1);
   await page.locator(".product-meta h3 a").click();
   await page
-    .locator(".purchase-row")
-    .getByRole("button", { name: "Add to bag", exact: true })
+    .getByRole("button", { name: /^أضف إلى (السلة|الحقيبة)$/ })
+    .first()
     .click();
-  await page.goto(`${base}/en/cart`);
+  await page.goto(`${base}/ar/cart`);
   await expect(page.locator(".cart-line")).toHaveCount(1);
   await page.reload();
   await expect(page.locator(".cart-line")).toHaveCount(1);
-  await page.goto(`${base}/en/wishlist`);
-  await expect(page.locator(".product-card")).toHaveCount(1);
   const { products } = await (
     await page.request.get(`${base}/api/catalog`)
   ).json();
@@ -181,23 +173,23 @@ test("desktop storefront search, variant selection, cart, wishlist, refresh and 
       p.variants.length > 1 && p.variants.filter((v) => v.price > 0).length > 1,
   );
   if (multi) {
-    await page.goto(`${base}/en/product/${multi.handle}`);
-    const select = page.locator(".detail-copy>label select");
+    await page.goto(`${base}/ar/product/${multi.handle}`);
+    const select = page.getByRole("combobox", { name: "الخيارات" });
     await select.selectOption(multi.variants[0].id);
     await page
-      .locator(".purchase-row")
-      .getByRole("button", { name: "Add to bag", exact: true })
+      .getByRole("button", { name: /^أضف إلى (السلة|الحقيبة)$/ })
+      .first()
       .click();
     await select.selectOption(multi.variants[1].id);
     await page
-      .locator(".purchase-row")
-      .getByRole("button", { name: "Add to bag", exact: true })
+      .getByRole("button", { name: /^أضف إلى (السلة|الحقيبة)$/ })
+      .first()
       .click();
-    await page.goto(`${base}/en/cart`);
+    await page.goto(`${base}/ar/cart`);
     await expect(page.locator(".cart-line")).toHaveCount(3);
   }
 });
-test("mobile RTL and LTR do not overflow; product editor works with keyboard focus", async ({
+test("mobile Arabic storefront does not overflow; product editor works with keyboard focus", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -208,7 +200,7 @@ test("mobile RTL and LTR do not overflow; product editor works with keyboard foc
     ),
   ).toBeTruthy();
   await page.screenshot({
-    path: "test-results/home-mobile-ar.png",
+    path: test.info().outputPath("home-mobile-ar.png"),
     fullPage: true,
   });
   await page.locator(".mobile-menu").click();
@@ -217,21 +209,19 @@ test("mobile RTL and LTR do not overflow; product editor works with keyboard foc
     .locator(".mobile-nav")
     .getByRole("link", { name: "المنتجات", exact: true })
     .click();
-  await expect(page.locator(".filters")).toBeVisible();
+  await expect(page.locator(".catalog-grid")).toBeVisible();
+  await expect(page.locator(".filters")).toHaveCount(0);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
-  await page.goto(`${base}/en`);
-  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBeTruthy();
-  await page.goto(`${base}/admin`);
-  await page.getByRole("button", { name: "فتح إدارة المنتجات" }).click();
+  const preview = await page.request.post(`${base}/api/preview-session`, {
+    headers: { Origin: base },
+    data: { role: "ADMIN" },
+  });
+  expect(preview.ok()).toBeTruthy();
+  await page.goto(`${base}/admin?section=products`);
   await expect(page.locator(".product-table")).toBeVisible();
   await page.getByRole("button", { name: "إضافة منتج", exact: true }).click();
   await expect(page.locator("dialog")).toBeVisible();
@@ -240,7 +230,7 @@ test("mobile RTL and LTR do not overflow; product editor works with keyboard foc
   await expect(page.locator("dialog")).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({
-    path: "test-results/admin-desktop.png",
+    path: test.info().outputPath("admin-desktop.png"),
     fullPage: false,
   });
 });

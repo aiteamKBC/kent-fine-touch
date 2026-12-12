@@ -1,0 +1,677 @@
+.surface {
+  --gallery-indicator: #4c4239;
+  background: #f8f2ea;
+  color: #211913;
+}
+.layout {
+  --detail-line: #e8ded3;
+  --detail-orange: #b94c08;
+  width: min(calc(100% - 8vw), 1400px);
+  margin-inline: auto;
+  padding-block: clamp(24px, 3vw, 42px) 42px;
+  display: grid;
+  grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+  gap: 0 clamp(28px, 3.2vw, 50px);
+  align-items: start;
+}
+.breadcrumb {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  color: #594b40;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  margin-block: 0 20px;
+}
+.breadcrumb span[aria-hidden] {
+  opacity: 0.7;
+}
+.breadcrumb:dir(rtl) span[aria-hidden] {
+  transform: scaleX(-1);
+}
+.breadcrumb [aria-current] {
+  font-weight: 700;
+}
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+.copy {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.copy h1 {
+  font-size: clamp(1.68rem, 2.5vw, 2.6rem);
+  line-height: 1.25;
+  margin: 0;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.intro {
+  font-size: clamp(1rem, 1.3vw, 1.18rem);
+  line-height: 1.65;
+  margin: 13px 0 15px;
+}
+.price {
+  color: var(--detail-orange);
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  line-height: 1.1;
+  margin: 0 0 28px;
+  font-weight: 700;
+}
+.options {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 18px;
+}
+.options select {
+  width: 100%;
+}
+.personalization {
+  margin-block: 0 22px;
+}
+.personalization fieldset {
+  margin: 0;
+  border-radius: 12px;
+  background: #f3ebe2;
+  border-color: var(--detail-line);
+}
+.purchase {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: stretch;
+}
+.quantity,
+.add {
+  min-height: 48px;
+  border-radius: 9px;
+}
+.quantity {
+  display: flex;
+  align-items: center;
+  border: 1px solid #dbd0c4;
+  direction: ltr;
+  flex-shrink: 0;
+}
+.quantity input {
+  width: 2.1rem;
+  padding: 0;
+  border: 0;
+  text-align: center;
+  background: transparent;
+  appearance: textfield;
+}
+.quantity input::-webkit-inner-spin-button,
+.quantity input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.quantity button,
+.add,
+.arrow,
+.viewerBar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.quantity button {
+  width: 34px;
+  min-height: 44px;
+}
+.quantity button:disabled,
+.viewerBar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.add {
+  /* One line: when space runs out the button moves to its own row. */
+  flex: 1 1 0;
+  gap: 8px;
+  padding-inline: 14px;
+  min-width: max-content;
+  white-space: nowrap;
+  background: var(--detail-orange);
+  color: white;
+  font-weight: 700;
+}
+.add:hover:enabled {
+  background: #a84106;
+}
+.add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.notice {
+  color: #66584d;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  margin-top: 12px;
+}
+.gallery {
+  grid-area: 1 / 2;
+  min-width: 0;
+}
+.mainPhoto {
+  position: relative;
+  aspect-ratio: 2.08;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.openPhoto {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+.openPhoto img,
+.thumbnails img,
+.dimensionTrack img,
+.pan img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.expand {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #241a13;
+  color: #fff;
+}
+.photoArrows {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.arrow {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e9dfd5;
+  border-radius: 50%;
+  background: #fffaf4;
+  color: #2b211a;
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+.arrow:hover {
+  border-color: #a89a8e;
+}
+.thumbnails,
+.dimensionTrack {
+  display: grid;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: none;
+  gap: 12px;
+}
+.thumbnails {
+  grid-auto-columns: calc((100% - 48px) / 5);
+  margin-top: 12px;
+  padding: 2px;
+}
+.thumbnails button,
+.dimensionTrack button {
+  scroll-snap-align: start;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--detail-line);
+}
+.thumbnails button {
+  aspect-ratio: 1.8;
+}
+.thumbnails button[aria-pressed="true"] {
+  outline: 2px solid #7e7064;
+  outline-offset: -2px;
+}
+.information {
+  margin-top: 32px;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--detail-line);
+}
+.tabs button {
+  padding: 11px 4px;
+  border-bottom: 2px solid transparent;
+  font-weight: 700;
+}
+.tabs button[aria-selected="true"] {
+  border-color: var(--detail-orange);
+  color: var(--detail-orange);
+}
+.panel {
+  padding: 16px 8px 0;
+  line-height: 1.65;
+}
+.panel :is(p, ul, dl) {
+  margin: 0;
+}
+.panel ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 18px;
+  padding-inline-start: 18px;
+  list-style: disc;
+}
+.panel dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 18px;
+}
+.panel dt {
+  font-weight: 700;
+}
+.panel dd {
+  margin: 0;
+}
+.dimensions {
+  grid-column: 1 / -1;
+  margin-top: 34px;
+  padding: 14px 16px 18px;
+  border: 1px solid var(--detail-line);
+  border-radius: 12px;
+  background: #f5ede4;
+  min-width: 0;
+}
+.dimensions h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.3rem, 2vw, 1.75rem);
+  font-weight: 700;
+}
+.carousel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dimensionTrack {
+  grid-auto-columns: calc((100% - 36px) / 4);
+  min-width: 0;
+  flex: 1;
+}
+.dimensionTrack button {
+  height: clamp(126px, 13vw, 195px);
+  cursor: zoom-in;
+  padding: 6px;
+}
+.empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  text-align: center;
+  padding: 20px;
+}
+.viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #17120e;
+  color: #fff;
+  z-index: 100;
+  overflow: hidden;
+}
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.viewerBar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  min-height: 56px;
+}
+.viewerBar button {
+  height: 40px;
+  width: 40px;
+  border-radius: 7px;
+  background: #372c24;
+  flex-shrink: 0;
+}
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  direction: ltr;
+}
+.zoom output,
+.counter {
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.counter {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.viewerBody {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.viewerBody .photoArrows {
+  position: static;
+  transform: none;
+  padding: 10px 16px 14px;
+}
+.pan {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  direction: ltr;
+  overscroll-behavior: contain;
+}
+.pan > div {
+  min-width: 100%;
+  min-height: 100%;
+}
+.viewer button:focus-visible {
+  outline-offset: -3px;
+}
+
+.arrow:focus-visible,
+.dimensionTrack:focus-visible,
+.dimensionTrack button:focus-visible,
+.thumbnails:focus-visible,
+.thumbnails button:focus-visible,
+.openPhoto:focus-visible {
+  outline: 2px solid var(--gallery-indicator);
+  outline-offset: -3px;
+}
+
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    width: calc(100% - 6vw);
+    gap: 0 24px;
+  }
+  .dimensionTrack {
+    grid-auto-columns: calc((100% - 12px) / 2);
+  }
+  .dimensionTrack button {
+    height: 165px;
+  }
+  .purchase {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .add {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 0.9rem;
+  }
+  .quantity button {
+    width: 30px;
+  }
+}
+@media (max-width: 700px) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 32px);
+    padding-block: 22px 30px;
+  }
+  .breadcrumb {
+    margin-bottom: 14px;
+  }
+  .copy,
+  .gallery,
+  .dimensions {
+    width: 100%;
+  }
+  .copy {
+    display: contents;
+  }
+  .copy h1 {
+    margin-bottom: 6px;
+    text-wrap: wrap;
+  }
+  .intro {
+    margin: 3px 0 12px;
+  }
+  .price {
+    margin: 0 0 16px;
+  }
+  .gallery {
+    display: contents;
+  }
+  .mainPhoto {
+    width: 100%;
+    aspect-ratio: 1.42;
+    order: 1;
+  }
+  .thumbnails {
+    width: 100%;
+    order: 2;
+  }
+  .purchase,
+  .options,
+  .personalization {
+    width: 100%;
+    order: 3;
+    margin-top: 14px;
+  }
+  .notice {
+    order: 4;
+    margin-bottom: 0;
+  }
+  .information {
+    order: 5;
+    width: 100%;
+    margin-top: 20px;
+  }
+  .dimensions {
+    order: 6;
+    margin-top: 26px;
+    padding: 12px 8px;
+  }
+  .dimensions h2 {
+    padding-inline: 8px;
+  }
+  .carousel {
+    gap: 6px;
+  }
+  .dimensionTrack {
+    grid-auto-columns: 100%;
+  }
+  .dimensionTrack button {
+    height: 168px;
+  }
+  .arrow {
+    width: 34px;
+    height: 34px;
+  }
+  .expand {
+    width: 34px;
+    height: 34px;
+  }
+  .quantity button {
+    width: 30px;
+  }
+  .add {
+    gap: 5px;
+  }
+}
+
+.officeSet .mainPhoto {
+  max-height: 345px;
+}
+.officeSet .thumbnails button {
+  aspect-ratio: 2.05;
+}
+.officeSet .intro {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.officeSet .panel p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.officeSet .copy h1 + .price {
+  margin-block-start: 14px;
+}
+@media (min-width: 1001px) {
+  .officeSet .layout {
+    max-width: 1280px;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  }
+}
+@media (max-width: 700px) {
+  .officeSet .mainPhoto {
+    aspect-ratio: 1.62;
+  }
+}
+
+/* Office Accessories and Crystal Stands use the same controls and palette.
+   Their preview frame only crops reviewed blank margins around small items. */
+.compact .layout {
+  padding-block: clamp(17px, 2.2vw, 30px) 30px;
+}
+.compact .mainPhoto {
+  height: clamp(300px, 35vw, 500px);
+  aspect-ratio: auto;
+}
+.compact .openPhoto > img {
+  padding: 12px;
+}
+.opticalViewport {
+  position: absolute;
+  inset: 12px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.opticalFrame {
+  display: block;
+  overflow: hidden;
+  position: relative;
+  direction: ltr;
+}
+.opticalFrame img {
+  position: absolute;
+  max-width: none;
+  object-fit: contain;
+}
+.compact .breadcrumb {
+  margin-bottom: 16px;
+}
+.compact .copy h1 {
+  font-size: clamp(1.65rem, 2.45vw, 2.4rem);
+  text-wrap: pretty;
+}
+.compact .intro {
+  margin-block: 9px 12px;
+  color: #66584d;
+}
+.compact .price {
+  margin-block: 15px 22px;
+}
+.compact .thumbnails {
+  margin-top: 10px;
+  grid-auto-columns: min(114px, calc((100% - 48px) / 5));
+}
+.compact .thumbnails button {
+  aspect-ratio: 1.6;
+}
+.compactInfo {
+  margin-block-start: 19px;
+}
+.compactInfo > h2 {
+  font-weight: 700;
+  font-size: 1.12rem;
+}
+.compactInfo > p {
+  margin-block-start: 6px;
+  color: #66584d;
+}
+.compactInfo .tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.compactInfo .panel {
+  padding-block-start: 12px;
+}
+.compactInfo dl {
+  display: block;
+}
+.specRow {
+  display: grid;
+  grid-template-columns: minmax(85px, 1fr) 2.2fr;
+  gap: 10px;
+  padding-block: 6px;
+}
+.specRow + .specRow {
+  border-top: 1px solid var(--detail-line);
+}
+.compact .dimensions {
+  margin-block-start: 24px;
+}
+.compact .dimensions:has(.dimensionTrack > button:only-child) {
+  width: min(100%, 460px);
+}
+.compact .dimensionTrack:has(> button:only-child) {
+  grid-auto-columns: min(100%, 375px);
+}
+.compact .dimensionTrack button {
+  height: clamp(145px, 14vw, 200px);
+}
+@media (max-width: 700px) {
+  .compact .mainPhoto {
+    height: clamp(260px, 79vw, 380px);
+  }
+  .compact .price {
+    margin-block: 4px 13px;
+  }
+  .compact .intro {
+    margin-block: 0 5px;
+  }
+  .compactInfo {
+    width: 100%;
+    order: 5;
+  }
+  .compact .dimensionTrack button {
+    height: 166px;
+  }
+  .compact .dimensionTrack:has(> button:only-child) {
+    grid-auto-columns: 100%;
+  }
+}
+
+/* A narrow buying row: quantity on top, a full-width "Add to bag" button
+   underneath. */
+@container (max-width: 330px) {
+  .add {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .quantity {
+    flex: 1;
+    justify-content: space-between;
+  }
+}

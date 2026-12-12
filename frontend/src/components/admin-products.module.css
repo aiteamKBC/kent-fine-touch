@@ -1,0 +1,449 @@
+/* Scoped to the product list: shared navigation and product editing stay intact. */
+.surface {
+  min-block-size: calc(100dvh - var(--admin-header-height));
+  background: #faf7f3;
+  color: var(--admin-ink);
+}
+
+.page {
+  padding: 28px clamp(20px, 2.6vw, 44px) 48px;
+}
+
+.page :global(.admin-title) {
+  margin-block-end: 12px;
+}
+
+.page :global(.admin-title) :global(.eyebrow) {
+  color: var(--admin-action);
+  margin-block-end: 4px;
+}
+
+.page :global(.admin-title) h1 {
+  font-weight: 700;
+  gap: 12px;
+}
+
+.page :global(.admin-title) h1 > span {
+  padding: 1px 9px;
+  background: #eee6dc;
+  color: var(--admin-espresso);
+  font-size: 0.85rem;
+}
+
+.page :global(.admin-title) p {
+  color: #786b5d;
+}
+
+.page :global(.admin-title) > :global(.button) {
+  min-height: 44px;
+  padding: 9px 22px;
+  border-radius: 8px;
+  border-color: #58381f;
+  background: #58381f;
+  box-shadow: 0 2px 4px #58381f0c;
+  font-weight: 700;
+}
+
+.page :global(.admin-title) > :global(.button):hover {
+  background: #704824;
+}
+
+.page :global(.status-tabs) {
+  gap: 28px;
+  margin-block-end: 16px;
+  border-color: var(--admin-border);
+}
+
+.page :global(.status-tabs) button {
+  min-height: 44px;
+  gap: 10px;
+  padding: 9px 4px;
+  font-size: 0.9rem;
+  color: var(--admin-muted);
+}
+
+.page :global(.status-tabs) button:global(.active) {
+  color: var(--admin-ink);
+  border-color: var(--admin-bronze);
+  font-weight: 700;
+}
+
+.page :global(.status-tabs) span {
+  background: #eee7de;
+  color: #726251;
+  font-variant-numeric: tabular-nums;
+}
+
+.page :global(.admin-toolbar) {
+  gap: 14px;
+  margin-block-end: 16px;
+}
+
+.page :global(.search-field),
+.page :global(.admin-toolbar) > select {
+  min-height: 44px;
+  border-radius: 8px;
+  border-color: var(--admin-border);
+  background-color: #fffdfb;
+  color: var(--admin-ink);
+}
+
+.page :global(.search-field) input,
+.page :global(.admin-toolbar) > select {
+  padding-block: 8px;
+  font-size: 0.9rem;
+}
+
+.page :global(.admin-toolbar) > select {
+  width: 200px;
+}
+
+.page :global(.admin-toolbar) > :global(.small) {
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: #786b5d;
+}
+
+.page .tableWrap {
+  /* A dedicated container prevents the legacy product-card rules applying. */
+  container: kent-products / inline-size;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: #fffdfb;
+  box-shadow: 0 5px 20px #50351d04;
+}
+
+.stockFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block-end: 16px;
+  padding: 8px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: #f4ece2;
+  color: var(--admin-espresso);
+  font-size: 0.85rem;
+}
+
+.stockFilter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-inline-start: auto;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--admin-action);
+  font: inherit;
+  cursor: pointer;
+}
+
+.stockFilter button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.page :global(.product-table) {
+  table-layout: fixed;
+  font-size: 0.9rem;
+  color: var(--admin-ink);
+}
+
+.page :global(.product-table) th {
+  padding: 13px 16px;
+  background: #f4ece2;
+  border-color: var(--admin-border-soft);
+  color: var(--admin-espresso);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.page :global(.product-table) th:nth-child(1) {
+  width: 36%;
+}
+.page :global(.product-table) th:nth-child(2) {
+  width: 14%;
+}
+.page :global(.product-table) th:nth-child(3) {
+  width: 16%;
+}
+.page :global(.product-table) th:nth-child(4) {
+  width: 10%;
+}
+.page :global(.product-table) th:nth-child(5) {
+  width: 10%;
+}
+.page :global(.product-table) th:nth-child(6) {
+  width: 14%;
+}
+
+.page :global(.product-table) td {
+  padding: 12px 16px;
+  border-color: #eee5db;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.page :global(.product-table) :is(th, td):nth-child(n + 2) {
+  text-align: center;
+}
+
+.page :global(.product-table) td:nth-child(3) {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.page :global(.product-table) tr:hover td {
+  background: #fbf6ee;
+}
+
+.page :global(.admin-product) {
+  min-width: 0;
+  max-width: none;
+  gap: 14px;
+}
+
+.page :global(.admin-product) > img,
+.page :global(.admin-placeholder) {
+  width: 58px;
+  height: 58px;
+  padding: 4px;
+  object-fit: contain;
+  background: white;
+  border-color: var(--admin-border);
+  border-radius: 7px;
+}
+
+.page :global(.admin-product) > div {
+  min-width: 0;
+}
+
+.page :global(.product-name) {
+  max-width: none;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.page :global(.product-name):hover {
+  color: var(--admin-action);
+}
+
+.page :global(.status-pill) {
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.page :global(.status-pill.active) {
+  color: #32633a;
+  background: #e7f1e4;
+}
+
+.page :global(.status-pill.hidden) {
+  color: #796c5e;
+  background: #f0eae2;
+}
+
+.page :global(.stock-low) {
+  padding: 0;
+  gap: 2px;
+  background: none;
+}
+
+.page :global(.stock-low) small {
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #fce8e4;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.page :global(.row-actions) {
+  justify-content: center;
+  gap: 7px;
+}
+
+.page :global(.row-actions) :global(.icon-button) {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--admin-border-soft);
+  border-radius: 7px;
+  background: #fffdfb;
+  box-shadow: 0 1px 3px #50351d05;
+}
+
+.page :global(.row-actions) :global(.icon-button):hover {
+  background: #f3e8da;
+  border-color: #d8c2a9;
+}
+
+.page :global(.row-actions) :global(.danger) {
+  color: #b42318;
+}
+
+.page :global(.row-actions) :global(.danger):hover {
+  background: #fcece8;
+  border-color: #e8b8af;
+}
+
+@container kent-products (max-width: 900px) {
+  .page :global(.product-table) thead {
+    display: none;
+  }
+  .page :global(.product-table),
+  .page :global(.product-table) tbody {
+    display: block;
+  }
+
+  .page :global(.product-table) tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 14px 16px;
+    padding: 16px;
+    border-bottom: 1px solid #eee5db;
+  }
+
+  .page :global(.product-table) tr:last-child {
+    border-bottom: 0;
+  }
+  .page :global(.product-table) td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .page :global(.product-table) td:nth-child(1) {
+    grid-column: 1 / 4;
+  }
+  .page :global(.product-table) td:nth-child(6) {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .page :global(.product-table) td[data-label] {
+    text-align: start;
+    text-wrap: wrap;
+    align-self: start;
+    font-size: 0.85rem;
+  }
+
+  .page :global(.product-table) td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-block-end: 3px;
+    color: #786b5d;
+    font-size: 0.75rem;
+  }
+
+  .page :global(.row-actions) :global(.icon-button) {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@container kent-products (max-width: 540px) {
+  .page :global(.product-table) tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page :global(.product-table) td:nth-child(1) {
+    grid-column: 1 / -1;
+  }
+  .page :global(.product-table) td:nth-child(6) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: stretch;
+    padding-block-start: 10px;
+    border-block-start: 1px solid #eee5db;
+  }
+
+  .page :global(.row-actions) {
+    justify-content: end;
+  }
+  .page :global(.row-actions) :global(.icon-button) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 22px 16px 32px;
+  }
+  .page :global(.admin-title) {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .page :global(.admin-title) p {
+    max-width: none;
+  }
+  .page :global(.admin-title) > :global(.button) {
+    padding-inline: 16px;
+  }
+  .page :global(.status-tabs) {
+    gap: 16px;
+  }
+  .page :global(.status-tabs) button {
+    gap: 6px;
+    font-size: 0.8rem;
+  }
+  .page :global(.admin-toolbar) {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .page :global(.admin-toolbar) :global(.search-field) {
+    flex-basis: 100%;
+  }
+  .page :global(.admin-toolbar) > select {
+    width: auto;
+    flex: 1;
+  }
+}
+
+/* Rows in the same colours as the Orders and Customers tables. */
+.page .tableWrap {
+  border-color: var(--admin-border-soft);
+  border-radius: var(--admin-radius);
+  background: linear-gradient(160deg, #fffcf8, var(--admin-paper) 45%, #f8f1e9);
+  box-shadow: var(--admin-shadow);
+  overflow: hidden;
+}
+.page :global(.product-table) th {
+  border-color: var(--admin-border);
+  background: #f6ebdf80;
+  color: #3b2a1e;
+  font-weight: 700;
+}
+.page :global(.product-table) td {
+  border-color: var(--admin-border-soft);
+  background: transparent;
+  transition: background-color 0.15s;
+}
+.page :global(.product-table) tr:hover td {
+  background: #f8eee2;
+}
+@container kent-products (min-width: 901px) {
+  .page :global(.product-table) tr:hover td:first-child {
+    box-shadow: inset -3px 0 0 var(--admin-bronze);
+  }
+  :global([dir="ltr"]) .page :global(.product-table) tr:hover td:first-child {
+    box-shadow: inset 3px 0 0 var(--admin-bronze);
+  }
+}
+@container kent-products (max-width: 900px) {
+  .page :global(.product-table) tr {
+    border-color: var(--admin-border-soft);
+    transition: background-color 0.15s;
+  }
+  .page :global(.product-table) tr:hover,
+  .page :global(.product-table) tr:hover td {
+    background: #f8eee2;
+  }
+}

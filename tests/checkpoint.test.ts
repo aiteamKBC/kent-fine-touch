@@ -11,9 +11,13 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { createJsonCheckpoint } from "../migration/shopify/checkpoint";
+import { protectedDirs, runtimeDir, runtimeEntries } from "./support/isolated";
+import { prepareRuntime } from "./support/safe-fs";
 
 async function fixture(t: { after: (cleanup: () => Promise<void>) => void }) {
-  const parent = path.join(process.cwd(), "test-results");
+  // Temporary files live only inside the dedicated, marked test runtime.
+  await prepareRuntime(runtimeDir, protectedDirs, runtimeEntries);
+  const parent = path.join(runtimeDir, "unit");
   await mkdir(parent, { recursive: true });
   const directory = await mkdtemp(path.join(parent, "checkpoint-"));
   const filename = path.join(directory, "media.json");

@@ -1,0 +1,149 @@
+{
+  "prd_0a00b2a9b55b834ac0a2": {
+    "fingerprint": "cd930df8d7d45787663a7aca51f9cd46142dc3408ce3b7cb475aa343325222cc",
+    "subject": "sweets",
+    "material": "wood"
+  },
+  "prd_1b62a89b83d5c85b202a": {
+    "fingerprint": "441c370ab2af9230d17d45a11189f3d34a33288c729ca13c2bbb61f2e73c6b9e",
+    "subject": "tissue",
+    "material": "wood"
+  },
+  "prd_9c1fd65724a281e26911": {
+    "fingerprint": "f34445224a3941b0911e3ee82740af6efdb3709890a365143978cf3399f3fd17",
+    "subject": "nameplate",
+    "material": "wood"
+  },
+  "prd_c8a49830fcce92f1f72d": {
+    "fingerprint": "03d161b68594e4883ea54dc210f9a5f35ac33609f8d390fb2bb02adb3d6ff350",
+    "subject": "nameplate"
+  },
+  "prd_77d2fc83e42bf253b7b7": {
+    "fingerprint": "dbbe653aaacb78c6fa35bbaf8a6079b54c5e2f3fc5158f56f1f6e04b60032dde",
+    "subject": "nameplate",
+    "material": "wood"
+  },
+  "prd_2fee7a5fbba467d8fbea": {
+    "fingerprint": "b097688d956035320c9bf6467de99a5c8f8389036a77fbe5ef0a4021284c0337",
+    "subject": "nameplate",
+    "material": "wood"
+  },
+  "prd_852bd3c10688e6779f06": {
+    "fingerprint": "9c74c98998c10ce1bd5a0682b1976b7a4ba000d14787338223543ecb382b77a8",
+    "subject": "business",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "cards",
+      "pen"
+    ]
+  },
+  "prd_8d42e846fe2e9f329d92": {
+    "fingerprint": "af2baae4b77e074c2781be8626747fa471825e7c3e66c73af2e54bc46ad66a7e",
+    "subject": "business",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "cards",
+      "pen"
+    ]
+  },
+  "prd_16b5d81fff072c87c14f": {
+    "fingerprint": "438d5d2c2ed2df3c5a2907f25994ac18b6d459ae00f1d926f2f5253a75ef7cbf",
+    "subject": "business",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "cards",
+      "pen"
+    ]
+  },
+  "prd_94f54697a383b9584562": {
+    "fingerprint": "c56b132b042284576f57196c6a1ad3a3c16041e9d88c1a2d8052f2198338e877",
+    "subject": "business",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "cards",
+      "pen"
+    ]
+  },
+  "prd_98c1953d7ee88d828a6f": {
+    "fingerprint": "8a11a8a9d9852817163c2b04ee09e7bd63ff8a047c905eb4c1cd4e80b2df65c0",
+    "subject": "stand",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "pen"
+    ]
+  },
+  "prd_1ed1b1a6a634fb34f3e1": {
+    "fingerprint": "df45d0c116b3f1a93d9f7db249d7705fecacd75fa74adb16da992fbd5d1ea73c",
+    "subject": "stand",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "pen"
+    ]
+  },
+  "prd_6b2c4fcba1191f44d2a7": {
+    "fingerprint": "8348bee610761a43c8a5558a170bec51824928e1476e72a60c1d52855b453f13",
+    "subject": "stand",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "pen"
+    ]
+  },
+  "prd_5d78346f578464520b6b": {
+    "fingerprint": "b928e8010476fd6e1ae9d2cbfc758649fcd2d27b651142d29e32adf90c6b9d36",
+    "subject": "stand",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "pen"
+    ]
+  },
+  "prd_6016d65db83fd9b0fd63": {
+    "fingerprint": "872e49c874caa2de7ffcf94265065eccfea2c030af227f00a9dc8e896d111538",
+    "subject": "diamond",
+    "material": "crystal",
+    "features": [
+      "clock"
+    ]
+  },
+  "prd_aa9915b3a647fc8bc76a": {
+    "fingerprint": "b84ee4e2a2fef063acf35bb803fbaa8d75bcc31e196db6ee18b251337a16a3b4",
+    "subject": "organizer",
+    "material": "crystal",
+    "features": [
+      "clock",
+      "cards",
+      "cup"
+    ]
+  },
+  "prd_6624332a79e753a53817": {
+    "fingerprint": "41f758b9b24d1f2b8c0a15f8dadc8168c0009acf67441bfd46956831b046e30f",
+    "subject": "tissue"
+  },
+  "prd_7c3e99318b01e713a47f": {
+    "fingerprint": "4930c76af1f83628c57776662596594e4d4e2491d7d84a4bb49a05baa38075db",
+    "subject": "nameplate"
+  },
+  "prd_34903747616b5bdaa74c": {
+    "fingerprint": "d3ceab4b140bb630c756e666799e41e60b9ea837ce4ababb087584cb1bf039aa",
+    "subject": "tissue"
+  },
+  "prd_0069abe2734422546752": {
+    "fingerprint": "487c17721c728ede2c1f01bd4cfbd2126ebc636acf44c70a743a9b43ca4285e6",
+    "subject": "nameplate"
+  },
+  "prd_724e380f03be792ef40e": {
+    "fingerprint": "50125636270754d5617dd69b363ab998abb73d573270b16786cabf9f119c4688",
+    "subject": "tissue"
+  },
+  "prd_526d4a5a2af798852da2": {
+    "fingerprint": "b59ee93057060bf6b2fcc74513d5233ccdf67f03df3d41bb286a8028e0ae5769",
+    "subject": "nameplate"
+  }
+}

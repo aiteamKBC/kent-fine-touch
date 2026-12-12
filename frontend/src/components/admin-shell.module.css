@@ -1,0 +1,358 @@
+.workspace {
+  --admin-ivory: #f5f0e9;
+  --admin-paper: #fffcf8;
+  --admin-espresso: #33271b;
+  --admin-ink: #2d2119;
+  --admin-muted: #695344;
+  --admin-bronze: #a66b32;
+  --admin-bronze-deep: #8f4f13;
+  --admin-action: #884705;
+  --admin-champagne: #f3e3d0;
+  --admin-border: #e6d9cb;
+  --admin-border-soft: #eee2d5;
+  --admin-shadow: 0 10px 26px #6b45201a, 0 2px 5px #6b45200d;
+  --admin-shadow-raised: 0 14px 32px #6b452024, 0 3px 7px #6b452012;
+  --admin-radius: 16px;
+  /* Display serif for names and counts (no download: system fonts). */
+  --admin-serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+    "Times New Roman", serif;
+  --admin-gutter: clamp(18px, 2.3vw, 38px);
+  --admin-sidebar-width: clamp(236px, 15.5vw, 260px);
+  --admin-header-height: 76px;
+}
+
+.topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  block-size: var(--admin-header-height);
+  margin-inline-start: var(--admin-sidebar-width);
+  padding-inline: var(--admin-gutter);
+  border-block-end: 1px solid var(--admin-border);
+  background: var(--admin-paper);
+  color: var(--admin-ink);
+}
+
+.signInTopbar {
+  block-size: 44px;
+  margin-inline-start: 0;
+}
+
+.headerBrand,
+.headerControls,
+.mastheadTitle,
+.language,
+.staffAccount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.headerBrand,
+.headerControls,
+.staffAccount {
+  min-inline-size: 0;
+}
+
+.headerBrand > :global(.admin-menu) {
+  flex: none;
+}
+
+.mastheadTitle {
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.topbar :is(.mastheadTitle, .language) > svg {
+  color: var(--admin-action);
+  flex: none;
+}
+
+.wordmark {
+  flex: none;
+  padding-block: 3px;
+  margin-inline-start: 8px;
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--admin-bronze);
+  color: var(--admin-espresso);
+  font-family: Georgia, serif;
+  font-size: 0.83rem;
+  letter-spacing: 0.21em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.headerControls {
+  justify-self: end;
+  gap: 10px;
+}
+
+/* Language and the bell are small framed buttons; a thin rule then sets
+   the signed-in member apart. */
+.staffAccount {
+  position: relative;
+  padding-inline-start: 16px;
+  margin-inline-start: 6px;
+}
+.staffAccount::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 10px;
+  inline-size: 1px;
+  background: #e6d8c7;
+}
+
+.language {
+  min-block-size: 40px;
+  padding-inline: 12px;
+  border: 1px solid #e6d8c7;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.language:hover {
+  background: #fff;
+  box-shadow: 0 0 0 3px #f5ebe0;
+}
+
+.workspace :global(.admin-sidebar) {
+  inset-block-start: 0;
+  inline-size: var(--admin-sidebar-width);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 22px 16px clamp(18px, 5vh, 68px);
+  background: linear-gradient(155deg, var(--admin-paper), var(--admin-ivory));
+  border-inline-end-color: var(--admin-border);
+  box-shadow: 2px 0 16px #47302009;
+  color: var(--admin-ink);
+}
+.workspace :global(.admin-sidebar) > :global(.brand) {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 112px;
+  flex: none;
+  margin: 0 0 15px;
+}
+.workspace :global(.admin-sidebar) > :global(.brand) img {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: min(178px, 100%);
+  block-size: 178px;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.workspace :global(.admin-sidebar) > :global(.eyebrow) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 5px 18px;
+  padding: 0;
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.workspace :global(.admin-sidebar) > :global(.eyebrow)::before,
+.workspace :global(.admin-sidebar) > :global(.eyebrow)::after {
+  content: "";
+  flex: 1;
+  block-size: 1px;
+  background: var(--admin-border);
+}
+.workspace :global(.admin-sidebar) > nav {
+  gap: 2px;
+}
+.workspace :global(.admin-sidebar) nav > button,
+.workspace :global(.admin-sidebar) .navItem,
+.workspace :global(.sidebar-bottom) > :is(a, button) {
+  min-block-size: 46px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  gap: 14px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+/* A restricted section shows a small lock in the item's end padding, so the
+   name keeps the full width. */
+.workspace :global(.admin-sidebar) nav > button:has(> :global(.nav-locked)) {
+  position: relative;
+  padding-inline-end: 30px;
+}
+.workspace :global(.admin-sidebar) :global(.nav-locked) {
+  position: absolute;
+  inset-inline-end: 10px;
+  inset-block-start: 50%;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  color: var(--admin-muted);
+}
+.workspace :global(.admin-sidebar) nav button > svg {
+  inline-size: 22px;
+  block-size: 22px;
+  stroke-width: 1.7;
+}
+.workspace :global(.admin-sidebar) nav button > svg,
+.workspace :global(.sidebar-bottom) :is(a, button) > svg {
+  flex: none;
+}
+.workspace :global(.admin-sidebar) .navItem:has(+ .navToggle) {
+  padding-inline-end: 40px;
+}
+.workspace :global(.admin-sidebar) :is(nav button, .navToggle):hover:enabled,
+.workspace :global(.sidebar-bottom) > :is(a, button):hover {
+  background: #f2e8dc;
+}
+.workspace :global(.admin-sidebar) nav button[aria-current="page"] {
+  color: var(--admin-action);
+  background: linear-gradient(to left, #eed0af, #f1e5d7);
+  font-weight: 700;
+}
+.workspace:dir(ltr) :global(.admin-sidebar) nav button[aria-current="page"] {
+  background: linear-gradient(to right, #eed0af, #f1e5d7);
+}
+.workspace :global(.admin-sidebar) :global(.nav-badge) {
+  min-inline-size: 26px;
+  background: linear-gradient(150deg, #b8722c, #93500f);
+  box-shadow: 0 2px 5px #8f4f1340;
+}
+.workspace :global(.sidebar-bottom) {
+  gap: 1px;
+  margin-inline: 6px;
+  padding-block-start: 12px;
+  border-color: var(--admin-border);
+}
+.workspace :global(.admin-sidebar) nav + :global(.sidebar-bottom) {
+  margin-block-start: auto;
+}
+.workspace :global(.admin-sidebar) nav {
+  margin-block-end: 20px;
+}
+.workspace :global(.admin-main) {
+  margin-inline-start: var(--admin-sidebar-width);
+}
+.homeWorkspace {
+  background: var(--admin-ivory);
+}
+.homeWorkspace .topbar {
+  background: #f8f1eb;
+}
+.workspace :global(.staff-avatar) {
+  inline-size: 48px;
+  block-size: 48px;
+  flex: none;
+  background: radial-gradient(circle at 32% 28%, #fdf0e1, #efd3b3 78%);
+  box-shadow: 0 3px 9px #8f4f1324;
+  color: #8a4b10;
+  font-family: var(--admin-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+/* Above the logo, whose large image box would otherwise take the click. */
+.workspace :global(.admin-sidebar-close) {
+  z-index: 3;
+}
+.workspace :global(.admin-sidebar-close):hover {
+  background: var(--admin-champagne);
+}
+.workspace :global(.role-picker) select {
+  border-color: var(--admin-border);
+  border-radius: 9px;
+}
+
+@media (max-width: 950px) {
+  .topbar,
+  .workspace :global(.admin-main) {
+    margin-inline-start: 0;
+  }
+  .workspace :global(.admin-sidebar) {
+    inset-block-start: var(--admin-header-height);
+    inline-size: min(260px, calc(100vw - 40px));
+  }
+  .workspace :global(.admin-sidebar:not(.open)) {
+    visibility: hidden;
+  }
+  .workspace :global(.admin-backdrop) {
+    inset-block-start: var(--admin-header-height);
+  }
+}
+@media (max-width: 760px) {
+  .workspace {
+    --admin-header-height: 104px;
+  }
+  .topbar {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .topbar:not(.signInTopbar) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+  .topbar:not(.signInTopbar) .headerControls {
+    justify-content: flex-end;
+    inline-size: 100%;
+    align-self: stretch;
+    border-block-start: 1px solid var(--admin-border-soft);
+  }
+  .headerBrand,
+  .headerControls,
+  .staffAccount {
+    gap: 8px;
+  }
+  .topbar :is(.mastheadTitle, .language) {
+    gap: 6px;
+    font-size: 0.8rem;
+  }
+  .topbar .mastheadTitle > svg {
+    inline-size: 16px;
+  }
+  .wordmark {
+    margin-inline-start: 0;
+    padding-inline-start: 8px;
+    font-size: 0.66rem;
+    letter-spacing: 0.11em;
+  }
+  .language {
+    min-block-size: 34px;
+    padding-inline: 8px;
+  }
+  .staffAccount {
+    padding-inline-start: 8px;
+    margin-inline-start: 0;
+  }
+  .topbar :global(.role-picker) {
+    margin-inline-start: 0;
+    gap: 7px;
+  }
+  .topbar :global(.role-picker) select {
+    inline-size: 128px;
+  }
+}
+@media (max-width: 360px) {
+  .wordmark {
+    display: none;
+  }
+  /* The smallest phones: the avatar stands for the signed-in member, so the
+     controls (with the order alerts bell) stay inside the bar. */
+  .topbar :global(.staff-identity) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace :global(.admin-sidebar),
+  .workspace .navToggle > svg {
+    transition: none;
+  }
+}

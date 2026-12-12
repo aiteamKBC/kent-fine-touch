@@ -1,11 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-// Set root HTML language/direction on the server, including first visits without a locale cookie.
+
+// Keep existing product, catalog and account links usable after retiring English.
 export function proxy(request: NextRequest) {
-  const headers = new Headers(request.headers);
-  headers.set(
-    "x-kent-locale",
-    request.nextUrl.pathname.split("/")[1] === "en" ? "en" : "ar",
-  );
-  return NextResponse.next({ request: { headers } });
+  const destination = request.nextUrl.clone();
+  destination.pathname = `/ar${destination.pathname.slice("/en".length)}`;
+  return NextResponse.redirect(destination, 308);
 }
-export const config = { matcher: ["/ar/:path*", "/en/:path*"] };
+
+export const config = { matcher: "/en/:path*" };

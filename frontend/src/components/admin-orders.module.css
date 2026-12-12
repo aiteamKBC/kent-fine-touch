@@ -1,0 +1,2305 @@
+/* Admin › Orders and Customers. Dashboard palette. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.head h1 {
+  margin: 0 0 4px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.filters button span {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f1efec;
+  font-size: 0.72rem;
+}
+.filters .active {
+  border-color: #1c1916;
+  background: #1c1916;
+  color: #fff;
+}
+.filters .active span {
+  background: #ffffff2b;
+}
+.search {
+  max-width: 460px;
+  margin-bottom: 18px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+.table th,
+.table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  font-size: 0.85rem;
+  vertical-align: middle;
+}
+.table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+  background: #faf8f5;
+}
+.table td > strong,
+.table td > .muted {
+  display: block;
+}
+.orderDelete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #e7c3bd;
+  border-radius: 8px;
+  background: #fff;
+  color: #9b2c1f;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.orderDelete:hover,
+.orderDelete:focus-visible {
+  background: #fbefec;
+}
+.orderArchive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #e3d6c6;
+  border-radius: 8px;
+  background: #fff;
+  color: #6b4a2b;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.orderArchive:hover,
+.orderArchive:focus-visible {
+  background: #f8f1e8;
+}
+.orderArchive:disabled {
+  opacity: 0.6;
+}
+/* The archive sits apart from the status filters. */
+.filters > .archiveTab {
+  margin-inline-start: 8px;
+  border-style: dashed;
+}
+.orderDeleteDialog::backdrop {
+  background: rgb(34 25 20 / 0.5);
+}
+.orderDeleteDialog > p {
+  margin-block: 0 16px;
+}
+:global(.toast).deleteToast {
+  inset-block: calc(var(--admin-header-height, 76px) + 12px) auto;
+  inset-inline: 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  gap: 8px;
+  padding: 9px 12px;
+  border-color: #cce2d1;
+  border-radius: 10px;
+  background: #f6fbf7;
+  color: #24613a;
+  font-weight: 600;
+  pointer-events: none;
+}
+.deleteToastNumber {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #e6f1e7;
+  white-space: nowrap;
+}
+.link {
+  color: #a34a09;
+  font-weight: 700;
+  text-align: start;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 60px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+.status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1efec;
+  color: #5d564e;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.s_pending {
+  background: #fff4e5;
+  color: #9a4b00;
+}
+.s_confirmed,
+.s_preparing {
+  background: #e8f0fb;
+  color: #1f4f8a;
+}
+.s_shipped {
+  background: #efe8fb;
+  color: #5a2d8a;
+}
+.s_delivered {
+  background: #e8f5ec;
+  color: #1f6b3a;
+}
+.s_cancelled,
+.s_returned {
+  background: #fdecea;
+  color: #8a2f1c;
+}
+
+/* Native modal: centred in the viewport, above the shared sticky header. */
+.drawer::backdrop {
+  background: #1c191666;
+  animation: orderFade 0.16s ease-out;
+}
+.drawer {
+  --order-dialog-clearance: calc(var(--admin-header-height, 76px) + 16px);
+  position: fixed;
+  inset: 0;
+  flex-direction: column;
+  width: min(760px, calc(100% - 64px));
+  max-width: none;
+  max-height: min(
+    82dvh,
+    820px,
+    calc(100dvh - 2 * var(--order-dialog-clearance))
+  );
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: inherit;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 64px #0000003d;
+  animation: orderRise 0.2s ease-out;
+}
+.drawer[open] {
+  display: flex;
+}
+@keyframes orderFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes orderRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer::backdrop,
+  .drawer {
+    animation: none;
+  }
+}
+
+/* Header: number, status and a one-line summary of the order. */
+.orderHead {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.orderTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.orderTitle h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.orderMeta {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.8;
+}
+.orderMeta > * {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.orderMeta > * + *::before {
+  content: "";
+  flex: 0 0 1px;
+  height: 12px;
+  margin-inline: 14px;
+  background: var(--line);
+}
+.orderMeta strong {
+  color: var(--ink, #1c1916);
+  font-size: 0.9rem;
+}
+.paid {
+  color: #23744a;
+  font-weight: 600;
+}
+
+.drawerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px 20px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fcfaf7;
+}
+.drawerBody h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  color: #6b5f52;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.drawerBody h3 svg {
+  color: #c5651a;
+}
+.infoGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+.contactLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.contactLinks {
+  display: inline-flex;
+  gap: 6px;
+}
+.contactLinks a {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: #a34a09;
+  background: #fff;
+}
+.contactLinks a:hover {
+  border-color: #f07820;
+  background: #fdf3ea;
+}
+.email {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #f3dcc0;
+  border-radius: 12px;
+  background: #fff7ec;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+.note strong {
+  color: #8a4a12;
+  font-size: 0.78rem;
+}
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1ece5;
+}
+.items li:first-child {
+  padding-top: 0;
+}
+.items li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.qty {
+  color: var(--muted);
+}
+.personal {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fcf0e5;
+  color: #7a3a07;
+  font-size: 0.78rem;
+}
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.totals div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+}
+.totals dd {
+  margin: 0;
+}
+.totals .grand {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.history {
+  padding: 4px 2px 0;
+}
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-inline-start: 2px solid #eadfce;
+}
+.timeline li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-inline-start: 16px;
+  font-size: 0.85rem;
+}
+.timeline li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  inset-inline-start: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #f07820;
+}
+.eventNote {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #f4efe8;
+  font-size: 0.8rem;
+}
+.linkButton {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a34a09;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.linkButton:hover {
+  text-decoration: underline;
+}
+
+/* Actions stay at the bottom, visible without scrolling. */
+.orderActions {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+.orderActions .linkButton {
+  margin-top: 0;
+}
+.orderActions :global(.error) {
+  margin: 0;
+}
+.noteField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+.actionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actionButtons :global(.button) {
+  flex: 1 1 auto;
+}
+
+/* Customer detail */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 14px;
+  color: #a34a09;
+  font-weight: 600;
+}
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.profile h1 {
+  margin: 0 0 4px;
+}
+.profile p {
+  margin: 0 0 4px;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+.stats div {
+  min-width: 130px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.stats dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.stats dd {
+  margin: 4px 0 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.subhead {
+  margin: 26px 0 12px;
+  font-size: 1.05rem;
+}
+.bought {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bought li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.85rem;
+}
+.bought li span {
+  color: #a34a09;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .table th:nth-child(2),
+  .table td:nth-child(2),
+  .table th:nth-child(7),
+  .table td:nth-child(7) {
+    display: none;
+  }
+  .drawer {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 32px);
+    border-radius: 12px;
+  }
+  .orderMeta {
+    column-gap: 16px;
+  }
+  .orderMeta > * + *::before {
+    content: none;
+  }
+  .infoGrid {
+    grid-template-columns: 1fr;
+  }
+  .orderHead,
+  .drawerBody,
+  .orderActions {
+    padding-inline: 16px;
+  }
+}
+
+/* Short landscape windows need usable body space between the fixed controls. */
+@media (max-height: 600px) {
+  .drawer {
+    max-height: calc(100dvh - 32px);
+  }
+}
+
+/* Orders list: the products of each order. */
+.ordered {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  max-width: 320px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.ordered li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+.ordered li > span {
+  font-weight: 600;
+}
+.productLink {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: #c9bfb4;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.productLink:hover {
+  color: #a34a09;
+  text-decoration-color: currentColor;
+}
+.ordered li > b {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ordered li > small {
+  flex-basis: 100%;
+  font-size: 0.74rem;
+}
+
+/* Orders list: the customer's name opens a small card. */
+.customerButton {
+  display: block;
+  font-weight: 700;
+  text-align: start;
+}
+.customerButton:hover,
+.customerButton[aria-expanded="true"] {
+  color: #a34a09;
+  text-decoration: underline;
+}
+.customerCard {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 260px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(28 25 22 / 14%);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.customerCard:focus {
+  outline: none;
+}
+.customerCard a {
+  color: inherit;
+  text-align: start;
+}
+.customerCard a:hover {
+  color: #a34a09;
+}
+.cardName {
+  font-size: 0.95rem;
+}
+.cardButton {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f1ece5;
+  font-weight: 600;
+}
+.cardButton:hover {
+  background: #e7dfd4;
+}
+/* Customer page: the latest order. */
+.latest {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.latestHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.latestTotal {
+  margin-inline-start: auto;
+}
+.latest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.latest li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px 110px;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1ece5;
+  font-size: 0.86rem;
+}
+.latest li > span:last-child {
+  text-align: end;
+}
+.latest p {
+  margin: 10px 0 0;
+}
+
+/* Customer window, centred over the page. */
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #1c191666;
+}
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: min(920px, 100%);
+  max-height: min(88vh, 900px);
+  border-radius: 16px;
+  background: #f7f5f2;
+  box-shadow: 0 24px 60px rgb(28 25 22 / 25%);
+  overflow: hidden;
+}
+.modalBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.modalBar .back {
+  margin: 0;
+}
+.modal > p {
+  padding: 24px;
+}
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  overflow-y: auto;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.person h2 {
+  margin: 0 0 2px;
+  font-size: 1.5rem;
+}
+.person p {
+  margin: 0;
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fcf0e5;
+  color: #a34a09;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.figures div {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.figures dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.figures dd {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.box {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.box h3 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+.box > p {
+  margin: 4px 0 0;
+}
+.box .table-container,
+.box :global(.table-container) {
+  margin: 0;
+}
+.latestItems {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.latestItems li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 50px 100px;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid #f1ece5;
+  font-size: 0.85rem;
+}
+.latestItems li > span:last-child {
+  text-align: end;
+}
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+.contact li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.contact a {
+  align-self: flex-start;
+  color: inherit;
+  text-align: start;
+  word-break: break-all;
+}
+.contact a:hover {
+  color: #a34a09;
+}
+.boughtList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.boughtList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid #f1ece5;
+  font-size: 0.86rem;
+}
+.boughtList li:first-child {
+  border-top: 0;
+}
+@media (max-width: 760px) {
+  .modalBackdrop {
+    padding: 0;
+    place-items: stretch;
+  }
+  .modal {
+    width: 100%;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+  }
+  .modalBody {
+    padding: 16px;
+  }
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Customers list */
+.customerTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 14px;
+}
+.customerTools .filters {
+  margin: 0;
+}
+.customerSearch {
+  display: flex;
+  flex: 1 1 380px;
+  gap: 10px;
+  max-width: 560px;
+}
+.customerSearch .search {
+  flex: 1;
+  margin: 0;
+}
+.customerSearch select {
+  width: auto;
+  min-width: 150px;
+}
+.customerTable tbody tr {
+  cursor: pointer;
+}
+.customerTable tbody tr:hover {
+  background: #faf8f5;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.who .link {
+  display: block;
+}
+.initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fcf0e5;
+  color: #a34a09;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.repeat {
+  margin-inline-start: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e8f1ec;
+  color: #1f6b45;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .customerTable th:nth-child(3),
+  .customerTable td:nth-child(3),
+  .customerTable th:nth-child(7),
+  .customerTable td:nth-child(7) {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .customerTable th:nth-child(2),
+  .customerTable td:nth-child(2),
+  .customerTable th:nth-child(6),
+  .customerTable td:nth-child(6) {
+    display: none;
+  }
+  .customerSearch {
+    flex-basis: 100%;
+  }
+}
+
+/* Customer deletion (Super Admin) */
+.danger {
+  border-color: #e7c3bd;
+}
+.danger ul {
+  margin: 6px 0 12px;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 4px;
+}
+.rowAction {
+  width: 1%;
+  text-align: end;
+}
+.deleteRow {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #9b2c1f;
+  cursor: pointer;
+}
+.deleteRow:hover,
+.deleteRow:focus-visible {
+  border-color: #e7c3bd;
+  background: #fbefec;
+}
+.confirmBox {
+  width: min(460px, calc(100vw - 32px));
+  margin: auto;
+  padding: 22px;
+  border: 1px solid #e7c3bd;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.18);
+}
+.confirmBox h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+.dangerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dangerConfirm {
+  background: #9b2c1f;
+  border-color: #9b2c1f;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eef6ee;
+  color: #24613a;
+}
+
+/* ---------- Orders list (summary, tabs, table) ---------- */
+.summaryCards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-block-end: 18px;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #ece4d9;
+  border-radius: 16px;
+  background: #fff;
+}
+.statHot {
+  border-color: #f0cfa6;
+  box-shadow: 0 0 0 3px #fff4e5;
+}
+.statIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 12px;
+}
+.stat_pending .statIcon {
+  background: #fff4e5;
+  color: #b4580a;
+}
+.stat_preparing .statIcon {
+  background: #e8f0fb;
+  color: #1f4f8a;
+}
+.stat_shipped .statIcon {
+  background: #efe8fb;
+  color: #5a2d8a;
+}
+.stat_delivered .statIcon {
+  background: #e8f5ec;
+  color: #1f6b3a;
+}
+.stat small {
+  display: block;
+  color: #5e544a;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.stat b {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.stat span {
+  color: #8c8075;
+  font-size: 0.72rem;
+}
+.board {
+  overflow: hidden;
+  border: 1px solid #ece4d9;
+  border-radius: 18px;
+  background: #fff;
+}
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  padding-inline: 14px;
+  border-block-end: 1px solid #f0e9df;
+  scrollbar-width: thin;
+}
+.tabs button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 15px 10px 13px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: #5e544a;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tabs button span {
+  min-inline-size: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f4eee6;
+  color: #8c8075;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+.tabs button:hover {
+  color: #2b241e;
+}
+.tabs .active {
+  border-color: #a8642c;
+  color: #2b241e;
+  font-weight: 700;
+}
+.tabs .active span {
+  background: #a8642c;
+  color: #fff;
+}
+.tabs button:focus-visible {
+  outline: 2px solid #a8642c;
+  outline-offset: -4px;
+}
+/* The archive sits apart from the status tabs. */
+.tabs > .archiveTab {
+  position: relative;
+  margin-inline-start: auto;
+  padding-inline-start: 16px;
+}
+.tabs > .archiveTab::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block: 14px;
+  inline-size: 1px;
+  background: #ece4d9;
+}
+.tabs > .archiveTab svg {
+  color: #a8642c;
+}
+.tools {
+  padding: 12px 18px;
+  border-block-end: 1px solid #f0e9df;
+}
+.tools .search {
+  max-inline-size: 440px;
+  margin: 0;
+}
+.boardError {
+  margin: 12px 18px 0;
+}
+.board .empty {
+  margin: 18px;
+}
+.tableWrap {
+  border: 0;
+  border-radius: 0;
+}
+.orderTable th {
+  padding-block: 11px;
+  background: #fcf9f5;
+  color: #8c8075;
+  font-weight: 500;
+}
+.orderTable td {
+  padding-block: 13px;
+  border-color: #f4eee6;
+}
+.orderTable tbody tr {
+  cursor: pointer;
+}
+.orderTable tbody tr:hover td {
+  background: #fdfbf8;
+}
+.orderTable tbody tr:last-child td {
+  border-block-end: 0;
+}
+.freshRow td {
+  background: #fffaf3;
+}
+.orderTable .freshRow:hover td {
+  background: #fff6ea;
+}
+.freshRow td:first-child {
+  box-shadow: inset -3px 0 0 #e08a2c;
+}
+:global([dir="ltr"]) .freshRow td:first-child {
+  box-shadow: inset 3px 0 0 #e08a2c;
+}
+.orderCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.orderCell .link {
+  font-size: 0.92rem;
+}
+.freshTag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff0dc;
+  color: #b4580a;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.when,
+.phone,
+.payment {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 3px;
+  color: #8c8075;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+.phone {
+  justify-content: flex-end;
+}
+:global([dir="ltr"]) .phone {
+  justify-content: flex-start;
+}
+.customerCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.customerInitial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  background: #f4eee6;
+  color: #8a4b10;
+  font-weight: 700;
+}
+.customerCell .customerButton {
+  white-space: nowrap;
+}
+.productCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 190px;
+  max-inline-size: 320px;
+}
+.thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  inline-size: 48px;
+  block-size: 48px;
+  border: 1px solid #f0e9df;
+  border-radius: 10px;
+  background: #fff;
+  color: #c2b5a6;
+}
+.thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.productCell .productLink,
+.productName {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-decoration: none;
+}
+.productCell .productLink:hover {
+  text-decoration: underline;
+}
+.productMore {
+  display: block;
+  margin-block-start: 2px;
+  color: #8c8075;
+  font-size: 0.74rem;
+}
+.destination {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #5e544a;
+}
+.destination svg {
+  flex: none;
+  color: #a8642c;
+}
+.total {
+  display: block;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.orderTable .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.orderTable .status::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.rowButtons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.stepButton {
+  min-block-size: 34px;
+  padding-inline: 12px;
+  border: 1px solid #e6d8c7;
+  border-radius: 10px;
+  background: #fff;
+  color: #2b241e;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.stepButton:hover:not(:disabled) {
+  border-color: #a8642c;
+}
+.stepPrimary {
+  border-color: #a8642c;
+  background: #a8642c;
+  color: #fff;
+}
+.stepPrimary:hover:not(:disabled) {
+  background: #925423;
+}
+.stepButton:disabled {
+  opacity: 0.6;
+}
+.rowButtons .orderArchive {
+  min-block-size: 34px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+}
+.rowButtons .orderDelete {
+  inline-size: 34px;
+  min-block-size: 34px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 10px;
+  background: transparent;
+}
+.rowButtons .orderDelete:hover,
+.rowButtons .orderDelete:focus-visible {
+  border-color: #e7c3bd;
+  background: #fbefec;
+}
+.boardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 18px;
+  border-block-start: 1px solid #f0e9df;
+  background: #fcf9f5;
+  color: #8c8075;
+  font-size: 0.76rem;
+}
+/* Laptop widths: tighter cells so the actions stay in view. */
+@media (max-width: 1400px) {
+  .orderTable th,
+  .orderTable td {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1100px) {
+  .summaryCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .summaryCards {
+    gap: 10px;
+  }
+  .stat {
+    padding: 12px;
+  }
+  .statIcon {
+    display: none;
+  }
+  .tools .search {
+    max-inline-size: none;
+  }
+}
+
+/* ---------- Order window (progress, two columns, actions) ---------- */
+.drawer.drawer {
+  width: min(780px, calc(100% - 48px));
+  max-height: min(92dvh, 980px, calc(100dvh - 32px));
+  border-radius: 22px;
+}
+.drawer .orderHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 26px 18px;
+  border-color: #f0e9df;
+}
+.orderHeadMain {
+  min-inline-size: 0;
+}
+.drawer .orderTitle h2 {
+  font-size: 1.4rem;
+}
+.drawer .orderMeta {
+  gap: 6px 16px;
+  margin-block-start: 8px;
+  color: #8c8075;
+  font-size: 0.8rem;
+}
+.drawer .orderMeta > * {
+  gap: 5px;
+}
+.drawer .orderMeta > * + *::before {
+  content: none;
+}
+.drawer .orderMeta svg {
+  color: #a8642c;
+}
+.drawer .orderMeta b {
+  margin-inline-start: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f4eee6;
+  font-size: 0.72rem;
+}
+.drawer .orderMeta b.paid {
+  background: #e8f5ec;
+}
+.orderHeadSide {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 14px;
+}
+.orderAmount {
+  text-align: end;
+}
+.orderAmount small {
+  display: block;
+  color: #8c8075;
+  font-size: 0.74rem;
+}
+.orderAmount strong {
+  font-size: 1.35rem;
+  white-space: nowrap;
+}
+.orderClose {
+  border: 1px solid #ece4d9;
+  border-radius: 12px;
+}
+.drawer .drawerBody {
+  gap: 0;
+  padding: 0;
+  background: #fff;
+}
+.orderTrack {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 20px 14px 18px;
+  border-block-end: 1px solid #f0e9df;
+  background: #fcf9f5;
+  list-style: none;
+}
+.orderTrack li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  text-align: center;
+}
+.orderTrack li + li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 50%;
+  inline-size: 100%;
+  block-size: 2px;
+  background: #ead9c4;
+}
+.orderTrack li.trackDone + li.trackDone::before {
+  background: #a8642c;
+}
+.trackDot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border: 2px solid #ead9c4;
+  border-radius: 50%;
+  background: #fff;
+  color: #fff;
+  box-shadow: 0 0 0 4px #fcf9f5;
+}
+.trackDone .trackDot {
+  border-color: #a8642c;
+  background: #a8642c;
+}
+.trackNow .trackDot {
+  border-color: #1f6b3a;
+  background: #1f6b3a;
+  box-shadow:
+    0 0 0 4px #fcf9f5,
+    0 0 0 7px #d6efe0;
+}
+.orderTrack b {
+  margin-block-start: 4px;
+  color: #8c8075;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.trackDone b {
+  color: #2b241e;
+}
+.orderTrack small {
+  color: #8c8075;
+  font-size: 0.68rem;
+}
+.drawer .drawerBody > :global(.error) {
+  margin: 16px 26px 0;
+}
+.orderColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 22px 26px 26px;
+}
+.orderColumn {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.drawer .card {
+  gap: 5px;
+  padding: 18px;
+  border-color: #ece4d9;
+  border-radius: 16px;
+}
+.drawer .card h3 {
+  margin-block-end: 12px;
+}
+.drawer .card h3 svg {
+  color: #a8642c;
+}
+.drawer .items li {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding-block: 12px;
+  border-color: #f4eee6;
+}
+.itemPhoto {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  inline-size: 64px;
+  block-size: 64px;
+  border: 1px solid #f0e9df;
+  border-radius: 12px;
+  background: #fff;
+  color: #c2b5a6;
+}
+.itemPhoto img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.drawer .items strong {
+  line-height: 1.5;
+}
+.itemTotal {
+  white-space: nowrap;
+}
+.drawer .totals .grand {
+  margin-block-start: 0;
+  padding-block-start: 10px;
+  border-color: #f0e9df;
+}
+.drawer .history {
+  padding: 18px;
+}
+.drawer .timeline {
+  gap: 16px;
+  border-color: #f0e2d2;
+}
+.drawer .timeline li::before {
+  background: #e0c9ae;
+  box-shadow: 0 0 0 2px #fff;
+}
+.drawer .timeline li.statusEvent::before {
+  background: #a8642c;
+}
+.drawer .email {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 2px;
+  font-size: 0.8rem;
+}
+.drawer .note {
+  margin-block-start: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #fbf8f4;
+  color: #5e544a;
+}
+.drawer .note small {
+  color: #8c8075;
+  font-size: 0.72rem;
+}
+.drawer .orderActions {
+  padding: 14px 26px;
+  border-color: #f0e9df;
+  background: #fcf9f5;
+}
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.actionLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.actionLinks .linkButton {
+  margin: 0;
+}
+.dangerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9b2c1f;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dangerLink:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.dangerLink:disabled {
+  opacity: 0.6;
+}
+.drawer .actionButtons :global(.button) {
+  flex: none;
+  gap: 7px;
+}
+.drawer .actionButtons :global(.button):not(:global(.secondary)) {
+  border-color: #a8642c;
+  background: #a8642c;
+  color: #fff;
+}
+.drawer .actionButtons :global(.button):not(:global(.secondary)):hover {
+  background: #925423;
+}
+.drawer .items li:last-child {
+  border-block-end: 0;
+  padding-block-end: 4px;
+}
+@media (max-width: 700px) {
+  .drawer.drawer {
+    width: calc(100% - 24px);
+    border-radius: 16px;
+  }
+  .drawer .orderHead {
+    padding: 16px 16px 14px;
+  }
+  .orderAmount strong {
+    font-size: 1.1rem;
+  }
+  .orderTrack {
+    padding-inline: 4px;
+  }
+  .orderTrack small {
+    display: none;
+  }
+  .orderColumns {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .drawer .orderActions {
+    padding: 12px 16px;
+  }
+  .actionButtons {
+    inline-size: 100%;
+  }
+  .drawer .actionButtons :global(.button) {
+    flex: 1 1 auto;
+  }
+}
+
+/* Phones: the orders list keeps the customer and the actions, and drops the
+   destination (it is in the order window). */
+@media (max-width: 640px) {
+  .orderTable th:nth-child(2),
+  .orderTable td:nth-child(2),
+  .orderTable th:nth-child(7),
+  .orderTable td:nth-child(7) {
+    display: table-cell;
+  }
+  .orderTable th:nth-child(4),
+  .orderTable td:nth-child(4) {
+    display: none;
+  }
+}
+
+/* ---------- Orders list: reference polish ---------- */
+.summaryCards .stat {
+  gap: 16px;
+  padding: 18px 20px;
+  border-color: #f1e9de;
+  border-radius: 18px;
+  box-shadow: 0 10px 26px -18px rgb(107 74 42 / 35%);
+}
+.summaryCards .statIcon {
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: 14px;
+}
+.summaryCards .stat small {
+  color: #2b241e;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.summaryCards .stat b {
+  font-size: 1.75rem;
+}
+.summaryCards .stat span {
+  color: #5e544a;
+  font-size: 0.76rem;
+}
+.board {
+  border-color: #f1e9de;
+  border-radius: 22px;
+  box-shadow: 0 14px 34px -24px rgb(107 74 42 / 35%);
+}
+.tabs {
+  align-items: center;
+  padding-inline: 18px;
+}
+.tabs button {
+  padding-block: 18px 15px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #2b241e;
+}
+.tabs .active {
+  border-color: #c0611a;
+  color: #a8642c;
+}
+.tabs .active span {
+  background: #a8642c;
+}
+.tabs > .archiveTab {
+  align-self: center;
+  margin-block: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #f8f2ea;
+}
+.tabs > .archiveTab::before {
+  content: none;
+}
+.tabs > .archiveTab.active {
+  background: #f3e6d7;
+}
+.tools {
+  padding: 14px 18px;
+}
+.tools .search {
+  max-inline-size: 460px;
+}
+.tools .search input {
+  border-radius: 12px;
+}
+.orderTable th {
+  background: #fbf7f2;
+  color: #2b241e;
+  font-weight: 700;
+}
+.orderTable td {
+  padding-block: 16px;
+}
+.orderCell .link {
+  color: #b4540f;
+  font-size: 1.02rem;
+}
+.when {
+  color: #5e544a;
+}
+/* Name first, then its avatar or photo; the pin follows the place. */
+.customerInitial,
+.thumb,
+.destination svg {
+  order: 1;
+}
+.customerCell .customerButton {
+  font-size: 0.92rem;
+}
+.thumb {
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px -6px rgb(43 36 30 / 40%);
+}
+.productCell .productLink,
+.productName {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.destination {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #2b241e;
+}
+.destination svg {
+  color: #c0611a;
+}
+.total {
+  font-size: 1rem;
+}
+.payment {
+  color: #5e544a;
+}
+.rowButtons .orderArchive {
+  min-block-size: 38px;
+  padding-inline: 14px;
+  border-color: #ead9c4;
+  border-radius: 12px;
+  color: #5a2e0d;
+  font-weight: 700;
+  box-shadow: 0 2px 6px -4px rgb(107 74 42 / 40%);
+}
+.boardFoot {
+  padding: 14px 20px;
+  background: #fff;
+}
+.boardFoot > span:first-child {
+  color: #2b241e;
+  font-weight: 700;
+}
+.boardFoot > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #2b241e;
+}
+
+/* ---------- Orders page: the dashboard home's palette ---------- */
+/* Applied to the dashboard main area only while Orders is open, with the
+   same background, card surface, shadow and bronze tiles as Home. */
+.surface {
+  min-block-size: calc(100dvh - var(--admin-header-height));
+  background:
+    radial-gradient(ellipse 60% 40% at 72% 6%, #fbf6f0 0, transparent 70%),
+    linear-gradient(180deg, #f8f1eb 0, var(--admin-ivory) 34%, #eee4dc 100%);
+}
+.surface .summaryCards .stat,
+.surface .board {
+  border-color: var(--admin-border-soft);
+  background: linear-gradient(160deg, #fffcf8, var(--admin-paper) 45%, #f8f1e9);
+  box-shadow: var(--admin-shadow);
+}
+.surface .summaryCards .stat {
+  border-radius: var(--admin-radius);
+}
+.surface .summaryCards .statHot {
+  border-color: #d9a466;
+  background: linear-gradient(160deg, #fffaf3, #fdf1e3 55%, #f9e7d2);
+  box-shadow:
+    var(--admin-shadow),
+    0 0 0 1px #e9bd8740;
+}
+.surface .summaryCards .statIcon {
+  border-radius: 13px;
+  background: linear-gradient(150deg, #fdf3e7, #f9e9d6);
+  box-shadow:
+    0 0 0 5px #fbf3ea80,
+    inset 0 1px 0 #fffaf3;
+  color: var(--admin-bronze);
+}
+.surface .summaryCards .stat b {
+  color: #24170e;
+}
+.surface .summaryCards .stat small {
+  color: #3b2a1e;
+  font-weight: 500;
+}
+.surface .summaryCards .stat span {
+  color: var(--admin-muted);
+}
+.surface .tabs,
+.surface .tools,
+.surface .boardFoot,
+.surface .tableWrap,
+.surface .orderTable,
+.surface .orderTable td {
+  background: transparent;
+}
+.surface .tabs,
+.surface .boardFoot {
+  border-color: var(--admin-border);
+}
+.surface .tabs > .archiveTab {
+  background: #f6ebdf;
+}
+.surface .tabs > .archiveTab.active {
+  background: #f4e3cd;
+}
+.surface .tools .search input {
+  border-color: var(--admin-border);
+  background: #fffdfa;
+}
+.surface .orderTable th {
+  border-color: var(--admin-border);
+  background: #f6ebdf80;
+  color: #3b2a1e;
+}
+.surface .orderTable td {
+  border-color: var(--admin-border-soft);
+}
+/* A clear hover: a deeper champagne row with a bronze edge. */
+.surface .orderTable tbody tr {
+  transition: background-color 0.15s;
+}
+.surface .orderTable tbody tr:hover td {
+  background: #f8eee2;
+}
+.surface .orderTable tbody tr:hover td:first-child {
+  box-shadow: inset -3px 0 0 var(--admin-bronze);
+}
+:global([dir="ltr"]) .surface .orderTable tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--admin-bronze);
+}
+/* New orders keep their tint and orange edge on this surface. */
+.surface .orderTable .freshRow td {
+  background: #fdf0de;
+}
+.surface .orderTable .freshRow:hover td {
+  background: #f8e3c6;
+}
+/* Count on the start side, its icon tile on the far end. */
+.surface .summaryCards .statIcon {
+  order: 1;
+  margin-inline-start: auto;
+}
+.surface .orderCell .link {
+  color: var(--admin-bronze-deep);
+}
+.surface .customerInitial {
+  background: #f8e7d2;
+  color: var(--admin-bronze-deep);
+}
+.surface .thumb {
+  padding: 4px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: #fffdfa;
+  box-shadow: 0 3px 8px #68421d17;
+}
+.surface .destination svg {
+  color: var(--admin-bronze);
+}
+.surface .rowButtons .orderArchive {
+  border-color: var(--admin-border);
+  background: #fffdfa;
+  color: #3b2a1e;
+}
+
+/* ---------- Customers list: same board as Orders ---------- */
+.peopleTable th {
+  padding-block: 12px;
+  font-weight: 700;
+}
+.peopleTable td {
+  padding-block: 15px;
+}
+.peopleTable tbody tr:last-child td {
+  border-block-end: 0;
+}
+.board .customerSearch {
+  max-width: none;
+}
+.board .customerSearch .search {
+  max-inline-size: 460px;
+}
+.board .customerSearch select {
+  border-radius: 12px;
+}
+.surface .peopleTable,
+.surface .peopleTable td,
+.surface .peopleTable tbody tr,
+.surface .peopleTable tbody tr:hover {
+  background: transparent;
+}
+.surface .peopleTable th {
+  border-color: var(--admin-border);
+  background: #f6ebdf80;
+  color: #3b2a1e;
+}
+.surface .peopleTable td {
+  border-color: var(--admin-border-soft);
+}
+.surface .peopleTable tbody tr:hover td {
+  background: #f8eee2;
+}
+.surface .peopleTable tbody tr:hover td:first-child {
+  box-shadow: inset -3px 0 0 var(--admin-bronze);
+}
+:global([dir="ltr"]) .surface .peopleTable tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--admin-bronze);
+}
+.surface .who .initial {
+  background: #f8e7d2;
+  color: var(--admin-bronze-deep);
+}
+.surface .who .link {
+  color: var(--admin-bronze-deep);
+}
+.surface .board .customerSearch select {
+  border-color: var(--admin-border);
+  background-color: #fffdfa;
+}
+.surface .board .deleteRow {
+  border-radius: 10px;
+}
+/* Keeps the screen-reader label of the delete column inside the
+   scrolling table instead of widening the page on phones. */
+.board .tableWrap {
+  position: relative;
+}
+@media (max-width: 560px) {
+  .board .customerSearch {
+    flex-wrap: wrap;
+  }
+  .board .customerSearch .search,
+  .board .customerSearch select {
+    flex: 1 1 100%;
+    max-inline-size: none;
+  }
+}
+
+/* Order window: what the customer asked to be personalized. */
+.personalBox {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 8px;
+  padding: 12px 14px;
+  border: 1px solid #ecd6bd;
+  border-radius: 12px;
+  background: #fdf6ee;
+}
+.personalHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #a8642c;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.personalList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.personalList > div {
+  display: grid;
+  gap: 2px;
+}
+.personalList dt {
+  color: #8a7a6a;
+  font-size: 0.75rem;
+}
+.personalList dd {
+  margin: 0;
+  color: #24170e;
+  font-size: 0.92rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.personalLogo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block-start: 10px;
+  border-block-start: 1px dashed #e3cfb6;
+}
+.personalLogo > a {
+  flex: none;
+}
+.personalLogo img {
+  display: block;
+  inline-size: 72px;
+  block-size: 72px;
+  padding: 6px;
+  border: 1px solid #e3cfb6;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+.personalLogo > div {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.personalLogo strong {
+  font-size: 0.85rem;
+}
+.personalLogo span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.personalLogo span a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid #e3cfb6;
+  border-radius: 999px;
+  background: #fff;
+  color: #3a2414;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.personalLogo span a:hover {
+  background: #fbf3e8;
+}
+.items li > .personalBox {
+  grid-column: 1 / -1;
+  margin-block-start: 0;
+}
+.personalList {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+/* Order window: the warm home palette, layout unchanged. */
+.drawer.drawer {
+  background: linear-gradient(
+    180deg,
+    #fbf6f0 0,
+    var(--admin-ivory, #f6efe8) 100%
+  );
+  box-shadow: 0 30px 70px -18px rgb(43 26 14 / 38%);
+}
+.drawer .orderHead {
+  border-color: #ecdccb;
+  background: linear-gradient(160deg, #fffcf8, #fbf4ec);
+}
+.drawer .drawerBody {
+  background: transparent;
+}
+.drawer .orderTrack {
+  border-color: #ecdccb;
+  background: #f6ebdf80;
+}
+.drawer .card {
+  border-color: var(--admin-border-soft, #eadccb);
+  background: linear-gradient(
+    160deg,
+    #fffcf8,
+    var(--admin-paper, #fffaf4) 45%,
+    #f8f1e9
+  );
+  box-shadow: var(--admin-shadow, 0 12px 30px -24px rgb(84 56 30 / 45%));
+}
+.drawer .items li {
+  border-color: #eee2d4;
+}
+.drawer .itemPhoto,
+.drawer .personalLogo img {
+  border-color: #eadccb;
+}
+.drawer .personalBox {
+  border-color: #ead3b8;
+  background: #f9ecdd;
+}
+.drawer .orderClose {
+  border-color: #e6d6c3;
+  background: #fffaf4;
+}
+.drawer .orderClose:hover {
+  background: #f6ebdf;
+}
+.drawer .orderActions {
+  border-color: #ecdccb;
+  background: #f6ebdf;
+}
+.drawer .actionButtons :global(.button.secondary) {
+  border-color: #e3cfb6;
+  background: #fffaf4;
+  color: #3a2414;
+}
+.drawer .actionButtons :global(.button.secondary):hover {
+  background: #fbf1e5;
+}

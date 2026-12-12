@@ -1,0 +1,175 @@
+"""Kent Fine Touch backend settings.
+
+Database: SQLite during development (database/local/kent.sqlite3, ignored by
+Git). Set DATABASE_URL to the Neon PostgreSQL connection string to switch;
+no code changes are needed.
+
+Secrets come from the environment only. Development defaults are generated
+per process and are never valid in production (DEBUG=false refuses to start
+without explicit values).
+"""
+
+import os
+import secrets
+from pathlib import Path
+
+import dj_database_url
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_DIR = BASE_DIR.parent
+
+DEBUG = os.environ.get("KENT_DEBUG", "true").lower() == "true"
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY and DEBUG:
+    if os.environ.get("KENT_SERVICE_TOKEN"):
+        # Isolated test servers: a key for this run, never written anywhere.
+        SECRET_KEY = secrets.token_urlsafe(50)
+    else:
+        # Local development: one key kept in the ignored data directory. A new
+        # key on every restart (the dev server restarts on each code change)
+        # would end every staff session, since staff sessions are signed with it.
+        _secret_file = REPO_DIR / "database" / "local" / ".django-secret"
+        if _secret_file.exists():
+            SECRET_KEY = _secret_file.read_text(encoding="utf-8").strip()
+        if len(SECRET_KEY) < 50:
+            _secret_file.parent.mkdir(parents=True, exist_ok=True)
+            SECRET_KEY = secrets.token_urlsafe(50)
+            _secret_file.write_text(SECRET_KEY, encoding="utf-8")
+if not SECRET_KEY:
+    raise RuntimeError("DJANGO_SECRET_KEY is required when KENT_DEBUG=false")
+
+# Shared secret for server-to-server calls from the storefront/admin server
+# (see kent/service_auth.py). Never sent to browsers.
+KENT_SERVICE_TOKEN = os.environ.get("KENT_SERVICE_TOKEN", "")
+
+# Sign in with Google (OAuth client from Google Cloud). Without both values
+# the storefront hides the Google button.
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+if not KENT_SERVICE_TOKEN and DEBUG:
+    # Development: one token shared with the local Next.js server through an
+    # ignored file in the data directory, created on first start.
+    _token_file = REPO_DIR / "database" / "local" / ".service-token"
+    if _token_file.exists():
+        KENT_SERVICE_TOKEN = _token_file.read_text(encoding="utf-8").strip()
+    else:
+        _token_file.parent.mkdir(parents=True, exist_ok=True)
+        KENT_SERVICE_TOKEN = secrets.token_hex(32)
+        _token_file.write_text(KENT_SERVICE_TOKEN, encoding="utf-8")
+if len(KENT_SERVICE_TOKEN) < 32:
+    raise RuntimeError("KENT_SERVICE_TOKEN (32+ characters) is required")
+
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    if h.strip()
+]
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "rest_framework",
+    "accounts",
+    "catalog",
+    "commerce",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+# One sign-in check for both doors (see accounts/backends.py).
+AUTHENTICATION_BACKENDS = ["accounts.backends.StaffBackend"]
+
+# Django Administration (Super Admins only) lives at an unguessable path.
+KENT_ADMIN_PATH = os.environ.get("KENT_ADMIN_PATH", "kent-admin/").strip("/") + "/"
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+SESSION_COOKIE_AGE = 8 * 60 * 60
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Strict"
+CSRF_COOKIE_SAMESITE = "Strict"
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+ROOT_URLCONF = "kent.urls"
+WSGI_APPLICATION = "kent.wsgi.application"
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    }
+]
+
+DATABASES = {
+    "default": dj_database_url.config(
+        default=f"sqlite:///{(REPO_DIR / 'database' / 'local' / 'kent.sqlite3').as_posix()}",
+        conn_max_age=60,
+        # Neon requires TLS; harmless for SQLite (ignored).
+        ssl_require=os.environ.get("DATABASE_URL", "").startswith("postgres"),
+    )
+}
+if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
+    # SQLite allows one writer at a time. A transaction that read first and
+    # then writes fails at once ("database is locked") when another writer got
+    # there first. IMMEDIATE takes the write turn when the transaction starts,
+    # so simultaneous checkouts wait their turn (up to 20 s) instead of failing.
+    # PostgreSQL locks rows, not the whole database, and ignores this.
+    DATABASES["default"].setdefault("OPTIONS", {}).update(
+        {"transaction_mode": "IMMEDIATE", "timeout": 20}
+    )
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Customer passwords (Django's PBKDF2 hasher by default).
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+     "OPTIONS": {"user_attributes": ("email", "first_name", "last_name")}},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+     "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# Payment methods that actually work. Cash on delivery needs no provider;
+# others stay off until their providers are connected and verified.
+KENT_PAYMENT_METHODS = ["cod"]
+LANGUAGE_CODE = "ar"
+TIME_ZONE = "Africa/Cairo"
+USE_I18N = True
+USE_TZ = True
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["kent.service_auth.ServiceAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "UNAUTHENTICATED_USER": None,
+    "EXCEPTION_HANDLER": "kent.errors.exception_handler",
+}
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+if not DEBUG:
+    SECURE_SSL_REDIRECT = os.environ.get("KENT_SSL_REDIRECT", "true") == "true"
+    SECURE_HSTS_SECONDS = 31536000

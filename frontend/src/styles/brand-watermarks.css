@@ -1,0 +1,79 @@
+/* One owner per continuous plain surface. A shell delegates to its explicit
+   surface owners instead of painting an additional pair behind them. */
+[data-brand-watermarks] {
+  --brand-bird-size: clamp(140px, 11vw, 184px);
+  --brand-bird-color: #9b8069;
+  --brand-bird-opacity: 0.075;
+  --brand-bird-inset-x: clamp(20px, 4vw, 64px);
+  --brand-bird-inset-y: 16px;
+  position: relative;
+  isolation: isolate;
+}
+
+[data-brand-watermarks]::before,
+[data-brand-watermarks]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(var(--brand-bird-size), 30%);
+  aspect-ratio: 163 / 171;
+  background-color: var(--brand-bird-color);
+  opacity: var(--brand-bird-opacity);
+  mask: url("/brand/bird-mask.png") center / contain no-repeat;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Physical corners intentionally stay the same in Arabic and English. */
+[data-brand-watermarks]::before {
+  top: var(--brand-bird-inset-y);
+  right: var(--brand-bird-inset-x);
+}
+[data-brand-watermarks]::after {
+  bottom: var(--brand-bird-inset-y);
+  left: var(--brand-bird-inset-x);
+}
+
+[data-brand-watermarks]:has([data-brand-watermarks])::before,
+[data-brand-watermarks]:has([data-brand-watermarks])::after {
+  content: none;
+}
+
+/* Keep the entire bird outside the 1040px card rows, with a clear gutter. */
+[data-brand-watermarks="home-ivory"] {
+  --brand-bird-inset-x: max(
+    16px,
+    calc((100% - 1040px) / 2 - var(--brand-bird-size) - 32px)
+  );
+}
+
+@media (max-width: 640px) {
+  [data-brand-watermarks] {
+    --brand-bird-size: 96px;
+    --brand-bird-inset-x: 12px;
+    --brand-bird-inset-y: 12px;
+  }
+}
+
+/* Narrow layouts have no wide side gutters. Fit the birds into the existing
+   space above/beside the cards, without moving or resizing the content. */
+@media (max-width: 1439px) {
+  [data-brand-watermarks="home-ivory"] {
+    --brand-bird-size: 72px;
+    --brand-bird-inset-x: 8px;
+    --brand-bird-inset-y: 8px;
+  }
+}
+
+@media (max-width: 1024px) {
+  [data-brand-watermarks="home-ivory"] {
+    --brand-bird-size: 64px;
+    --brand-bird-inset-x: 4px;
+  }
+}
+
+@media (max-width: 640px) {
+  [data-brand-watermarks="home-ivory"] {
+    --brand-bird-inset-x: 12px;
+  }
+}

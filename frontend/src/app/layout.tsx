@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
+import "@/styles/brand-watermarks.css";
 const tajawalArabic = localFont({
   src: [
     { path: "./fonts/tajawal-arabic-400.woff2", weight: "400" },
@@ -28,21 +28,18 @@ export const metadata: Metadata = {
     template: "%s | Kent Fine Touch",
   },
   description: "أطقم مكتب وإكسسوارات وستاندات كريستال من كِنت فاين تاتش.",
+  robots: { index: false, follow: false },
 };
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const requested = (await headers()).get("x-kent-locale");
-  const locale =
-    (requested || (await cookies()).get("kent-locale")?.value) === "en"
-      ? "en"
-      : "ar";
   return (
     <html
-      lang={locale}
-      dir={locale === "ar" ? "rtl" : "ltr"}
+      lang="ar"
+      dir="rtl"
+      data-scroll-behavior="smooth"
       className={`${tajawalArabic.variable} ${tajawalLatin.variable}`}
     >
       <body>{children}</body>

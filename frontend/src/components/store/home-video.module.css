@@ -1,0 +1,111 @@
+.section {
+  display: grid;
+  gap: 22px;
+  scroll-margin-top: 100px;
+}
+/* Eyebrow, heading and sentence, centred above the video. */
+.head {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+/* Same look as the other home section titles ("أطقم المكتب"). */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--kft-text, #2b1f17);
+  font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.eyebrow::before,
+.eyebrow::after {
+  content: "";
+  inline-size: 42px;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--kft-orange, #e0782a);
+}
+.title {
+  margin: 2px 0 0;
+  color: #2b1f17;
+  font-size: clamp(1.45rem, 1rem + 1.6vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.accent {
+  color: #b4652d;
+}
+.subtitle {
+  margin: 0;
+  max-inline-size: 60ch;
+  color: #6f5f52;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+/* The video as it is: same width as the office-set cards above it, rounded
+   corners and a light shadow, no border or control bar. */
+.frame {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: min(1040px, 100% - 112px);
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #ead8c6;
+  box-shadow: 0 30px 60px -40px rgb(80 50 25 / 45%);
+}
+.main {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  max-block-size: min(72vh, 720px);
+  object-fit: cover;
+}
+/* A vertical video: a wide frame, the video whole in the middle and its own
+   blurred copy filling the sides. */
+.narrow {
+  aspect-ratio: 16 / 9;
+  max-block-size: min(72vh, 720px);
+}
+.narrow .main {
+  block-size: 100%;
+  max-block-size: none;
+  object-fit: contain;
+  background: transparent;
+}
+.backdrop {
+  position: absolute;
+  inset: -40px;
+  inline-size: calc(100% + 80px);
+  block-size: calc(100% + 80px);
+  object-fit: cover;
+  filter: blur(34px) brightness(0.62) saturate(1.1);
+  pointer-events: none;
+}
+@media (max-width: 1024px) {
+  .frame {
+    max-inline-size: min(776px, 100% - 112px);
+  }
+}
+@media (max-width: 760px) {
+  .eyebrow {
+    gap: 12px;
+  }
+  .eyebrow::before,
+  .eyebrow::after {
+    inline-size: 26px;
+  }
+  .frame {
+    max-inline-size: 100%;
+    border-radius: 16px;
+  }
+  /* On phones a vertical video fits the screen better upright. */
+  .narrow {
+    aspect-ratio: 9 / 14;
+    max-block-size: 78vh;
+  }
+}

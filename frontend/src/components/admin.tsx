@@ -1,5 +1,14 @@
 "use client";
-import { useRef, useState, useEffect } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  useEffect,
+  useTransition,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,25 +20,74 @@ import {
   Eye,
   EyeOff,
   Trash2,
-  ImagePlus,
   Save,
-  Globe2,
+  Globe,
   PanelLeftClose,
   ShieldCheck,
   LogOut,
   Check,
+  ChevronDown,
+  Layers,
+  ShoppingBag,
+  Users,
+  ChartNoAxesColumn,
+  House,
+  Palette,
+  UserCog,
+  Lock,
 } from "lucide-react";
 import {
   categoryLabels,
   defaultCustomization,
   localized,
   money,
+  type AdminProduct,
   type Locale,
-  type Product,
+  type OfficeSetCopy,
   type Role,
 } from "@/lib/model";
-import { can } from "@/lib/permissions";
+import {
+  isOperation,
+  operationScope,
+  operations as operationRules,
+  type Access,
+  type Operation,
+} from "@/lib/permissions";
 import { clearInvalid, localizedInvalid } from "@/lib/form-validation";
+import { can } from "@/lib/permissions";
+import { MediaManager } from "./admin-media";
+import { mainImage, thumbnailUrl } from "@/lib/media/images";
+import { AdminAccountMenu } from "./admin-account-menu";
+import { AdminCustomers, AdminOrders, useOrderAlerts } from "./admin-orders";
+import {
+  NewOrderToast,
+  OrderAlertsButton,
+  playChime,
+  soundEnabled,
+  systemNotification,
+  unlockChime,
+} from "./admin-order-alerts";
+import { AdminHome, lowStockLimit, lowStockProducts } from "./admin-home";
+import { AdminStaff, OwnPasswordDialog, StaffPopup } from "./admin-staff";
+import { AdminSignIn } from "./admin-sign-in";
+import { AdminHistory } from "./admin-history";
+import { AdminHomeVideo } from "./admin-home-video";
+import { AdminReviews } from "./admin-reviews";
+import { AdminWhatsApp } from "./admin-whatsapp";
+import { AdminCustomerService } from "./admin-customer-service";
+import { AdminContactLayout } from "./admin-contact-settings";
+import { AdminCollections, type CollectionData } from "./admin-collections";
+import collectionStyles from "./admin-collections.module.css";
+import shell from "./admin-shell.module.css";
+import historyStyles from "./admin-history.module.css";
+import orderStyles from "./admin-orders.module.css";
+import productStyles from "./admin-products.module.css";
+
+type ProductEdit = AdminProduct & {
+  officeSetCopy?: OfficeSetCopy;
+  discardedUploads?: string[];
+};
+
 const labels = {
   ar: {
     products: "المنتجات",
@@ -52,31 +110,25 @@ const labels = {
       "سيُحذف المنتج من المتجر والإدارة مع الاحتفاظ بسجله الداخلي. هل تريد المتابعة؟",
     empty: "لا توجد منتجات مطابقة",
     preview: "معاينة أدوار محلية · للتطوير فقط",
-    previewDesc:
-      "هذه ليست مصادقة إنتاجية. اختر دورًا لتجربة صلاحيات إدارة المنتجات محليًا.",
     role: "الدور",
-    start: "فتح إدارة المنتجات",
     store: "عرض المتجر",
     saved: "تم حفظ التغييرات",
     error: "تعذّر الحفظ. راجع البيانات وحاول مجددًا.",
     titleAr: "اسم المنتج بالعربية *",
-    titleEn: "اسم المنتج بالإنجليزية",
     descAr: "الوصف بالعربية (HTML)",
-    descEn: "الوصف بالإنجليزية (HTML)",
+    officeDescription: "الوصف الظاهر للعميل",
+    setContents: "محتويات الطقم",
+    addPiece: "إضافة قطعة",
+    pieceName: "اسم القطعة",
+    removePiece: "حذف القطعة",
     handle: "رابط المنتج *",
     category: "الفئة",
     images: "صور المنتج",
     imageUrl: "رابط صورة HTTPS",
     alt: "النص البديل",
-    variants: "المتغيرات",
-    addVariant: "إضافة متغير",
-    options: "الخيارات",
-    optionName: "اسم الخيار",
-    optionValue: "قيمة الخيار",
     tracking: "تتبع المخزون",
-    quantity: "كمية المخزون",
     oversell: "السماح بالطلب بعد نفاد المخزون",
-    incomplete: "بيانات غير مكتملة؛ تعطيل الشراء",
+    quantity: "كمية المخزون",
     custom: "التخصيص",
     enableCustom: "تفعيل التخصيص لهذا المنتج",
     name: "الاسم للنقش",
@@ -85,22 +137,26 @@ const labels = {
     instructions: "تعليمات خاصة",
     limit: "الحد الأقصى للأحرف",
     charge: "رسوم إضافية (جنيه)",
-    preparationAr: "معلومات التجهيز بالعربية",
-    preparationEn: "معلومات التجهيز بالإنجليزية",
     attributes: "الخامات والسمات",
     translation: "الترجمة الإنجليزية غير مكتملة",
     source: "بيانات مستوردة من Shopify",
-    technical: "التكاملات التقنية",
     orders: "الطلبات",
     customers: "العملاء",
-    payments: "المدفوعات",
-    reports: "التقارير التشغيلية",
+    history: "سجل المبيعات",
     design: "التصميم والمحتوى",
     staff: "إدارة الموظفين",
     pending: "هذا القسم ينتظر ربط الخادم. لا توجد بيانات متصلة.",
     logout: "إنهاء المعاينة",
     tracked: "متتبع",
+    lowStock: "مخزون منخفض",
+    outOfStock: "نفد المخزون",
     untracked: "غير متتبع",
+    menu: "القائمة",
+    close: "إغلاق",
+    moveUp: "تحريك الصورة لأعلى",
+    removeImage: "حذف الصورة",
+    hideProduct: "إخفاء المنتج",
+    showProduct: "إظهار المنتج",
   },
   en: {
     products: "Products",
@@ -123,31 +179,25 @@ const labels = {
       "Remove this product from the store and administration while preserving its internal history. Continue?",
     empty: "No matching products",
     preview: "Local role preview · development only",
-    previewDesc:
-      "This is not production authentication. Select a role to preview local product administration permissions.",
     role: "Role",
-    start: "Open product administration",
     store: "View storefront",
     saved: "Changes saved",
     error: "Could not save. Check the information and try again.",
     titleAr: "Arabic product name *",
-    titleEn: "English product name",
     descAr: "Arabic description (HTML)",
-    descEn: "English description (HTML)",
+    officeDescription: "Storefront description (Arabic)",
+    setContents: "Set Contents",
+    addPiece: "Add a piece",
+    pieceName: "Piece name",
+    removePiece: "Remove piece",
     handle: "Product handle *",
     category: "Category",
     images: "Product images",
     imageUrl: "HTTPS image URL",
     alt: "Alternative text",
-    variants: "Variants",
-    addVariant: "Add variant",
-    options: "Options",
-    optionName: "Option name",
-    optionValue: "Option value",
     tracking: "Track inventory",
-    quantity: "Inventory quantity",
     oversell: "Continue selling when stock is exhausted",
-    incomplete: "Incomplete data; disable purchasing",
+    quantity: "Inventory quantity",
     custom: "Customization",
     enableCustom: "Enable customization for this product",
     name: "Engraved name",
@@ -156,51 +206,189 @@ const labels = {
     instructions: "Special instructions",
     limit: "Character limit",
     charge: "Additional charge (EGP)",
-    preparationAr: "Arabic preparation information",
-    preparationEn: "English preparation information",
     attributes: "Materials & attributes",
     translation: "English translation incomplete",
     source: "Imported from Shopify",
-    technical: "Technical integrations",
     orders: "Orders",
     customers: "Customers",
-    payments: "Payments",
-    reports: "Operational reports",
+    history: "Sales history",
     design: "Design & content",
     staff: "Staff management",
     pending:
       "This section requires the backend integration. No data is connected.",
     logout: "End preview",
     tracked: "Tracked",
+    lowStock: "Low stock",
+    outOfStock: "Out of stock",
     untracked: "Untracked",
+    menu: "Menu",
+    close: "Close",
+    moveUp: "Move image up",
+    removeImage: "Remove image",
+    hideProduct: "Hide product",
+    showProduct: "Show product",
   },
 };
 const roleNames: Record<Role, { ar: string; en: string }> = {
   SUPER_ADMIN: { ar: "مدير عام", en: "Super Admin" },
   ADMIN: { ar: "مدير", en: "Admin" },
-  EDITOR: { ar: "محرر", en: "Editor" },
 };
 export default function Admin({
   role,
-  development,
+  permissions = [],
+  staff = null,
   products,
+  collections = [],
+  initialSection,
 }: {
   role: Role | null;
-  development: boolean;
-  products: Product[];
+  // Exactly what this staff member may do (role plus granted sections).
+  permissions?: string[];
+  // ?section= in the address, e.g. /admin?section=products.
+  initialSection?: string;
+  // The signed-in staff account; null in the development role preview.
+  staff?: { name: string; username: string; email: string } | null;
+  products: AdminProduct[];
+  collections?: CollectionData[];
 }) {
   const [locale, setLocale] = useState<Locale>("ar");
   const t = labels[locale];
   const router = useRouter();
-  const [selectedRole, setSelectedRole] = useState<Role>("EDITOR");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
-  const [editing, setEditing] = useState<Product | null>(null);
+  const [attentionOnly, setAttentionOnly] = useState(false);
+  const [editing, setEditing] = useState<AdminProduct | null>(null);
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
-  const [section, setSection] = useState("products");
+  const [submittingStaff, setSubmittingStaff] = useState(false);
+  const [refreshingStaff, refreshStaff] = useTransition();
+  const staffRequestInFlight = useRef(false);
+  const signingIn = submittingStaff || refreshingStaff;
+  // Every check below uses the same permissions as the API, so an Admin sees
+  // exactly the sections a Super Admin granted, and nothing else.
+  const access: Access | null = role ? { role, permissions } : null;
+  // Staff land on Home (the store at a glance) when they can read orders and
+  // reports; otherwise on the first section they may open.
+  const hasHome = can(access, "orders:read") && can(access, "reports:read");
+  const canProducts = can(access, "products:read");
+  const mayOpen = (key: string) =>
+    key === "home"
+      ? hasHome
+      : key === "products" || key === "collections"
+        ? canProducts
+        : isOperation(key) && Boolean(operationScope(access, key));
+  const startSection = () =>
+    initialSection &&
+    [
+      "home",
+      "products",
+      "collections",
+      "orders",
+      "customers",
+      "history",
+      "design",
+      "staff",
+    ].includes(initialSection) &&
+    mayOpen(initialSection)
+      ? initialSection
+      : (["home", "products", "orders", "customers", "history", "design"].find(
+          mayOpen,
+        ) ?? "none");
+  const [section, setSectionState] = useState(startSection);
+  // Signing in happens on this same page: start where a fresh visit would.
+  const [signedInRole, setSignedInRole] = useState(role);
+  if (role !== signedInRole) {
+    setSignedInRole(role);
+    if (!signedInRole) setSectionState(startSection());
+  }
+  // Where Home sent the Orders section: a status filter or an order to open.
+  const [orderStart, setOrderStart] = useState<{
+    status?: string;
+    open?: number;
+    key: number;
+  }>({ key: 0 });
+  // Clicking a sidebar item always shows that section afresh, even when it is
+  // already open (e.g. back to the Customers list).
+  const [sectionVisit, setSectionVisit] = useState(0);
+  // New-order alert: badge on Orders, a message, and the tab title.
   const [sidebar, setSidebar] = useState(false);
+  // The signed-in staff member changing their own password.
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordChanged, setPasswordChanged] = useState(false);
+  // The narrow-screen menu closes with Escape, as well as by tapping outside.
+  useEffect(() => {
+    if (!sidebar) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSidebar(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sidebar]);
+  // The Products group starts closed; it is open while Collections is shown.
+  const [productsOpen, setProductsOpen] = useState(false);
+  // Unsaved collection ordering must not be lost by switching sections.
+  const collectionsDirty = useRef(false);
+  const setCollectionsDirty = useCallback((dirty: boolean) => {
+    collectionsDirty.current = dirty;
+  }, []);
+  const setSection = (next: string) => {
+    if (
+      next !== section &&
+      collectionsDirty.current &&
+      !window.confirm(
+        locale === "ar"
+          ? "لديك تغييرات غير محفوظة في ترتيب المجموعة. هل تريد تجاهلها؟"
+          : "You have unsaved changes to this collection's order. Discard them?",
+      )
+    )
+      return;
+    collectionsDirty.current = false;
+    setAttentionOnly(false);
+    setSectionState(next);
+    setSectionVisit((n) => n + 1);
+  };
+  const [newOrder, setNewOrder] = useState<number | null>(null);
+  const openNewOrder = (number: number) => {
+    setNewOrder(null);
+    setOrderStart({ open: number, key: Date.now() });
+    setSection("orders");
+  };
+  const orderAlerts = useOrderAlerts(
+    can(access, "orders:read"),
+    (number, lead) => {
+      setNewOrder(number);
+      if (!lead) return;
+      if (soundEnabled()) playChime();
+      systemNotification(number, locale, () => openNewOrder(number));
+    },
+  );
+  // A signed-in staff member stays signed in while they use the dashboard:
+  // activity renews the session (at most every 5 minutes), so the 8 hours
+  // count from the last use rather than from sign-in.
+  const signedIn = Boolean(staff);
+  useEffect(() => {
+    if (!signedIn) return;
+    let last = 0;
+    const renew = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - last < 5 * 60 * 1000) return;
+      last = Date.now();
+      fetch("/api/staff/session", { method: "POST" }).catch(() => {});
+    };
+    renew();
+    const events = ["pointerdown", "keydown", "visibilitychange"] as const;
+    for (const name of events)
+      document.addEventListener(name, renew, { passive: true });
+    return () => {
+      for (const name of events) document.removeEventListener(name, renew);
+    };
+  }, [signedIn]);
+  // Browsers keep sound off until the page is clicked once.
+  useEffect(() => {
+    document.addEventListener("pointerdown", unlockChime, { once: true });
+    return () => document.removeEventListener("pointerdown", unlockChime);
+  }, []);
   useEffect(() => {
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = locale;
@@ -221,14 +409,63 @@ export default function Admin({
       setBusy(false);
     }
   }
-  async function persist(p: Product, action?: string) {
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || signingIn || staffRequestInFlight.current) return;
+
+    staffRequestInFlight.current = true;
+    setSubmittingStaff(true);
+    setFeedback("");
+    const unavailable =
+      locale === "ar"
+        ? "تعذّر تسجيل الدخول. حاول مرة أخرى."
+        : "Unable to sign in. Please try again.";
+    try {
+      const form = new FormData(event.currentTarget);
+      const response = await fetch("/api/staff/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(form)),
+      });
+      if (response.ok) {
+        refreshStaff(() => router.refresh());
+        return;
+      }
+      const data = await response.json().catch(() => ({}));
+      if (data.code === "locked") {
+        setFeedback(
+          locale === "ar"
+            ? "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة."
+            : "Too many attempts. Try again in 15 minutes.",
+        );
+      } else if (response.status >= 500) {
+        setFeedback(unavailable);
+      } else {
+        setFeedback(
+          locale === "ar"
+            ? "اسم المستخدم أو كلمة المرور غير صحيحة."
+            : "Incorrect username or password.",
+        );
+      }
+    } catch {
+      setFeedback(unavailable);
+    } finally {
+      staffRequestInFlight.current = false;
+      setSubmittingStaff(false);
+    }
+  }
+  async function persist(p: ProductEdit, action?: "delete") {
     setBusy(true);
     setFeedback("");
     try {
       const r = await fetch("/api/admin/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...p, action }),
+        // Delete requests carry only the product ID and the action. A new
+        // product is sent without an ID; the server assigns one.
+        body: JSON.stringify(
+          action ? { id: p.id, action } : { ...p, id: p.id || undefined },
+        ),
       });
       const result = await r.json();
       if (!r.ok) throw new Error(result.error || t.error);
@@ -241,8 +478,12 @@ export default function Admin({
       setBusy(false);
     }
   }
+  const attentionIds = attentionOnly
+    ? new Set(lowStockProducts(products).map(({ product }) => product.id))
+    : null;
   const visible = products.filter(
     (p) =>
+      (!attentionIds || attentionIds.has(p.id)) &&
       (!status || p.status === status) &&
       (!category || p.category === category) &&
       (!query ||
@@ -279,162 +520,294 @@ export default function Admin({
       translation: "missing",
       deletedAt: null,
       customization: defaultCustomization(),
+      origin: null,
     });
   }
-  const operations = [
-    { key: "orders", permission: "orders:read" },
-    { key: "customers", permission: "customers:read" },
-    { key: "payments", permission: "payments:write" },
-    { key: "reports", permission: "reports:read" },
-    { key: "design", permission: "design:write" },
-    {
-      key: "staff",
-      permission: role === "ADMIN" ? "staff:limited" : "staff:write",
-    },
-    { key: "technical", permission: "technical:write" },
-  ] as const;
+  // Same section rule as the API (lib/permissions.ts operationScope).
+  const operations = (Object.keys(operationRules) as Operation[]).map(
+    (key) => ({ key, scope: operationScope(access, key) }),
+  );
   return (
-    <div className="admin-app" dir={locale === "ar" ? "rtl" : "ltr"}>
-      <div className="admin-preview-bar">
-        <ShieldCheck size={16} />
-        {t.preview}
-        <button onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>
-          {locale === "ar" ? "English" : "العربية"}
-        </button>
-      </div>
-      {!role ? (
-        <main className="preview-login">
-          <img src="/brand/logo-dark.png" alt="Kent Fine Touch" />
-          <h1>{t.products}</h1>
-          {development ? (
-            <>
-              <p>{t.previewDesc}</p>
-              <label>
-                {t.role}
-                <select
-                  value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value as Role)}
-                >
-                  {Object.entries(roleNames).map(([key, name]) => (
-                    <option value={key} key={key}>
-                      {name[locale]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+    <div
+      className={`admin-app ${shell.workspace} ${role && section === "home" && hasHome ? shell.homeWorkspace : ""}`}
+      dir={locale === "ar" ? "rtl" : "ltr"}
+      lang={locale}
+    >
+      {role && (
+        <header className={shell.topbar}>
+          <div className={shell.headerBrand}>
+            {role && (
               <button
-                className="button"
-                disabled={busy}
-                onClick={() => session(selectedRole)}
+                type="button"
+                className="icon-button admin-menu"
+                onClick={() => setSidebar(!sidebar)}
+                aria-label={t.menu}
+                aria-expanded={sidebar}
+                aria-controls="admin-navigation"
               >
-                {t.start}
+                <PanelLeftClose aria-hidden="true" />
               </button>
-            </>
-          ) : (
-            <p className="notice">
-              {locale === "ar"
-                ? "معاينة الإدارة معطلة خارج وضع التطوير. يلزم ربط مصادقة الموظفين قبل الإنتاج."
-                : "Administration preview is disabled outside development. Production staff authentication must be connected before launch."}
-            </p>
-          )}
-          <Link className="text-link" href={`/${locale}`}>
-            {t.store}
-          </Link>
-          {feedback && (
-            <p role="alert" className="error">
-              {feedback}
-            </p>
-          )}
-        </main>
+            )}
+            <span className={shell.mastheadTitle}>
+              <ShieldCheck size={20} aria-hidden="true" />
+              {role && !staff
+                ? t.preview
+                : locale === "ar"
+                  ? "لوحة إدارة المتجر"
+                  : "Store administration"}
+            </span>
+            {role && (
+              <span className={shell.wordmark} lang="en">
+                Kent Fine Touch
+              </span>
+            )}
+          </div>
+          <div className={shell.headerControls}>
+            <div className={shell.languageGroup}>
+              <button
+                type="button"
+                className={shell.language}
+                dir="ltr"
+                lang={locale === "ar" ? "en" : "ar"}
+                onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
+              >
+                <Globe size={17} strokeWidth={1.65} aria-hidden="true" />
+                {locale === "ar" ? "English" : "العربية"}
+              </button>
+            </div>
+            {role && can(access, "orders:read") && (
+              <OrderAlertsButton locale={locale} />
+            )}
+            {staff && role ? (
+              <div className={shell.staffAccount}>
+                <AdminAccountMenu
+                  name={staff.name}
+                  email={staff.email}
+                  role={roleNames[role][locale]}
+                  locale={locale}
+                  onPassword={() => setChangingPassword(true)}
+                  onSignOut={async () => {
+                    await fetch("/api/staff/logout", { method: "POST" });
+                    router.refresh();
+                  }}
+                />
+              </div>
+            ) : (
+              role && (
+                <label className="role-picker">
+                  <span>{t.role}</span>
+                  <select
+                    value={role}
+                    onChange={(e) => session(e.target.value as Role)}
+                    disabled={busy}
+                  >
+                    {Object.entries(roleNames).map(([key, name]) => (
+                      <option key={key} value={key}>
+                        {name[locale]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )
+            )}
+          </div>
+        </header>
+      )}
+      {!role ? (
+        <AdminSignIn
+          locale={locale}
+          onLocaleChange={() => setLocale(locale === "ar" ? "en" : "ar")}
+          onSubmit={signIn}
+          busy={busy || signingIn}
+          signingIn={signingIn}
+          feedback={feedback}
+          storeLabel={t.store}
+        />
       ) : (
         <>
-          <aside className={`admin-sidebar ${sidebar ? "open" : ""}`}>
+          {sidebar && (
+            <div
+              className="admin-backdrop"
+              aria-hidden="true"
+              onClick={() => setSidebar(false)}
+            />
+          )}
+          <aside
+            id="admin-navigation"
+            className={`admin-sidebar ${sidebar ? "open" : ""}`}
+          >
+            <button
+              type="button"
+              className="icon-button admin-sidebar-close"
+              aria-label={locale === "ar" ? "إغلاق القائمة" : "Close menu"}
+              onClick={() => setSidebar(false)}
+            >
+              <X size={20} />
+            </button>
             <Link href="/admin" className="brand">
               <img src="/brand/logo-dark.png" alt="Kent Fine Touch" />
             </Link>
             <span className="eyebrow">
               {locale === "ar" ? "مساحة الإدارة" : "MANAGEMENT"}
             </span>
-            <nav>
-              <button
-                className={section === "products" ? "active" : ""}
-                onClick={() => {
-                  setSection("products");
-                  setSidebar(false);
-                }}
-              >
-                <Package size={20} />
-                {t.products}
-              </button>
-              {operations.map((op) => (
+            <nav aria-label={locale === "ar" ? "مساحة الإدارة" : "Management"}>
+              {hasHome && (
                 <button
-                  key={op.key}
-                  disabled={!can(role, op.permission)}
-                  className={section === op.key ? "active" : ""}
+                  className={section === "home" ? "active" : ""}
+                  aria-current={section === "home" ? "page" : undefined}
                   onClick={() => {
-                    setSection(op.key);
+                    setSection("home");
                     setSidebar(false);
                   }}
                 >
-                  {t[op.key]}
-                  {!can(role, op.permission) && (
-                    <span className="small">
-                      {locale === "ar" ? "مقيّد" : "Restricted"}
-                    </span>
-                  )}
+                  <House size={20} />
+                  {locale === "ar" ? "الرئيسية" : "Home"}
                 </button>
-              ))}
+              )}
+              {/* Products group: the arrow shows or hides its sub-items. */}
+              {canProducts && (
+                <div className={collectionStyles.group}>
+                  <div className={collectionStyles.groupRow}>
+                    <button
+                      className={`${collectionStyles.item} ${shell.navItem} ${section === "products" ? collectionStyles.itemActive : ""}`}
+                      aria-current={section === "products" ? "page" : undefined}
+                      onClick={() => {
+                        setSection("products");
+                        setSidebar(false);
+                      }}
+                    >
+                      <Package size={20} />
+                      {t.products}
+                    </button>
+                    <button
+                      className={`${collectionStyles.toggle} ${shell.navToggle} ${productsOpen ? collectionStyles.toggleOpen : ""}`}
+                      aria-expanded={productsOpen}
+                      aria-controls="products-submenu"
+                      aria-label={
+                        locale === "ar"
+                          ? "إظهار أقسام المنتجات"
+                          : "Show product sections"
+                      }
+                      onClick={() => setProductsOpen(!productsOpen)}
+                    >
+                      <ChevronDown size={17} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {productsOpen && (
+                    <div
+                      id="products-submenu"
+                      className={collectionStyles.submenu}
+                    >
+                      <button
+                        className={`${collectionStyles.item} ${collectionStyles.subitem} ${shell.navItem} ${section === "collections" ? collectionStyles.itemActive : ""}`}
+                        aria-current={
+                          section === "collections" ? "page" : undefined
+                        }
+                        onClick={() => {
+                          setSection("collections");
+                          setSidebar(false);
+                        }}
+                      >
+                        <Layers size={18} />
+                        {locale === "ar" ? "المجموعات" : "Collections"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* Sections this person was not granted (and staff management
+                  for Admins) are hidden, not locked. */}
+              {operations
+                .filter((op) => op.scope)
+                .map((op) => (
+                  <button
+                    key={op.key}
+                    disabled={!op.scope}
+                    className={section === op.key ? "active" : ""}
+                    aria-current={section === op.key ? "page" : undefined}
+                    onClick={() => {
+                      setSection(op.key);
+                      setSidebar(false);
+                    }}
+                  >
+                    {navIcons[op.key]}
+                    {t[op.key]}
+                    {op.key === "orders" && orderAlerts.pending > 0 && (
+                      <span
+                        className="nav-badge"
+                        aria-label={
+                          locale === "ar"
+                            ? `${orderAlerts.pending} طلب بانتظار المراجعة`
+                            : `${orderAlerts.pending} orders awaiting review`
+                        }
+                      >
+                        {orderAlerts.pending}
+                      </span>
+                    )}
+                    {/* A lock instead of a word keeps the item on one line. */}
+                    {!op.scope && (
+                      <span
+                        className="nav-locked"
+                        title={locale === "ar" ? "مقيّد" : "Restricted"}
+                      >
+                        <Lock size={14} aria-hidden="true" />
+                        <span className="sr-only">
+                          {locale === "ar" ? "مقيّد" : "Restricted"}
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                ))}
             </nav>
             <div className="sidebar-bottom">
               <Link href={`/${locale}`}>
-                <Globe2 size={17} />
+                <Eye size={19} aria-hidden="true" />
                 {t.store}
               </Link>
               <button
                 onClick={async () => {
-                  await fetch("/api/preview-session", { method: "DELETE" });
+                  await fetch("/api/staff/logout", { method: "POST" });
                   router.refresh();
                 }}
               >
                 <LogOut size={17} />
-                {t.logout}
+                {staff
+                  ? locale === "ar"
+                    ? "تسجيل الخروج"
+                    : "Sign out"
+                  : t.logout}
               </button>
             </div>
           </aside>
-          <main className="admin-main">
-            <header className="admin-topbar">
-              <button
-                className="icon-button admin-menu"
-                onClick={() => setSidebar(!sidebar)}
-                aria-label="Menu"
-              >
-                <PanelLeftClose />
-              </button>
-              <div>
-                <span className="muted">Kent Fine Touch</span>
-                <strong>
-                  {section === "products"
-                    ? t.products
-                    : t[section as keyof typeof t]}
-                </strong>
-              </div>
-              <label className="role-picker">
-                <span>{t.role}</span>
-                <select
-                  value={role}
-                  onChange={(e) => session(e.target.value as Role)}
-                  disabled={busy}
-                >
-                  {Object.entries(roleNames).map(([key, name]) => (
-                    <option key={key} value={key}>
-                      {name[locale]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </header>
-            {section === "products" ? (
-              <div className="admin-content">
+          <main
+            className={`admin-main ${section === "products" && canProducts ? productStyles.surface : section === "orders" || section === "customers" ? orderStyles.surface : section === "history" ? historyStyles.surface : ""}`}
+            data-brand-watermarks="admin-page"
+          >
+            {section === "home" && hasHome ? (
+              <AdminHome
+                locale={locale}
+                name={staff?.name ?? null}
+                products={products}
+                go={(next, options) => {
+                  if (next === "orders")
+                    setOrderStart({ ...options, key: Date.now() });
+                  setSection(next);
+                }}
+                edit={(p) => setEditing(structuredClone(p))}
+                openLowStock={
+                  canProducts
+                    ? () => {
+                        setSection("products");
+                        setQuery("");
+                        setCategory("");
+                        setStatus("Active");
+                        setAttentionOnly(true);
+                      }
+                    : undefined
+                }
+              />
+            ) : section === "products" && canProducts ? (
+              <div className={`admin-content ${productStyles.page}`}>
                 <div className="admin-title">
                   <div>
                     <span className="eyebrow orange">
@@ -458,14 +831,22 @@ export default function Admin({
                 <div className="status-tabs">
                   <button
                     className={!status ? "active" : ""}
-                    onClick={() => setStatus("")}
+                    aria-pressed={!status}
+                    onClick={() => {
+                      setStatus("");
+                      setAttentionOnly(false);
+                    }}
                   >
                     {t.all}
                     <span>{products.length}</span>
                   </button>
                   <button
                     className={status === "Active" ? "active" : ""}
-                    onClick={() => setStatus("Active")}
+                    aria-pressed={status === "Active"}
+                    onClick={() => {
+                      setStatus("Active");
+                      setAttentionOnly(false);
+                    }}
                   >
                     {t.active}
                     <span>
@@ -474,7 +855,11 @@ export default function Admin({
                   </button>
                   <button
                     className={status === "Hidden" ? "active" : ""}
-                    onClick={() => setStatus("Hidden")}
+                    aria-pressed={status === "Hidden"}
+                    onClick={() => {
+                      setStatus("Hidden");
+                      setAttentionOnly(false);
+                    }}
                   >
                     {t.hidden}
                     <span>
@@ -507,12 +892,36 @@ export default function Admin({
                       </option>
                     ))}
                   </select>
-                  <span className="muted small">
-                    {visible.length} / {products.length}
+                  <span className="muted small" role="status">
+                    {visible.length} {locale === "ar" ? "من" : "of"}{" "}
+                    {products.length}
                   </span>
                 </div>
-                <div className="table-container">
-                  <table className="product-table">
+                {attentionOnly && (
+                  <div className={productStyles.stockFilter}>
+                    <span>
+                      {locale === "ar"
+                        ? `مخزون منخفض أو نافد — أقل من ${lowStockLimit} قطع`
+                        : `Low or out of stock — fewer than ${lowStockLimit} left`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAttentionOnly(false);
+                        setStatus("");
+                      }}
+                    >
+                      <X size={15} aria-hidden="true" />
+                      {locale === "ar"
+                        ? "إلغاء فلتر المخزون"
+                        : "Clear stock filter"}
+                    </button>
+                  </div>
+                )}
+                <div
+                  className={`table-container products-table-wrap ${productStyles.tableWrap}`}
+                >
+                  <table className="product-table" aria-label={t.products}>
                     <thead>
                       <tr>
                         {[
@@ -523,7 +932,9 @@ export default function Admin({
                           t.status,
                           t.actions,
                         ].map((x) => (
-                          <th key={x}>{x}</th>
+                          <th key={x} scope="col">
+                            {x}
+                          </th>
                         ))}
                       </tr>
                     </thead>
@@ -534,9 +945,12 @@ export default function Admin({
                           <tr key={p.id}>
                             <td>
                               <div className="admin-product">
-                                {p.images[0] ? (
+                                {mainImage(p.images) ? (
                                   <img
-                                    src={p.images[0].url}
+                                    src={thumbnailUrl(
+                                      mainImage(p.images)!.url,
+                                      p.previews,
+                                    )}
                                     alt=""
                                     loading="lazy"
                                   />
@@ -554,40 +968,46 @@ export default function Admin({
                                   >
                                     {localized(p.title, locale)}
                                   </button>
-                                  {!p.title.en && (
-                                    <small>{t.translation}</small>
-                                  )}
-                                  <span className="muted small">
-                                    {p.variants.length}{" "}
-                                    {locale === "ar" ? "متغير" : "variant(s)"}
-                                  </span>
                                 </div>
                               </div>
                             </td>
-                            <td>{categoryLabels[p.category][locale]}</td>
-                            <td className="nowrap">
+                            <td data-label={t.category}>
+                              {categoryLabels[p.category][locale]}
+                            </td>
+                            <td className="nowrap" data-label={t.price}>
                               {money(Math.min(...prices), locale)}
                               {Math.max(...prices) !== Math.min(...prices) && (
                                 <> – {money(Math.max(...prices), locale)}</>
                               )}
                             </td>
-                            <td>
+                            <td data-label={t.inventory}>
                               {p.variants.some((v) => v.tracker) ? (
-                                <>
-                                  <strong>
-                                    {p.variants
-                                      .filter((v) => v.tracker)
-                                      .reduce((n, v) => n + v.inventory, 0)}
-                                  </strong>
-                                  <small className="block muted">
-                                    {t.tracked}
-                                  </small>
-                                </>
+                                (() => {
+                                  const stock = p.variants
+                                    .filter((v) => v.tracker)
+                                    .reduce((n, v) => n + v.inventory, 0);
+                                  // Fewer than 5 left: shown in red for staff.
+                                  const low = stock < lowStock;
+                                  return (
+                                    <span
+                                      className={low ? "stock-low" : undefined}
+                                    >
+                                      <strong>{stock}</strong>
+                                      {low && (
+                                        <small className="block">
+                                          {stock <= 0
+                                            ? t.outOfStock
+                                            : t.lowStock}
+                                        </small>
+                                      )}
+                                    </span>
+                                  );
+                                })()
                               ) : (
                                 <span className="muted">{t.untracked}</span>
                               )}
                             </td>
-                            <td>
+                            <td data-label={t.status}>
                               <span
                                 className={`status-pill ${p.status === "Active" ? "active" : "hidden"}`}
                               >
@@ -605,9 +1025,11 @@ export default function Admin({
                                 </button>
                                 <button
                                   className="icon-button"
-                                  aria-label={
-                                    p.status === "Active" ? t.hidden : t.active
-                                  }
+                                  aria-label={`${
+                                    p.status === "Active"
+                                      ? t.hideProduct
+                                      : t.showProduct
+                                  }: ${localized(p.title, locale)}`}
                                   onClick={() =>
                                     persist({
                                       ...p,
@@ -627,7 +1049,7 @@ export default function Admin({
                                 </button>
                                 <button
                                   className="icon-button danger"
-                                  aria-label={t.delete}
+                                  aria-label={`${t.delete}: ${localized(p.title, locale)}`}
                                   onClick={() => {
                                     if (
                                       window.confirm(
@@ -652,20 +1074,119 @@ export default function Admin({
                   )}
                 </div>
               </div>
+            ) : section === "orders" &&
+              operations.find((op) => op.key === "orders")?.scope ? (
+              <AdminOrders
+                key={`${orderStart.key}-${sectionVisit}`}
+                initialStatus={orderStart.status}
+                openNumber={orderStart.open}
+                openProduct={(id) => {
+                  const p = products.find((x) => x.id === id);
+                  if (p) setEditing(structuredClone(p));
+                  return Boolean(p);
+                }}
+                productPhoto={(id) => {
+                  const photo = mainImage(
+                    products.find((x) => x.id === id)?.images ?? [],
+                  );
+                  return photo ? thumbnailUrl(photo.url) : null;
+                }}
+                refreshKey={orderAlerts.latest}
+                locale={locale}
+                canWrite={can(access, "orders:write")}
+                canPay={can(access, "payments:write")}
+                canDelete={can(access, "orders:delete")}
+              />
+            ) : section === "customers" &&
+              operations.find((op) => op.key === "customers")?.scope ? (
+              <AdminCustomers
+                key={sectionVisit}
+                locale={locale}
+                canDelete={can(access, "customers:delete")}
+              />
+            ) : section === "history" &&
+              operations.find((op) => op.key === "history")?.scope ? (
+              <AdminHistory
+                key={sectionVisit}
+                locale={locale}
+                canSeeCustomers={can(access, "customers:read")}
+              />
+            ) : section === "collections" && canProducts ? (
+              <AdminCollections
+                locale={locale}
+                collections={collections}
+                canEdit={can(access, "products:write")}
+                setDirty={setCollectionsDirty}
+                notify={setFeedback}
+              />
+            ) : section === "staff" && can(access, "staff:write") ? (
+              <AdminStaff key={sectionVisit} locale={locale} />
+            ) : section === "design" && can(access, "design:write") ? (
+              <AdminContactLayout locale={locale} title={t.design}>
+                <AdminCustomerService locale={locale} />
+                <AdminWhatsApp locale={locale} />
+                <AdminHomeVideo locale={locale} />
+                <AdminReviews locale={locale} />
+              </AdminContactLayout>
+            ) : section === "none" || !mayOpen(section) ? (
+              <div className="admin-content">
+                <div className="notice">
+                  {locale === "ar"
+                    ? "لا توجد أقسام متاحة لحسابك هنا. تواصل مع المدير العام لمنحك الصلاحية."
+                    : "No sections are available to your account here. Ask a Super Admin for access."}
+                </div>
+              </div>
             ) : (
               <div className="admin-content">
                 <h1>{t[section as keyof typeof t]}</h1>
                 <div className="notice">{t.pending}</div>
+                {operations.find((op) => op.key === section)?.scope ===
+                  "limited" && (
+                  <p className="muted small">
+                    {locale === "ar"
+                      ? "صلاحية محدودة: لا يمكن منح دور المدير العام أو إدارة الأسرار التقنية."
+                      : "Limited access: cannot grant Super Admin or manage technical secrets."}
+                  </p>
+                )}
               </div>
             )}
           </main>
         </>
       )}
-      {feedback && (
+      {changingPassword && (
+        <OwnPasswordDialog
+          ar={locale === "ar"}
+          onClose={() => setChangingPassword(false)}
+          onDone={() => {
+            setChangingPassword(false);
+            setPasswordChanged(true);
+          }}
+        />
+      )}
+      {passwordChanged && (
+        <StaffPopup
+          text={
+            locale === "ar"
+              ? "تم تغيير كلمة المرور."
+              : "Your password was changed."
+          }
+          onDone={() => setPasswordChanged(false)}
+        />
+      )}
+      {newOrder !== null && role && (
+        <NewOrderToast
+          locale={locale}
+          number={newOrder}
+          raised={Boolean(feedback)}
+          onOpen={() => openNewOrder(newOrder)}
+          onClose={() => setNewOrder(null)}
+        />
+      )}
+      {feedback && role && (
         <div className="toast" role="status">
           <Check size={17} />
           {feedback}
-          <button aria-label="Close" onClick={() => setFeedback("")}>
+          <button aria-label={t.close} onClick={() => setFeedback("")}>
             <X size={16} />
           </button>
         </div>
@@ -695,14 +1216,27 @@ function ProductEditor({
   close,
   save,
 }: {
-  product: Product;
+  product: AdminProduct;
   locale: Locale;
   busy: boolean;
   feedback: string;
   close: () => void;
-  save: (p: Product) => Promise<void>;
+  save: (p: ProductEdit) => Promise<void>;
 }) {
   const [p, setP] = useState(product);
+  // New products get their handle from the Arabic name until staff edit it
+  // themselves; existing handles never change on their own (links stay valid).
+  const [handleEdited, setHandleEdited] = useState(Boolean(product.id));
+  const originalDescription = product.officeSetFields?.descriptionAr ?? "";
+  const originalContents = product.officeSetFields?.contentsAr ?? [];
+  const [description, setDescription] = useState(originalDescription);
+  const [pieces, setPieces] = useState(() =>
+    originalContents.map((name, id) => ({ id, name })),
+  );
+  const nextPiece = useRef(originalContents.length);
+  const office = p.category === "office-sets";
+  // Files uploaded in this editor session; those not kept are cleaned up.
+  const uploaded = useRef(new Set<string>());
   const ref = useRef<HTMLDialogElement>(null);
   const t = labels[locale];
   useEffect(() => {
@@ -713,7 +1247,7 @@ function ProductEditor({
   }, []);
   const variant = (
     index: number,
-    values: Partial<Product["variants"][number]>,
+    values: Partial<AdminProduct["variants"][number]>,
   ) =>
     setP({
       ...p,
@@ -721,7 +1255,7 @@ function ProductEditor({
         i === index ? { ...v, ...values } : v,
       ),
     });
-  const custom = (values: Partial<Product["customization"]>) =>
+  const custom = (values: Partial<AdminProduct["customization"]>) =>
     setP({ ...p, customization: { ...p.customization, ...values } });
   return (
     <dialog
@@ -738,7 +1272,27 @@ function ProductEditor({
         onInput={clearInvalid}
         onSubmit={(e) => {
           e.preventDefault();
-          save(p);
+          const kept = new Set([
+            ...p.images.map((i) => i.url),
+            ...p.variants.map((v) => v.image),
+          ]);
+          const officeSetCopy: OfficeSetCopy = {};
+          if (office) {
+            const names = pieces
+              .map((piece) => piece.name.trim())
+              .filter(Boolean);
+            if (description.trim() !== originalDescription)
+              officeSetCopy.descriptionAr = description.trim();
+            if (JSON.stringify(names) !== JSON.stringify(originalContents))
+              officeSetCopy.contentsAr = names;
+          }
+          save({
+            ...p,
+            ...(Object.keys(officeSetCopy).length ? { officeSetCopy } : {}),
+            discardedUploads: [...uploaded.current].filter(
+              (url) => !kept.has(url),
+            ),
+          });
         }}
       >
         <header className="editor-header">
@@ -766,17 +1320,13 @@ function ProductEditor({
                   dir="rtl"
                   value={p.title.ar}
                   onChange={(e) =>
-                    setP({ ...p, title: { ...p.title, ar: e.target.value } })
-                  }
-                />
-              </label>
-              <label>
-                {t.titleEn}
-                <input
-                  dir="ltr"
-                  value={p.title.en}
-                  onChange={(e) =>
-                    setP({ ...p, title: { ...p.title, en: e.target.value } })
+                    setP({
+                      ...p,
+                      title: { ...p.title, ar: e.target.value },
+                      ...(handleEdited
+                        ? {}
+                        : { handle: handleFrom(e.target.value) }),
+                    })
                   }
                 />
               </label>
@@ -784,17 +1334,36 @@ function ProductEditor({
                 {t.handle}
                 <input
                   required
-                  dir="ltr"
+                  dir="auto"
                   value={p.handle}
-                  onChange={(e) => setP({ ...p, handle: e.target.value })}
+                  onChange={(e) => {
+                    setHandleEdited(true);
+                    setP({ ...p, handle: e.target.value.replace(/\s+/g, "-") });
+                  }}
+                  onBlur={() => {
+                    // Only a handle the store would reject is tidied up.
+                    if (!/^[\p{L}\p{N}_-]+$/u.test(p.handle))
+                      setP({ ...p, handle: handleFrom(p.handle) });
+                  }}
                 />
+                <small>
+                  {locale === "ar"
+                    ? "يظهر في عنوان صفحة المنتج في المتجر، ويُكتب تلقائيًا من اسم المنتج."
+                    : "Shown in the product page address; filled in from the product name."}
+                  <bdi dir="ltr" className="block">
+                    /{locale}/product/{p.handle || "…"}
+                  </bdi>
+                </small>
               </label>
               <label>
                 {t.status}
                 <select
                   value={p.status}
                   onChange={(e) =>
-                    setP({ ...p, status: e.target.value as Product["status"] })
+                    setP({
+                      ...p,
+                      status: e.target.value as AdminProduct["status"],
+                    })
                   }
                 >
                   <option value="Active">{t.active}</option>
@@ -808,7 +1377,7 @@ function ProductEditor({
                   onChange={(e) =>
                     setP({
                       ...p,
-                      category: e.target.value as Product["category"],
+                      category: e.target.value as AdminProduct["category"],
                     })
                   }
                 >
@@ -820,132 +1389,102 @@ function ProductEditor({
                 </select>
               </label>
             </div>
-            <div className="form-grid">
+            <div className="form-grid product-editor-description">
               <label>
-                {t.descAr}
+                {office ? t.officeDescription : t.descAr}
                 <textarea
-                  rows={7}
+                  rows={office ? 4 : 7}
                   dir="rtl"
-                  value={p.description.ar}
-                  onChange={(e) =>
-                    setP({
-                      ...p,
-                      description: { ...p.description, ar: e.target.value },
-                    })
-                  }
-                />
-              </label>
-              <label>
-                {t.descEn}
-                <textarea
-                  rows={7}
-                  dir="ltr"
-                  value={p.description.en}
-                  onChange={(e) =>
-                    setP({
-                      ...p,
-                      description: { ...p.description, en: e.target.value },
-                    })
-                  }
+                  maxLength={office ? 6000 : 60000}
+                  value={office ? description : p.description.ar}
+                  onChange={(e) => {
+                    if (office) setDescription(e.target.value);
+                    else
+                      setP({
+                        ...p,
+                        description: { ...p.description, ar: e.target.value },
+                      });
+                  }}
                 />
               </label>
             </div>
           </section>
-          <section>
-            <h3>{t.images}</h3>
-            <p className="muted small">
-              {locale === "ar"
-                ? "الترتيب من الأعلى للأسفل. الروابط الخارجية تعتمد على مصدرها حتى تنزيل الصور."
-                : "Ordered from top to bottom. External image URLs depend on their host until downloaded."}
-            </p>
-            <div className="image-editor">
-              {p.images.map((image, i) => (
-                <div key={i}>
-                  <img src={image.url} alt="" />
-                  <label>
-                    {t.imageUrl}
+          {office && (
+            <section aria-labelledby="editor-set-contents">
+              <div className="product-editor-contents-head">
+                <h3 id="editor-set-contents">{t.setContents}</h3>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy || pieces.length >= 100}
+                  onClick={() => {
+                    const id = nextPiece.current++;
+                    setPieces((previous) => [...previous, { id, name: "" }]);
+                  }}
+                >
+                  <Plus size={13} /> {t.addPiece}
+                </button>
+              </div>
+              <div className="form-grid product-editor-pieces">
+                {pieces.map((piece, index) => (
+                  <div key={piece.id} className="product-editor-piece">
                     <input
-                      type="url"
-                      required
-                      dir="ltr"
-                      value={image.url}
-                      onChange={(e) =>
-                        setP({
-                          ...p,
-                          images: p.images.map((x, n) =>
-                            n === i ? { ...x, url: e.target.value } : x,
+                      dir="auto"
+                      aria-label={`${t.pieceName} ${index + 1}`}
+                      placeholder={t.pieceName}
+                      maxLength={200}
+                      value={piece.name}
+                      onChange={(e) => {
+                        const name = e.target.value;
+                        setPieces((previous) =>
+                          previous.map((item) =>
+                            item.id === piece.id ? { ...item, name } : item,
                           ),
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    {t.alt}
-                    <input
-                      value={image.alt}
-                      onChange={(e) =>
-                        setP({
-                          ...p,
-                          images: p.images.map((x, n) =>
-                            n === i ? { ...x, alt: e.target.value } : x,
-                          ),
-                        })
-                      }
-                    />
-                  </label>
-                  <div className="row-actions">
-                    <button
-                      className="icon-button"
-                      type="button"
-                      disabled={i === 0}
-                      aria-label={locale === "ar" ? "??? ?????" : "Move up"}
-                      onClick={() => {
-                        const images = [...p.images];
-                        [images[i], images[i - 1]] = [images[i - 1], images[i]];
-                        setP({
-                          ...p,
-                          images: images.map((x, n) => ({
-                            ...x,
-                            position: n + 1,
-                          })),
-                        });
+                        );
                       }}
-                    >
-                      ↑
-                    </button>
+                    />
                     <button
-                      className="icon-button danger"
                       type="button"
-                      aria-label={t.delete}
+                      className="icon-button"
+                      aria-label={`${t.removePiece} ${index + 1}`}
+                      disabled={busy}
                       onClick={() =>
-                        setP({
-                          ...p,
-                          images: p.images.filter((_, n) => n !== i),
-                        })
+                        setPieces((previous) =>
+                          previous.filter((item) => item.id !== piece.id),
+                        )
                       }
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() =>
-                setP({
-                  ...p,
-                  images: [
-                    ...p.images,
-                    { url: "", alt: "", position: p.images.length + 1 },
-                  ],
-                })
+                ))}
+              </div>
+            </section>
+          )}
+          <section>
+            <h3>{locale === "ar" ? "وسائط المنتج" : "Product media"}</h3>
+            <MediaManager
+              locale={locale}
+              images={p.images}
+              previews={p.previews}
+              compact={office}
+              disabled={busy}
+              onUploaded={(url) => uploaded.current.add(url)}
+              onChange={(update, renamed) =>
+                setP((prev) => ({
+                  ...prev,
+                  images: update(prev.images),
+                  // A replaced image keeps its variant links.
+                  variants: renamed
+                    ? prev.variants.map((v) =>
+                        v.image === renamed.from
+                          ? { ...v, image: renamed.to }
+                          : v,
+                      )
+                    : prev.variants,
+                }))
               }
-            >
-              <ImagePlus size={17} />
-              {t.images} +
-            </button>
+            />
           </section>
           <section>
             <h3>{t.attributes}</h3>
@@ -976,187 +1515,66 @@ function ProductEditor({
               ))}
             </div>
           </section>
+          {/* One product, one price: the editor shows a single price and
+              stock. Extra Shopify variants of older products are kept as
+              they are (they are not edited here). */}
           <section>
-            <h3>{t.variants}</h3>
-            {p.variants.map((v, i) => (
-              <fieldset className="variant-editor" key={v.id}>
-                <legend>
-                  {locale === "ar" ? "متغير" : "Variant"} {i + 1}
-                </legend>
-                <div className="form-grid">
-                  <label>
-                    SKU
-                    <input
-                      value={v.sku}
-                      onChange={(e) => variant(i, { sku: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    {t.price} (EGP)
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      required
-                      value={v.price}
-                      onChange={(e) =>
-                        variant(i, { price: Number(e.target.value) })
-                      }
-                    />
-                  </label>
-                  <label>
-                    {t.quantity}
-                    <input
-                      type="number"
-                      step="1"
-                      required
-                      value={v.inventory}
-                      onChange={(e) =>
-                        variant(i, { inventory: Number(e.target.value) })
-                      }
-                    />
-                  </label>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={!!v.tracker}
-                      onChange={(e) =>
-                        variant(i, { tracker: e.target.checked ? "local" : "" })
-                      }
-                    />
-                    {t.tracking}
-                  </label>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={v.policy === "continue"}
-                      onChange={(e) =>
-                        variant(i, {
-                          policy: e.target.checked ? "continue" : "deny",
-                        })
-                      }
-                    />
-                    {t.oversell}
-                  </label>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={v.incomplete}
-                      onChange={(e) =>
-                        variant(i, { incomplete: e.target.checked })
-                      }
-                    />
-                    {t.incomplete}
-                  </label>
-                  <label>
-                    {locale === "ar" ? "صورة المتغير" : "Variant image URL"}
-                    <input
-                      value={v.image}
-                      onChange={(e) => variant(i, { image: e.target.value })}
-                    />
-                  </label>
-                </div>
-                <h4>{t.options}</h4>
-                {v.options.map((o, n) => (
-                  <div className="option-row" key={n}>
-                    <label>
-                      {t.optionName}
-                      <input
-                        required
-                        value={o.name}
-                        onChange={(e) =>
-                          variant(i, {
-                            options: v.options.map((x, j) =>
-                              j === n ? { ...x, name: e.target.value } : x,
-                            ),
-                          })
-                        }
-                      />
-                    </label>
-                    <label>
-                      {t.optionValue}
-                      <input
-                        required
-                        value={o.value}
-                        onChange={(e) =>
-                          variant(i, {
-                            options: v.options.map((x, j) =>
-                              j === n ? { ...x, value: e.target.value } : x,
-                            ),
-                          })
-                        }
-                      />
-                    </label>
-                    <button
-                      className="icon-button"
-                      type="button"
-                      aria-label={t.delete}
-                      onClick={() =>
-                        variant(i, {
-                          options: v.options.filter((_, j) => j !== n),
-                        })
-                      }
-                    >
-                      <X size={17} />
-                    </button>
-                  </div>
-                ))}
-                <div className="row-actions">
-                  <button
-                    type="button"
-                    className="text-link"
-                    disabled={v.options.length >= 3}
-                    onClick={() =>
-                      variant(i, {
-                        options: [...v.options, { name: "", value: "" }],
-                      })
-                    }
-                  >
-                    {t.options} +
-                  </button>
-                  {p.variants.length > 1 && (
-                    <button
-                      type="button"
-                      className="text-link danger"
-                      onClick={() =>
-                        setP({
-                          ...p,
-                          variants: p.variants.filter((_, n) => n !== i),
-                        })
-                      }
-                    >
-                      {t.delete}
-                    </button>
-                  )}
-                </div>
-              </fieldset>
-            ))}
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() =>
-                setP({
-                  ...p,
-                  variants: [
-                    ...p.variants,
-                    {
-                      id: `local_${crypto.randomUUID()}`,
-                      sku: "",
-                      price: 0,
-                      inventory: 0,
-                      tracker: "local",
-                      policy: "deny",
-                      options: [],
-                      image: "",
-                      incomplete: false,
-                    },
-                  ],
-                })
-              }
-            >
-              <Plus size={17} />
-              {t.addVariant}
-            </button>
+            <h3>{locale === "ar" ? "السعر والمخزون" : "Price and stock"}</h3>
+            <div className="form-grid">
+              <label>
+                {t.price} (EGP)
+                <NumberField
+                  min="0"
+                  step="0.01"
+                  value={p.variants[0].price}
+                  onValue={(price) => variant(0, { price })}
+                />
+              </label>
+              <label>
+                {t.quantity}
+                <NumberField
+                  step="1"
+                  value={p.variants[0].inventory}
+                  onValue={(inventory) => variant(0, { inventory })}
+                />
+              </label>
+              <label>
+                SKU
+                <input
+                  value={p.variants[0].sku}
+                  onChange={(e) => variant(0, { sku: e.target.value })}
+                />
+              </label>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={!!p.variants[0].tracker}
+                  onChange={(e) =>
+                    variant(0, { tracker: e.target.checked ? "local" : "" })
+                  }
+                />
+                {t.tracking}
+              </label>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={p.variants[0].policy === "continue"}
+                  onChange={(e) =>
+                    variant(0, {
+                      policy: e.target.checked ? "continue" : "deny",
+                    })
+                  }
+                />
+                {t.oversell}
+              </label>
+            </div>
+            {p.variants.length > 1 && (
+              <p className="muted small">
+                {locale === "ar"
+                  ? `هذا المنتج مستورد من Shopify بـ ${p.variants.length} اختيارات. السعر والمخزون هنا للاختيار الأول، وباقي الاختيارات محفوظة كما هي.`
+                  : `This product was imported from Shopify with ${p.variants.length} options. Price and stock here are for the first; the others are kept as they are.`}
+              </p>
+            )}
           </section>
           <section>
             <h3>{t.custom}</h3>
@@ -1196,54 +1614,18 @@ function ProductEditor({
                       }
                     />
                   </label>
-                  <label>
-                    {t.charge}
-                    <input
-                      required
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={p.customization.charge}
-                      onChange={(e) =>
-                        custom({ charge: Number(e.target.value) })
-                      }
-                    />
-                  </label>
-                  <label>
-                    {t.preparationAr}
-                    <textarea
-                      value={p.customization.preparation.ar}
-                      onChange={(e) =>
-                        custom({
-                          preparation: {
-                            ...p.customization.preparation,
-                            ar: e.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    {t.preparationEn}
-                    <textarea
-                      value={p.customization.preparation.en}
-                      onChange={(e) =>
-                        custom({
-                          preparation: {
-                            ...p.customization.preparation,
-                            en: e.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </label>
+                  <p className="muted small">
+                    {locale === "ar"
+                      ? "التخصيص مجاني لكل المنتجات."
+                      : "Personalization is free on every product."}
+                  </p>
                 </div>
               </>
             )}
           </section>
-          {p.source && (
+          {p.origin && (
             <p className="muted small">
-              {t.source} · {p.source.status}
+              {t.source} · {p.origin.status}
             </p>
           )}
           {feedback && (
@@ -1270,3 +1652,63 @@ function ProductEditor({
     </dialog>
   );
 }
+
+/* A number field where zero is a placeholder: the box is empty instead of
+   holding a "0" that must be deleted before typing. Empty means 0. */
+function NumberField({
+  value,
+  onValue,
+  ...props
+}: {
+  value: number;
+  onValue: (value: number) => void;
+} & Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "value" | "onChange" | "type"
+>) {
+  const shown = (n: number) => (n ? String(n) : "");
+  const [draft, setDraft] = useState(() => shown(value));
+  const [seen, setSeen] = useState(value);
+  // Follow changes made elsewhere (for example a different product).
+  if (value !== seen) {
+    setSeen(value);
+    setDraft(shown(value));
+  }
+  return (
+    <input
+      {...props}
+      type="number"
+      inputMode="decimal"
+      placeholder="0"
+      value={draft}
+      onChange={(e) => {
+        const next = e.target.value === "" ? 0 : Number(e.target.value);
+        setDraft(e.target.value);
+        setSeen(next);
+        onValue(next);
+      }}
+    />
+  );
+}
+
+/* A product handle (the page address) from a name: letters and digits in
+   any language, words joined by "-", Arabic diacritics removed. */
+function handleFrom(name: string) {
+  return name
+    .normalize("NFC")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}_]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 120);
+}
+
+// Tracked products with fewer units than this are flagged in the list.
+const lowStock = 5;
+const navIcons: Record<Operation, ReactNode> = {
+  orders: <ShoppingBag size={20} />,
+  customers: <Users size={20} />,
+  history: <ChartNoAxesColumn size={20} />,
+  design: <Palette size={20} />,
+  staff: <UserCog size={20} />,
+};

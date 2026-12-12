@@ -14,3 +14,12 @@ playwright-report/
 test-results/
 *.log
 .DS_Store
+.test-runtime/
+
+# Django backend
+backend/.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+
+backend/staticfiles/

@@ -1,0 +1,122 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+import { base } from "./support/isolated";
+
+test("staff upload, replace and delete the home page video", async ({
+  browser,
+  page,
+}) => {
+  const endpoint = `${base}/api/admin/home-video`;
+  expect((await page.request.get(endpoint)).status()).toBe(403);
+
+  // A real WebM to upload: a short recording of a page.
+  const recorder = await browser.newContext({
+    recordVideo: {
+      dir: test.info().outputPath("rec"),
+      size: { width: 320, height: 240 },
+    },
+    viewport: { width: 320, height: 240 },
+  });
+  const clip = await recorder.newPage();
+  await clip.setContent('<body style="margin:0;background:#a8642c"></body>');
+  await clip.waitForTimeout(800);
+  const path = await clip.video()!.path();
+  await recorder.close();
+  const video = await readFile(path);
+
+  expect(
+    (
+      await page.request.post(`${base}/api/preview-session`, {
+        headers: { Origin: base },
+        data: { role: "ADMIN" },
+      })
+    ).ok(),
+  ).toBeTruthy();
+  await page.goto(`${base}/admin?section=design`);
+  const panel = page.getByRole("region", { name: "فيديو الصفحة الرئيسية" });
+  await expect(panel.getByText("ارفع فيديو للصفحة الرئيسية")).toBeVisible();
+
+  // Not a video: refused.
+  await panel.getByLabel("رفع فيديو").setInputFiles({
+    name: "fake.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.from("not a video"),
+  });
+  await expect(panel.getByRole("alert")).toHaveText(
+    "الفيديو يجب أن يكون MP4 أو WebM.",
+  );
+
+  // iPhone MOV: a clear message instead of nothing.
+  await panel.getByLabel("رفع فيديو").setInputFiles({
+    name: "IMG_0001.MOV",
+    mimeType: "video/quicktime",
+    buffer: Buffer.from("mov"),
+  });
+  await expect(panel.getByRole("alert")).toContainText("حوّل الفيديو إلى MP4");
+  await panel.getByLabel("عنوان فوق الفيديو (اختياري)").fill("طقم مكتب ليلك");
+  await panel.getByLabel("رفع فيديو").setInputFiles({
+    name: "set.webm",
+    mimeType: "video/webm",
+    buffer: video,
+  });
+  await expect(panel.locator("video")).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "استبدال الفيديو" }),
+  ).toBeVisible();
+  // The texts around the video: eyebrow, accented heading and sentence.
+  await panel
+    .getByLabel("سطر صغير فوق العنوان (اختياري)")
+    .fill("من ورشتنا إلى مكتبك");
+  await panel
+    .getByLabel("عنوان فوق الفيديو (اختياري)")
+    .fill("قطعة قطعة.. تكتمل أناقة مكتبك");
+  await panel
+    .getByLabel("جملة تحت العنوان (اختياري)")
+    .fill("خشب طبيعي وجلد فاخر.");
+  await panel.getByRole("button", { name: "حفظ النصوص" }).click();
+  await expect(panel.getByRole("status")).toContainText("تم الحفظ");
+  await panel.screenshot({ path: test.info().outputPath("admin-video.png") });
+
+  const store = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+  });
+  try {
+    await store.goto(`${base}/ar`);
+    const section = store.locator("#home-video");
+    await expect(
+      section.getByRole("heading", { name: "قطعة قطعة.. تكتمل أناقة مكتبك" }),
+    ).toBeVisible();
+    await expect(section.getByText("من ورشتنا إلى مكتبك")).toBeVisible();
+    await expect(section.getByText("خشب طبيعي وجلد فاخر.")).toBeVisible();
+    // The words after ".." carry the accent colour.
+    await expect(section.getByRole("heading").locator("span")).toHaveText(
+      "تكتمل أناقة مكتبك",
+    );
+    // The browser's own controls: seek, sound, fullscreen.
+    const player = section.locator("video[controls]");
+    await expect
+      .poll(() => player.evaluate((v: HTMLVideoElement) => v.readyState))
+      .toBeGreaterThan(0);
+    const src = await player.getAttribute("src");
+    const ranged = await store.request.get(`${base}${src}`, {
+      headers: { Range: "bytes=0-99" },
+    });
+    expect(ranged.status()).toBe(206);
+    expect((await ranged.body()).length).toBe(100);
+    await section.scrollIntoViewIfNeeded();
+    await store.screenshot({ path: test.info().outputPath("home-video.png") });
+
+    // Switched off, then deleted: the section and the file go.
+    await panel.getByRole("checkbox").click();
+    await expect(panel.getByRole("checkbox")).not.toBeChecked();
+    await store.reload();
+    await expect(store.locator("#home-video")).toHaveCount(0);
+
+    page.once("dialog", (d) => d.accept());
+    await panel.getByRole("button", { name: "حذف الفيديو" }).click();
+    await expect(panel.getByText("ارفع فيديو للصفحة الرئيسية")).toBeVisible();
+    expect((await store.request.get(`${base}${src}`)).status()).toBe(404);
+  } finally {
+    await store.close();
+  }
+});

@@ -1,0 +1,251 @@
+/* Order alerts: the bell in the top bar, its panel and the new-order
+   message. Same warm palette as the dashboard. */
+.wrap {
+  position: relative;
+  display: flex;
+}
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 1px solid #e6d8c7;
+  border-radius: 12px;
+  background: #fff;
+  color: #a8642c;
+  cursor: pointer;
+}
+.bell:hover,
+.open {
+  box-shadow: 0 0 0 3px #f5ebe0;
+}
+.on {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 8px;
+  inline-size: 9px;
+  block-size: 9px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #2f9e5b;
+}
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-start: 50%;
+  z-index: 60;
+  inline-size: min(340px, calc(100vw - 24px));
+  padding: 18px;
+  border: 1px solid #ece4d9;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 50px -20px rgb(107 74 42 / 35%);
+  color: #2b241e;
+  text-align: start;
+  transform: translateX(50%);
+}
+:global([dir="ltr"]) .panel {
+  transform: translateX(-50%);
+}
+.title {
+  display: block;
+  margin-block-end: 4px;
+  font-size: 0.95rem;
+}
+.intro {
+  margin: 0 0 14px;
+  color: #8c8075;
+  font-size: 0.8rem;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 14px;
+  border-block-start: 1px solid #f0e8de;
+}
+.row:last-child {
+  padding-block-end: 0;
+}
+.row > div {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-inline-size: 0;
+}
+.row > div strong {
+  font-size: 0.88rem;
+}
+.row > div span {
+  color: #8c8075;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 10px;
+  background: #f5ebe0;
+  color: #a8642c;
+}
+.link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a8642c;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.switch {
+  position: relative;
+  flex: none;
+  inline-size: 40px;
+  block-size: 23px;
+  margin-block-start: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #d9cbbb;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 17px;
+  block-size: 17px;
+  border-radius: 999px;
+  background: #fff;
+  transition: inset-inline-start 0.15s;
+}
+.switch[aria-checked="true"] {
+  background: #a8642c;
+}
+.switch[aria-checked="true"]::after {
+  inset-inline-start: 20px;
+}
+.switch:focus-visible,
+.bell:focus-visible {
+  outline: 2px solid #a8642c;
+  outline-offset: 2px;
+}
+.switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+@media (max-width: 760px) {
+  .bell {
+    inline-size: 34px;
+    block-size: 34px;
+    border-radius: 10px;
+  }
+  .on {
+    inset-block-start: 5px;
+    inset-inline-end: 6px;
+  }
+}
+
+.toast {
+  position: fixed;
+  inset-block-end: 25px;
+  inset-inline-end: 25px;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-inline-size: calc(100% - 40px);
+  padding: 12px 12px 12px 14px;
+  border-radius: 14px;
+  background: #211c17;
+  color: #fff;
+  box-shadow: 0 20px 40px -18px rgb(0 0 0 / 65%);
+  animation: rise 0.25s ease-out;
+}
+.raised {
+  inset-block-end: 92px;
+}
+.toastIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 12px;
+  background: #a8642c;
+}
+.toast > div {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.toast > div strong {
+  font-size: 0.95rem;
+}
+.toast > div span {
+  color: #cfc3b6;
+  font-size: 0.78rem;
+}
+.toastOpen {
+  flex: none;
+  min-block-size: 34px;
+  margin-inline-start: 8px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff;
+  color: #211c17;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toastClose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cfc3b6;
+  cursor: pointer;
+}
+.toastClose:hover {
+  background: rgb(255 255 255 / 10%);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+  .switch,
+  .switch::after {
+    transition: none;
+  }
+}
+@media (max-width: 360px) {
+  .bell {
+    inline-size: 30px;
+    block-size: 30px;
+  }
+}

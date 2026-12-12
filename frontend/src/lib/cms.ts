@@ -1,10 +1,12 @@
-// Future bilingual CMS contract. Reviews are omitted until genuine source content is available.
+// Future bilingual CMS contract. The reviews section renders only when staff
+// have uploaded genuine customer reviews (design → customer reviews).
 export const homepageSections = [
   { type: "hero", enabled: true },
   { type: "categories", enabled: true },
   { type: "products", enabled: true },
+  { type: "video", enabled: true },
   { type: "story", enabled: true },
-  { type: "reviews", enabled: false },
+  { type: "reviews", enabled: true },
   { type: "why", enabled: true },
 ] as const;
 export type CmsSection = {

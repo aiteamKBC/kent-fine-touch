@@ -1,6 +1,6 @@
 # Kent Fine Touch
 
-A bilingual local storefront and product-management preview built with Next.js App Router, React, TypeScript and Tailwind CSS. Arabic is the default. No Shopify API or production service is required.
+An Arabic local storefront and product-management preview built with Next.js App Router, React, TypeScript and Tailwind CSS. No Shopify API or production service is required.
 
 ## Windows quick start
 
@@ -12,15 +12,15 @@ npm.cmd run import:products
 npm.cmd run dev
 ```
 
-Open **http://127.0.0.1:3000/ar** (Arabic), **http://127.0.0.1:3000/en** (English), or **http://127.0.0.1:3000/admin** (local administration). Keep the terminal running; Ctrl+C stops it. Restart from the project root with `npm.cmd run dev`. Do not change PowerShell execution policy.
+Open **http://127.0.0.1:3000/ar** (storefront) or **http://127.0.0.1:3000/admin** (local administration). Existing English storefront links redirect to the corresponding Arabic page. Keep the terminal running; Ctrl+C stops it. Restart from the project root with `npm.cmd run dev`. Do not change PowerShell execution policy.
 
 The canonical private CSV is `migration/shopify/products_export_1.csv`. The supplied original logo files live in `assets/brand/`; the exact copies needed by the running application are `frontend/public/brand/logo-dark.png` and `frontend/public/brand/logo-light.png`. Root duplicates were removed only after SHA-256 comparisons confirmed that the destination files were identical. No differing file was overwritten. CSVs are intentionally ignored by Git. On a fresh checkout, copy your private CSV into that canonical location before importing. An absent CSV produces an explicit error; the UI can run empty without it.
 
 ## Local product management
 
-At `/admin`, choose **Editor**, **Admin**, or **Super Admin** to start the explicitly labeled development preview. The Products page contains all non-deleted products, including Hidden products. Search, filter, add, edit prices/stock/options/images/bilingual descriptions, change visibility, configure customization, and soft-delete. Save updates the server-side local files and storefront on refresh. New products default to Active. Zero prices and incomplete variants cannot be added to the cart.
+At `/admin`, sign in with a staff account. The Products page contains all non-deleted products, including Hidden products. Search, filter, add, edit prices/stock/options/images/bilingual descriptions, change visibility, configure customization, and soft-delete. Save updates the server-side local files and storefront on refresh. New products default to Active. Zero prices and incomplete variants cannot be added to the cart.
 
-This role selector is not staff authentication. It works only in `next dev`, on localhost/127.0.0.1, and is disabled in a production build. A signed HttpOnly cookie lasts up to eight hours; restarting the server invalidates sessions. Editor restrictions are checked in the UI and mutation/read handlers. There is no production customer authentication, checkout, order placement or payment processing.
+Local browser tests can create a role preview session in `next dev` on localhost/127.0.0.1. A signed HttpOnly cookie lasts up to eight hours; restarting the server invalidates preview sessions. Role restrictions (Admin cannot manage all staff or technical integrations) are checked in the UI and in mutation/read handlers. The former Editor role was removed; an old Editor cookie is treated as signed out and is never promoted. There is no production customer authentication, checkout, order placement or payment processing.
 
 ## Commands
 
@@ -35,7 +35,7 @@ npm.cmd exec -- playwright install chromium
 npm.cmd exec -- playwright test
 ```
 
-Run browser tests while the local dev server is listening on port 3000. They create and soft-delete isolated verification products and retain their local audit records; they do not alter imported products. Screenshots and traces are in ignored `test-results/`. Unit tests reconcile the supplied private export and test multiline CSV, sanitization, identities, visibility, permissions, stock and default status. Media checkpoint regression tests cover temporary Windows locks, recovery after a failed save, and concurrent saves preserving the newest manifest.
+Browser tests are isolated from your local product data and from the dev server on port 3000. `playwright test` starts its own server on port 3100 from a disposable mirror of `frontend/` in the ignored `.test-runtime/` folder, with `KENT_DATA_DIR` pointing at a temporary fixture regenerated from the canonical CSV on every run. Test products, edits, deletions and audit entries exist only in that fixture; `database/local/`, the CSV and downloaded photos are never written (photos are served read-only through a directory junction). Override the port with `KENT_TEST_PORT` (3000 is refused). Test cleanup can only delete paths whose real location is inside the marked `.test-runtime/` folder (`tests/support/safe-fs.ts`); Playwright output is kept in `.test-runtime/playwright`. Screenshots and traces are in ignored `test-results/`. Unit tests reconcile the supplied private export and test multiline CSV, sanitization, identities, visibility, permissions, stock and default status. Media checkpoint regression tests cover temporary Windows locks, recovery after a failed save, and concurrent saves preserving the newest manifest.
 
 `npm.cmd run build` checks a production build. To inspect it, stop dev first, then run `npm.cmd run start --workspace frontend`; administration preview remains disabled. Use `npm.cmd run dev` for product management.
 

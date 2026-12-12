@@ -9,9 +9,17 @@ const csv = await readFile(file, "utf8").catch(() => {
   );
 });
 const { products, report } = parseCatalog(csv);
-await mkdir(path.join(root, "database/local"), { recursive: true });
-await mkdir(path.join(root, "migration/shopify/reports"), { recursive: true });
-const target = path.join(root, "database/local/imported.json");
+// KENT_DATA_DIR redirects the snapshot and its report to an isolated directory
+// (used by automated tests). The source CSV is only ever read.
+const dataDir = process.env.KENT_DATA_DIR
+  ? path.resolve(process.env.KENT_DATA_DIR)
+  : path.join(root, "database/local");
+const reportDir = process.env.KENT_DATA_DIR
+  ? path.join(dataDir, "reports")
+  : path.join(root, "migration/shopify/reports");
+await mkdir(dataDir, { recursive: true });
+await mkdir(reportDir, { recursive: true });
+const target = path.join(dataDir, "imported.json");
 const prior = await readFile(target, "utf8")
   .then(JSON.parse)
   .catch((e: NodeJS.ErrnoException) => {
@@ -27,7 +35,7 @@ await writeFile(
 );
 await rename(target + ".tmp", target);
 await writeFile(
-  path.join(root, "migration/shopify/reports/import-report.json"),
+  path.join(reportDir, "import-report.json"),
   JSON.stringify(
     {
       ...report,
@@ -55,5 +63,5 @@ console.log(
   ),
 );
 console.log(
-  "Source snapshot replaced by stable handle IDs. Local editorial overrides and deletion records were preserved. Full private report: migration/shopify/reports/import-report.json",
+  `Source snapshot replaced by stable handle IDs. Local editorial overrides and deletion records were preserved. Full private report: ${path.relative(root, path.join(reportDir, "import-report.json"))}`,
 );

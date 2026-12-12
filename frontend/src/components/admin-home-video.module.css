@@ -1,0 +1,212 @@
+.header {
+  flex-wrap: wrap;
+}
+.view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding: 9px 16px;
+  border: 1px solid #e3cfb6;
+  border-radius: 999px;
+  background: #fffaf4;
+  color: #a8642c;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.view:hover {
+  background: #f6ebdf;
+}
+.file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.body {
+  display: grid;
+  gap: 16px;
+}
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 34px 16px;
+  border: 1.5px dashed #d8b993;
+  border-radius: 14px;
+  background: #fffdfa;
+  color: #75685b;
+  font-size: 0.82rem;
+  text-align: center;
+}
+.drop svg {
+  color: #a8642c;
+}
+.drop strong {
+  color: #3a2414;
+  font-size: 0.95rem;
+}
+.drop:hover:not(:disabled) {
+  border-color: #a8642c;
+  background: #fbf3e8;
+}
+.current {
+  display: grid;
+  gap: 12px;
+}
+.current video {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 360px;
+  border-radius: 14px;
+  background: #1c1916;
+}
+.currentActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.replace,
+.remove,
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.replace {
+  background: #3a2414;
+  color: #fff;
+}
+.replace:hover:not(:disabled) {
+  background: #24160c;
+}
+.remove {
+  margin-inline-start: auto;
+  border: 1px solid #ecc9bf;
+  background: #fff7f4;
+  color: #8a3b2b;
+}
+.remove:hover:not(:disabled) {
+  background: #fcebe6;
+}
+.titleForm {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.titleForm label {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.titleForm label span {
+  color: #75685b;
+  font-size: 0.78rem;
+}
+.save {
+  margin-block-end: 22px;
+  border: 1px solid #e3cfb6;
+  background: #fffaf4;
+  color: #3a2414;
+}
+.save:hover:not(:disabled) {
+  background: #f6ebdf;
+}
+.save:disabled {
+  opacity: 0.5;
+}
+.status,
+.saved {
+  margin: 0;
+  font-size: 0.84rem;
+}
+.status {
+  color: #a8642c;
+}
+.saved {
+  color: #1f6b3a;
+}
+
+@media (max-width: 560px) {
+  .view {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .titleForm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .save {
+    justify-content: center;
+    margin-block-end: 0;
+  }
+  .remove {
+    margin-inline-start: 0;
+  }
+}
+.progress {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid #e3cfb6;
+  border-radius: 14px;
+  background: #fffdfa;
+}
+.progressText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: 0.86rem;
+}
+.progressText bdi {
+  overflow: hidden;
+  flex: 1;
+  min-inline-size: 0;
+  color: #75685b;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.progressText span {
+  color: #a8642c;
+  font-weight: 700;
+}
+.bar {
+  overflow: hidden;
+  block-size: 8px;
+  border-radius: 999px;
+  background: #f1e6d8;
+}
+.bar span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: #a8642c;
+  transition: inline-size 0.2s;
+}
+
+/* Eyebrow, heading and sentence, one under the other, then Save. */
+.textsForm {
+  display: grid;
+  gap: 14px;
+}
+.textsForm label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.textsForm label span {
+  color: #75685b;
+  font-size: 0.78rem;
+}
+.textsForm .save {
+  justify-self: start;
+  margin-block-end: 0;
+}

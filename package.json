@@ -12,8 +12,13 @@
     "typecheck": "tsc --noEmit -p tsconfig.tools.json && npm run typecheck --workspace frontend",
     "import:products": "tsx migration/shopify/import.ts",
     "media:download": "tsx migration/shopify/download-media.ts",
-    "test": "tsx --test tests/*.test.ts",
-    "test:browser": "playwright test"
+    "test": "tsx --test tests/*.test.ts tests/seo/*.test.ts tests/localization/*.test.ts tests/localization-review/*.test.ts",
+    "test:browser": "playwright test",
+    "backend:migrate": "cd backend && .venv\\Scripts\\python.exe manage.py migrate",
+    "backend:import": "cd backend && .venv\\Scripts\\python.exe manage.py import_local_data",
+    "backend:dev": "cd backend && .venv\\Scripts\\python.exe manage.py runserver 127.0.0.1:8000",
+    "backend:createstaff": "cd backend && .venv\\Scripts\\python.exe manage.py create_staff",
+    "backend:test": "cd backend && .venv\\Scripts\\python.exe manage.py test"
   },
   "devDependencies": {
     "prettier": "^3.10.2",

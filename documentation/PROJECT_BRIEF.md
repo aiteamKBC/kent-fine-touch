@@ -10,13 +10,13 @@ The immediate milestone is a polished functional local frontend, actual CSV impo
 
 Next.js App Router, React, TypeScript, Tailwind CSS, reusable accessible UI, npm and a tracked lockfile. App in `frontend/`; architecture contracts in `backend/` and `database/`; importer and private canonical CSV in `migration/shopify/`; brand assets in `assets/brand/`; documentation in `documentation/`. Root scripts: dev, build, lint, typecheck, import:products. Windows commands use npm.cmd/npx.cmd.
 
-Future backend direction: **NestJS + PostgreSQL + Prisma + S3-compatible media storage**. No incomplete production service should block the UI milestone.
+Backend (owner decision, 6 December 2026): **Django + Django REST Framework** in `backend/`, owning the database and all APIs. The frontend remains React (the existing Next.js application), calling the Django API. Database: SQLite during development, **Neon (PostgreSQL)** as the target, selected with `DATABASE_URL`. S3-compatible media storage. No incomplete production service should block the UI milestone.
 
 ## Design and localization
 
 Light Premium: white #FFFFFF, warm cream #F5F1EB, brand orange #F07820, charcoal #171717, subtle warm-gray borders. Spacious, refined, restrained accents; actual supplied logos, real photography, contain complete desk sets without cropping components. No fabricated reviews, certifications, sales figures or promises. Responsive phone/tablet/desktop layouts, keyboard focus, appropriate Arabic font and Latin support.
 
-Arabic default/RTL, English/LTR, working switcher, translated navigation/forms/validation, locale-aware EGP. Independent Arabic/English content. Preserve Arabic source and fall back to it when English is missing. Track missing translations; generated translations require internal review and must not invent specifications. Use logical CSS properties.
+The customer storefront is Arabic-only and RTL, with Arabic navigation, forms and validation, and locale-aware EGP. Preserve independent Arabic and English fields, dictionaries and translation review for internal use. Generated translations require review and must not invent specifications. Staff language preferences are separate. Use logical CSS properties.
 
 ## Import rules
 
@@ -42,7 +42,7 @@ Supporting layouts: login/register/forgot/reset password, checkout, confirmation
 
 ## Accounts and customization
 
-Final authentication: email/password, Google, recovery, verification. **No phone login and no guest checkout**; account required to purchase, phone may be collected for delivery. Mark development layouts separately from production authentication. Google must not appear working without integration.
+Final authentication: email/password, Google, recovery, verification. **No phone login.** No guest checkout (owner decision, 8 December 2026, replacing the guest checkout of 7 December): browsing is open to everyone; at checkout customers sign in or register with email and password, then see and manage their orders in their account from any device. Customers may edit or cancel an order until it ships; from shipping on, editing is disabled. No mobile-number login and no paid OTP. Mark development layouts separately from production authentication. Google must not appear working without integration.
 
 Per-product customization opt-in: engraved name, custom text/position, company logo upload, instructions; configurable available fields, limits, charges and preparation information. Preserve customization on cart and future order lines. Do not assume every imported product supports it. Excluded: gift wrapping, gift messages, B2B requests, corporate quotes.
 
@@ -53,23 +53,24 @@ Shared permission model intended for future backend enforcement:
 | Role | Allowed | Restricted |
 | --- | --- | --- |
 | Super Admin | Commerce, technical integrations, security, full staff permissions | None within authorized project scope |
-| Admin | Commerce operations, products, inventory, orders, customers, payments, shipping, returns, operational reports, CMS/design; limited staff management | Self-elevation to Super Admin and technical secrets |
-| Editor | Add/edit product content, prices, stock, variants, attributes, media/categories, show/hide, soft-delete, permitted website text/media | Orders/customers, payments/reports, users/permissions, integrations/settings and design/layout |
+| Admin | The sections a Super Admin grants each Admin (owner decision, 9 December 2026): orders (with changing order status and recording payment as separate grants), customers, products and collections, design and content, reports and sales history; every section by default | Staff management (not shown at all; owner decision, 8 December 2026), self-elevation to Super Admin and technical secrets |
 
-First page: Products or a simple management landing. No revenue/sales/profit KPI dashboard. No discounts/coupons; preserve historical pricing privately. Operational reports stay in final scope without recreating analytics overview.
+Owner decision, 5 December 2026: the Editor role was removed. Only Super Admin and Admin exist, with the permissions above; product content work is done by Admin. Historical Editor audit entries are preserved unchanged.
+
+First page: Products or a simple management landing. Admin › History (owner decision, 6 December 2026) shows transactions, customers and products sold, computed from real recorded orders only. No discounts/coupons; preserve historical pricing privately. Operational reports stay in final scope without recreating analytics overview.
 
 Current management UI: product table, search, status/category filters, images, prices/stock, add/edit forms, variants, visibility, soft-delete confirmation, validation/feedback, complete imported catalog for authorized staff, computed counts. Changes persist server-side and affect storefront on refresh/revalidation via a replaceable local adapter. Development-only role preview must be visibly labeled, disabled outside development, enforce permissions in handlers and UI, and never expose admin catalog anonymously. Audit actor, timestamp and relevant before/after values.
 
 ## CMS and later integrations
 
-Prepare bilingual hero media/text, homepage content, navigation/footer, section visibility/order. Admin/Super Admin control design/layout; Editor edits permitted content/media.
+Prepare bilingual hero media/text, homepage content, navigation/footer, section visibility/order. Admin/Super Admin control design/layout and content/media.
 
 Approved payments: cash on delivery, Visa/Mastercard, mobile wallets including Vodafone Cash, InstaPay, installments; configurable enable/disable. Unconfigured methods must not operate; never fake success.
 
-Approved shipping: fixed or governorate/region prices, provider integrations, estimates, free-shipping thresholds, tracking, unsupported zones, returns/exchanges.
+Shipping: the store charges no shipping fees and shows no shipping cost (owner decision, 9 December 2026). Delivery status tracking ("shipped", "delivered"), unsupported zones and returns/exchanges remain in scope.
 
 Egypt and EGP initially, structure allows international expansion. Later migrate customers/addresses, historical orders, collections, inventory locations, transactions/refunds, shipments/tracking, genuine reviews/site content where source exists. Do not assume passwords or saved cards transfer. These integrations must not block the UI milestone.
 
 ## Acceptance
 
-Reconcile counts/statuses, rerun idempotency, hidden route/response exclusion, Active default, Editor permitted edits and restricted access, local persistence/audit, tracked exhaustion, working search/filters/cart/wishlist, Arabic/English directions, responsive layouts, TypeScript/lint/build. Use focused import/visibility/permission tests and real mobile/desktop browser inspection when available. Start the local dev server and provide a concise Arabic report with counts, URL/restart command, checks, preview limits and missing assets.
+Reconcile counts/statuses, rerun idempotency, hidden route/response exclusion, Active default, Admin/Super Admin permitted edits and restricted access, local persistence/audit, tracked exhaustion, working search/filters/cart/wishlist, Arabic RTL storefront, responsive layouts, TypeScript/lint/build. Use focused import/visibility/permission tests and real mobile/desktop browser inspection when available. Start the local dev server and provide a concise Arabic report with counts, URL/restart command, checks, preview limits and missing assets.

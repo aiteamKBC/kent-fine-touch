@@ -1,0 +1,714 @@
+/* Admin › Staff (Super Admin only). Dashboard palette. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.head h1 {
+  margin: 0 0 4px;
+}
+.block {
+  margin-bottom: 26px;
+}
+.blockTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1ebe4;
+  color: var(--admin-muted, #695344);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Team table */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+.table th,
+.table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  font-size: 0.86rem;
+  vertical-align: middle;
+}
+.table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+  background: #faf8f5;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.inactiveRow td {
+  background: #fbfaf8;
+  color: var(--muted);
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.person > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.person strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.person :global(.muted) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+.initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--admin-champagne, #f3e3d0);
+  color: var(--admin-bronze-deep, #8f4f13);
+  font-weight: 700;
+}
+.inactiveRow .initial {
+  background: #eeeae6;
+  color: #8a8178;
+}
+.you {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1ebe4;
+  color: var(--admin-muted, #695344);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.role {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f4f1ed;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.superRole {
+  background: #f8ecdd;
+  color: var(--admin-bronze-deep, #8f4f13);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.stateLocked::before {
+  display: none;
+}
+.stateOn {
+  color: #24613a;
+}
+.stateOff {
+  color: #8a8178;
+}
+.stateLocked {
+  color: #9a5a08;
+}
+.rowAction {
+  width: 1%;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Pending invitations */
+.invitations {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px dashed #dcc9b4;
+  border-radius: 12px;
+  background: #fffcf8;
+}
+.inviteIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f8ecdd;
+  color: var(--admin-bronze-deep, #8f4f13);
+}
+.inviteWho {
+  display: grid;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.inviteWho strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+.inviteActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Buttons */
+.compact {
+  min-height: 36px;
+  padding: 7px 14px;
+  gap: 7px;
+  font-size: 0.82rem;
+}
+.textDanger {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: #9b2c1f;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.dangerButton {
+  border-color: #9b2c1f;
+  background: #9b2c1f;
+}
+.dangerButton:hover:enabled {
+  background: #7f2217;
+}
+
+/* Dialogs */
+.dialog {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 22px;
+  overflow: auto;
+  border: 1px solid var(--admin-border, #e6d9cb);
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+  box-shadow: 0 24px 60px rgb(34 25 20 / 0.22);
+}
+.dialog::backdrop {
+  background: rgb(34 25 20 / 0.5);
+}
+.dialogHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dialogHead h2 {
+  margin: 4px 0 6px;
+  font-size: 1.15rem;
+}
+.dialogText {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+.dialogWho {
+  margin: -2px 0 14px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: start;
+}
+.dialogActions,
+.inlineActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dialogActions {
+  margin-top: 18px;
+}
+.inlineActions {
+  margin-top: 4px;
+}
+.form {
+  display: grid;
+  gap: 14px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field label {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.field input[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+.fieldError {
+  color: #b3261e;
+  font-size: 0.8rem;
+}
+.hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+.passwordRow {
+  position: relative;
+}
+.passwordRow input {
+  width: 100%;
+  padding-inline-end: 44px;
+}
+.reveal {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dialog.ownPasswordDialog {
+  --password-dialog-inset: clamp(16px, 5vw, 24px);
+  width: min(440px, calc(100vw - 24px));
+  max-width: none;
+  padding: 0;
+  border-radius: 20px;
+  background: var(--admin-paper);
+  color: var(--admin-ink);
+}
+.ownPasswordDialog::backdrop {
+  backdrop-filter: blur(2px);
+}
+.ownPasswordDialog .dialogHead {
+  align-items: center;
+  padding: 17px var(--password-dialog-inset);
+  border-bottom: 1px solid var(--admin-border);
+}
+.ownPasswordDialog .dialogHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
+.ownPasswordIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--admin-champagne);
+  color: var(--admin-action);
+}
+.ownPasswordDialog .dialogHead button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  color: var(--admin-ink);
+}
+.ownPasswordFields {
+  padding: 18px var(--password-dialog-inset);
+}
+.ownPasswordDialog .passwordRow input {
+  min-height: 44px;
+  padding-block: 8px;
+  border-radius: 9px;
+}
+.ownPasswordDialog:dir(rtl) .passwordRow input {
+  padding-inline: 44px 13px;
+}
+.ownPasswordDialog .reveal {
+  border-radius: 8px;
+}
+.ownPasswordDialog:dir(rtl) .reveal {
+  inset-inline: 4px auto;
+}
+.ownPasswordDialog .reveal:hover {
+  color: var(--admin-action);
+}
+.ownPasswordNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-ivory);
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.ownPasswordNote svg {
+  margin-block-start: 2px;
+  color: var(--admin-action);
+}
+.ownPasswordActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 13px var(--password-dialog-inset);
+  border-top: 1px solid var(--admin-border);
+  background: var(--admin-ivory);
+}
+.ownPasswordActions button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-weight: 700;
+}
+.ownPasswordActions button[type="submit"] {
+  border-color: var(--admin-action);
+  background: var(--admin-action);
+}
+.ownPasswordActions button[type="submit"]:hover:not(:disabled) {
+  border-color: var(--admin-ink);
+  background: var(--admin-ink);
+}
+.ownPasswordActions button[type="button"] {
+  border-color: var(--admin-border);
+}
+
+/* Role choices */
+.roles {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roles legend {
+  margin-bottom: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.roleOption {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  cursor: pointer;
+}
+.roleOption input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: var(--admin-action, #884705);
+}
+.roleOption > span {
+  display: grid;
+  gap: 2px;
+}
+.roleOption strong {
+  font-size: 0.9rem;
+}
+.roleChosen {
+  border-color: var(--admin-bronze, #a66b32);
+  background: #fffaf3;
+}
+.roleOption:focus-within {
+  outline: 2px solid var(--admin-bronze, #a66b32);
+  outline-offset: 2px;
+}
+
+/* Sections an Admin may open */
+.sections {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.sections legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.selectAll {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--admin-action, #884705);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.selectAll:hover {
+  text-decoration: underline;
+}
+.sectionOption {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.sectionOption input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--admin-action, #884705);
+}
+/* Order actions, under Orders. */
+.subSection {
+  padding-inline-start: 30px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.access {
+  display: block;
+  max-width: 280px;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+/* Manage dialog sections */
+.panel {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.panel h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+.panel p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+.panel .form,
+.panel .roles {
+  width: 100%;
+}
+.panelWarn {
+  margin-bottom: 4px;
+  padding: 12px 14px;
+  border: 1px solid #f0d9b5;
+  border-radius: 12px;
+  background: #fdf6ea;
+}
+.panelWarn + .panel {
+  border-top: 0;
+}
+.panelDanger h3 {
+  color: #9b2c1f;
+}
+
+/* Invitation link */
+.linkBox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.linkBox input {
+  flex: 1 1 240px;
+  min-width: 0;
+  background: #faf8f5;
+  font-size: 0.82rem;
+}
+.facts {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding-inline-start: 20px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+/* Small message at the top that closes itself */
+.popup {
+  position: fixed;
+  z-index: 200;
+  top: calc(var(--admin-header-height, 76px) + 12px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 9px 14px;
+  border: 1px solid #cce2d1;
+  border-radius: 12px;
+  background: #f6fbf7;
+  box-shadow: 0 10px 30px rgb(45 33 25 / 0.14);
+  color: #24613a;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.5;
+  transform: translateX(-50%);
+  animation: popupIn 180ms ease-out;
+}
+.popup svg {
+  flex: none;
+}
+@keyframes popupIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    animation: none;
+  }
+}
+
+/* Narrow screens: the table becomes stacked cards. */
+@media (max-width: 720px) {
+  .table thead {
+    display: none;
+  }
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+  .table tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .table td {
+    padding: 4px 0;
+    border: 0;
+  }
+  .table td.rowAction {
+    padding-top: 10px;
+    text-align: start;
+  }
+  /* "You" already marks one's own row. */
+  .table td.rowAction:has(> :global(.muted)) {
+    display: none;
+  }
+  .inviteActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 720px) {
+  .table td:nth-child(2),
+  .table td:nth-child(3),
+  .table td:nth-child(4) {
+    display: inline-flex;
+    width: auto;
+    margin-inline-end: 12px;
+  }
+}
+
+/* Accepting an invitation */
+.inviteIntro {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.inviteBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f8ecdd;
+  color: var(--admin-bronze-deep, #8f4f13);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.inviteTitle {
+  margin: 0;
+  font-size: 1.6rem;
+  text-align: center;
+}
+.inviteLead {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.8;
+  text-align: center;
+}
+.nameRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.readOnly {
+  background: #faf8f5;
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .nameRow {
+    grid-template-columns: 1fr;
+  }
+}

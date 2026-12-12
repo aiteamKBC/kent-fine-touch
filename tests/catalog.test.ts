@@ -14,7 +14,7 @@ import {
   type Product,
 } from "../frontend/src/lib/model";
 import { can } from "../frontend/src/lib/permissions";
-import { productInput } from "../frontend/src/lib/validation";
+import { productInput, resolveStatus } from "../frontend/src/lib/validation";
 test("supplied export reconciles, remains UTF-8 and has stable rerun identities", async () => {
   const csv = await readFile("migration/shopify/products_export_1.csv", "utf8");
   const a = parseCatalog(csv);
@@ -106,22 +106,16 @@ test("public allowlist strips source rows, private costs, original status and SK
   assert.ok(!encoded.includes("Cost per item"));
   assert.equal(dto.variants[0].sku, "");
 });
-test("Editor may edit products and content, but cannot read customers/orders/reports or elevate privileges", () => {
+test("Admin roles keep scoped permissions; the removed Editor role has no access", () => {
+  for (const role of ["SUPER_ADMIN", "ADMIN"] as const)
+    for (const p of ["products:read", "products:write", "content:write"])
+      assert.ok(can(role, p));
   for (const p of ["products:read", "products:write", "content:write"])
-    assert.ok(can("EDITOR", p));
-  for (const p of [
-    "orders:read",
-    "customers:read",
-    "payments:write",
-    "reports:read",
-    "staff:write",
-    "technical:write",
-    "design:write",
-  ])
-    assert.equal(can("EDITOR", p), false);
+    assert.equal(can("EDITOR" as never, p), false);
   assert.equal(can("ADMIN", "technical:write"), false);
   assert.equal(can("ADMIN", "staff:write"), false);
-  assert.ok(can("ADMIN", "staff:limited"));
+  // Staff management is Super Admin only; Admins have no staff permission.
+  assert.equal(can("ADMIN", "staff:limited"), false);
   assert.ok(can("SUPER_ADMIN", "technical:write"));
   assert.equal(can(null, "products:read"), false);
 });
@@ -148,6 +142,7 @@ test("new product status defaults to Active and negative source stock remains va
     ],
     customization: defaultCustomization(),
   });
-  assert.equal(p.status, "Active");
+  assert.equal(p.status, undefined);
+  assert.equal(resolveStatus(p.status, undefined), "Active");
   assert.equal(p.variants[0].inventory, -2);
 });
