@@ -87,13 +87,15 @@
   gap: 4px;
   padding-block: 26px;
   color: #efe7dc;
-  transition: color 0.2s;
+  transition: color 0.35s ease;
 }
 .storefront .desktop-nav > a:hover,
 .storefront .desktop-nav > a[aria-current="page"] {
   color: var(--kft-orange);
 }
-.storefront .desktop-nav > a[aria-current="page"]::after {
+/* The underline grows smoothly from the centre on hover, and stays for
+   the current page. */
+.storefront .desktop-nav > a::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -101,6 +103,22 @@
   height: 2px;
   border-radius: 2px;
   background: var(--kft-orange);
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+.storefront .desktop-nav > a:hover::after,
+.storefront .desktop-nav > a:focus-visible::after,
+.storefront .desktop-nav > a[aria-current="page"]::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront .desktop-nav > a::after {
+    transition: none;
+  }
 }
 .storefront .header-search {
   display: flex;
@@ -165,6 +183,14 @@
   color: #fff;
   top: 2px;
   inset-inline-end: 2px;
+}
+/* The bag, labelled like My orders and My account; the count sits on it. */
+.storefront .header-cart {
+  position: relative;
+}
+.storefront .header-cart .counter {
+  top: 0;
+  inset-inline-end: 4px;
 }
 .storefront .mobile-menu {
   color: #efe7dc;
@@ -1509,6 +1535,14 @@
 }
 @media (max-width: 640px) {
   .storefront .header-account {
+    display: none;
+  }
+  /* On phones the bag stays, as an icon only. */
+  .storefront .header-account.header-cart {
+    display: inline-flex;
+    padding: 8px;
+  }
+  .storefront .header-cart-label {
     display: none;
   }
   .storefront .site-header .brand {

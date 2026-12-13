@@ -23,6 +23,7 @@ const copy = {
     search: "ابحث عن منتج...",
     account: "حسابي",
     orders: "طلباتي",
+    cart: "السلة",
     menu: "القائمة",
   },
   en: {
@@ -32,6 +33,7 @@ const copy = {
     search: "Search for a product…",
     account: "Account",
     orders: "My orders",
+    cart: "Bag",
     menu: "Menu",
   },
 } as const;
@@ -137,11 +139,12 @@ export function StoreHeader({ locale }: { locale: Locale }) {
           </Link>
           <Link
             href={`${base}/cart`}
-            className="icon-button"
+            className="header-account header-cart"
             aria-label={t.cart}
             aria-current={current(section === "cart")}
           >
-            <ShoppingCart size={21} />
+            <ShoppingCart size={21} aria-hidden="true" />
+            <span className="header-cart-label">{c.cart}</span>
             {ready && cart.length > 0 && (
               <span className="counter">{cartCount}</span>
             )}
