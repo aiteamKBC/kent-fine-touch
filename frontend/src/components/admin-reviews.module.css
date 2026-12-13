@@ -24,13 +24,13 @@
   gap: 8px;
   padding: 10px 18px;
   border-radius: 999px;
-  background: #3a2414;
+  background: var(--admin-action);
   color: #fff;
   font-size: 0.88rem;
   font-weight: 700;
 }
 .upload:hover:not(:disabled) {
-  background: #24160c;
+  background: var(--admin-action-hover);
 }
 .file {
   position: absolute;
@@ -281,12 +281,12 @@
 .submit {
   padding: 11px 24px;
   border-radius: 12px;
-  background: #b8520c;
+  background: var(--admin-action);
   color: #fff;
   font-weight: 700;
 }
 .submit:hover:not(:disabled) {
-  background: #a84106;
+  background: var(--admin-action-hover);
 }
 
 @media (max-width: 560px) {

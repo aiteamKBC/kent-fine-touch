@@ -47,9 +47,9 @@ test("staff set the Instagram and Facebook links shown across the store", async 
     });
 
     // The store shows Instagram everywhere and hides the empty Facebook link.
-    // The contact page has a card and the footer link; other pages only the footer.
+    // The footer link appears on every page.
     for (const [path, least] of [
-      ["/ar/contact", 2],
+      ["/ar/contact", 1],
       ["/ar/about", 1],
     ] as const) {
       await store.goto(base + path);

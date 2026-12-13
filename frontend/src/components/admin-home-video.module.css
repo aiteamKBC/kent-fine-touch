@@ -80,11 +80,11 @@
   font-weight: 700;
 }
 .replace {
-  background: #3a2414;
+  background: var(--admin-action);
   color: #fff;
 }
 .replace:hover:not(:disabled) {
-  background: #24160c;
+  background: var(--admin-action-hover);
 }
 .remove {
   margin-inline-start: auto;

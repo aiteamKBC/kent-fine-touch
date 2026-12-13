@@ -4,39 +4,19 @@ import { PrivacyPolicy } from "./privacy-policy";
 import { TermsPolicy } from "./terms-policy";
 import { useState } from "react";
 import Link from "next/link";
-import {
-  Ban,
-  Facebook,
-  Instagram,
-  Mail,
-  MessageCircle,
-  Package,
-  Phone,
-  ShieldCheck,
-  Wrench,
-} from "lucide-react";
+import { Ban, MessageCircle, Package, ShieldCheck, Wrench } from "lucide-react";
 import type { CustomerServiceContact } from "@/lib/customer-service";
 import type { SocialLinks } from "@/lib/social-links";
 import type { Locale } from "@/lib/model";
 import { clearInvalid, localizedInvalid } from "@/lib/form-validation";
 import { Empty } from "./empty";
+import { ContactForm } from "./contact-form";
 import { text } from "./text";
-// "instagram.com/kentwnlegy" -> "kentwnlegy": the page name shown on the card.
-function socialHandle(link: string) {
-  try {
-    return new URL(link).pathname.split("/").filter(Boolean).pop() ?? link;
-  } catch {
-    return link;
-  }
-}
-
 // Account, checkout, tracking, policy and information layouts. No product data.
 export default function SupportingPage({
   locale,
   path,
-  customerService,
   whatsappLink,
-  social,
 }: {
   locale: Locale;
   path: string[];
@@ -329,98 +309,13 @@ export default function SupportingPage({
         )}
       </div>
     );
-  else if (page === "contact") {
-    // Only channels that really reach the team: no unsent message form.
-    const channels = [
-      whatsappLink && {
-        key: "whatsapp",
-        icon: MessageCircle,
-        label: ar ? "واتساب" : "WhatsApp",
-        hint: ar ? "أسرع طريقة للتواصل معنا" : "The quickest way to reach us",
-        value: ar ? "ابدأ المحادثة" : "Start a chat",
-        href: whatsappLink,
-        external: true,
-      },
-      customerService?.phone && {
-        key: "phone",
-        icon: Phone,
-        label: ar ? "الهاتف" : "Phone",
-        hint: ar ? "اتصل بخدمة العملاء" : "Call customer service",
-        value: customerService.phone,
-        href: customerService.phoneHref,
-        ltr: true,
-      },
-      customerService?.email && {
-        key: "email",
-        icon: Mail,
-        label: ar ? "البريد الإلكتروني" : "Email",
-        hint: ar ? "راسلنا وسنرد عليك" : "Write to us",
-        value: customerService.email,
-        href: customerService.emailHref,
-        ltr: true,
-      },
-      social?.instagram && {
-        key: "instagram",
-        icon: Instagram,
-        label: ar ? "إنستجرام" : "Instagram",
-        hint: ar ? "تابع أحدث منتجاتنا" : "See our latest pieces",
-        value: "@" + socialHandle(social.instagram),
-        href: social.instagram,
-        external: true,
-        ltr: true,
-      },
-      social?.facebook && {
-        key: "facebook",
-        icon: Facebook,
-        label: ar ? "فيسبوك" : "Facebook",
-        hint: ar ? "تابع صفحتنا" : "Follow our page",
-        value: socialHandle(social.facebook),
-        href: social.facebook,
-        external: true,
-        ltr: true,
-      },
-    ].filter(Boolean) as {
-      key: string;
-      icon: typeof Phone;
-      label: string;
-      hint: string;
-      value: string;
-      href: string;
-      external?: boolean;
-      ltr?: boolean;
-    }[];
+  else if (page === "contact")
     content = (
       <div className="contact-page">
-        <p className="contact-lead">
-          {ar
-            ? "يسعدنا مساعدتك في اختيار تفاصيل مكتبك. تواصل معنا بالطريقة التي تناسبك."
-            : "We are here to help you choose the details of your workspace. Reach us the way that suits you."}
-        </p>
-        <ul className="contact-channels">
-          {channels.map((c) => (
-            <li key={c.key}>
-              <a
-                href={c.href}
-                {...(c.external && {
-                  target: "_blank",
-                  rel: "noopener noreferrer",
-                })}
-              >
-                <span className="contact-icon">
-                  <c.icon size={22} aria-hidden="true" />
-                </span>
-                <strong>{c.label}</strong>
-                <small>{c.hint}</small>
-                <span className="contact-value">
-                  {c.ltr ? <bdi dir="ltr">{c.value}</bdi> : c.value}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <ContactForm locale={locale} />
       </div>
     );
-  } else if (page === "faq")
+  else if (page === "faq")
     content = (
       <div className="narrow faq">
         {(locale === "ar"
@@ -462,7 +357,9 @@ export default function SupportingPage({
     );
   else content = <AboutStory locale={locale} />;
   return (
-    <section className="container section supporting-page">
+    <section
+      className={`container section supporting-page${page === "contact" ? " contact-supporting" : ""}`}
+    >
       <div className="catalog-heading">
         <span className="eyebrow orange">KENT FINE TOUCH</span>
         <h1>{title}</h1>

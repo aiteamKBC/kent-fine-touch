@@ -86,10 +86,8 @@ test("staff can update the public customer service email and phone", async ({
     await expect(whatsappPhone).toHaveValue(originalWhatsApp);
 
     await store.goto(base + "/ar/contact");
-    for (const area of [
-      store.locator(".footer-service"),
-      store.locator(".contact-channels"),
-    ]) {
+    // The contact page is now a message form: the footer shows the channels.
+    for (const area of [store.locator(".footer-service")]) {
       await expect(
         area.getByRole("link", { name: /01012345678/ }),
       ).toHaveAttribute("href", "tel:+201012345678");

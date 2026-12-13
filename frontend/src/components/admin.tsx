@@ -36,6 +36,7 @@ import {
   Palette,
   UserCog,
   Lock,
+  Mail,
 } from "lucide-react";
 import {
   categoryLabels,
@@ -66,6 +67,7 @@ import {
   playChime,
   soundEnabled,
   systemNotification,
+  notifySystem,
   unlockChime,
 } from "./admin-order-alerts";
 import { AdminHome, lowStockLimit, lowStockProducts } from "./admin-home";
@@ -73,6 +75,7 @@ import { AdminStaff, OwnPasswordDialog, StaffPopup } from "./admin-staff";
 import { AdminSignIn } from "./admin-sign-in";
 import { AdminHistory } from "./admin-history";
 import { AdminPayments, usePaymentAlerts } from "./admin-payments";
+import { AdminMessages, useUnreadMessages } from "./admin-messages";
 import { AdminHomeVideo } from "./admin-home-video";
 import { AdminReviews } from "./admin-reviews";
 import { AdminWhatsApp } from "./admin-whatsapp";
@@ -146,6 +149,7 @@ const labels = {
     orders: "الطلبات",
     payments: "المدفوعات",
     customers: "العملاء",
+    messages: "الرسائل",
     history: "سجل المبيعات",
     design: "التصميم والمحتوى",
     staff: "إدارة الموظفين",
@@ -216,6 +220,7 @@ const labels = {
     orders: "Orders",
     payments: "Payments",
     customers: "Customers",
+    messages: "Messages",
     history: "Sales history",
     design: "Design & content",
     staff: "Staff management",
@@ -292,6 +297,7 @@ export default function Admin({
       "orders",
       "payments",
       "customers",
+      "messages",
       "history",
       "design",
       "staff",
@@ -370,6 +376,31 @@ export default function Admin({
     },
   );
   const paymentAlerts = usePaymentAlerts(can(access, "payments:write"));
+  // Unread Contact us messages; reloaded after staff mark or delete one.
+  const [messagesSeen, setMessagesSeen] = useState(0);
+  const [newMessage, setNewMessage] = useState<string | null>(null);
+  const openMessages = () => {
+    setNewMessage(null);
+    setSection("messages");
+  };
+  const unreadMessages = useUnreadMessages(
+    can(access, "customers:read"),
+    messagesSeen,
+    (sender) => {
+      setNewMessage(sender);
+      if (soundEnabled()) playChime();
+      notifySystem(
+        locale === "ar" ? "رسالة جديدة" : "New message",
+        locale === "ar"
+          ? `من ${sender} · Kent Fine Touch`
+          : `From ${sender} · Kent Fine Touch`,
+        "kft-message",
+        openMessages,
+      );
+      // An open Messages screen shows it straight away.
+      setMessagesSeen((n) => n + 1);
+    },
+  );
   const paidAlert = paymentAlerts.next;
   // A signed-in staff member stays signed in while they use the dashboard:
   // activity renews the session (at most every 5 minutes), so the 8 hours
@@ -752,6 +783,18 @@ export default function Admin({
                         {orderAlerts.pending}
                       </span>
                     )}
+                    {op.key === "messages" && unreadMessages > 0 && (
+                      <span
+                        className="nav-badge"
+                        aria-label={
+                          locale === "ar"
+                            ? `${unreadMessages} رسالة غير مقروءة`
+                            : `${unreadMessages} unread messages`
+                        }
+                      >
+                        {unreadMessages}
+                      </span>
+                    )}
                     {/* A lock instead of a word keeps the item on one line. */}
                     {!op.scope && (
                       <span
@@ -788,7 +831,7 @@ export default function Admin({
             </div>
           </aside>
           <main
-            className={`admin-main ${section === "products" && canProducts ? productStyles.surface : section === "orders" || section === "customers" ? orderStyles.surface : section === "history" ? historyStyles.surface : ""}`}
+            className={`admin-main ${section === "products" && canProducts ? productStyles.surface : section === "orders" || section === "customers" || section === "messages" ? orderStyles.surface : section === "history" ? historyStyles.surface : ""}`}
             data-brand-watermarks="admin-page"
           >
             {section === "home" && hasHome ? (
@@ -1106,7 +1149,11 @@ export default function Admin({
                 canDelete={can(access, "orders:delete")}
               />
             ) : section === "payments" && mayOpen("payments") ? (
-              <AdminPayments locale={locale} refreshKey={paymentAlerts.latest} openOrder={openNewOrder} />
+              <AdminPayments
+                locale={locale}
+                refreshKey={paymentAlerts.latest}
+                openOrder={openNewOrder}
+              />
             ) : section === "customers" &&
               operations.find((op) => op.key === "customers")?.scope ? (
               <AdminCustomers
@@ -1114,6 +1161,13 @@ export default function Admin({
                 locale={locale}
                 canDelete={can(access, "customers:delete")}
                 canSetPassword={can(access, "customers:password")}
+              />
+            ) : section === "messages" && mayOpen("messages") ? (
+              <AdminMessages
+                key={sectionVisit}
+                locale={locale}
+                refreshKey={messagesSeen}
+                onChange={() => setMessagesSeen((n) => n + 1)}
               />
             ) : section === "history" &&
               operations.find((op) => op.key === "history")?.scope ? (
@@ -1198,13 +1252,26 @@ export default function Admin({
           }}
           onClose={paymentAlerts.dismiss}
         />
-      ) : newOrder !== null && role && (
+      ) : (
+        newOrder !== null &&
+        role && (
+          <NewOrderToast
+            locale={locale}
+            number={newOrder}
+            raised={Boolean(feedback)}
+            onOpen={() => openNewOrder(newOrder)}
+            onClose={() => setNewOrder(null)}
+          />
+        )
+      )}
+      {!paidAlert && newOrder === null && newMessage !== null && role && (
         <NewOrderToast
           locale={locale}
-          number={newOrder}
+          number={0}
+          message={newMessage}
           raised={Boolean(feedback)}
-          onOpen={() => openNewOrder(newOrder)}
-          onClose={() => setNewOrder(null)}
+          onOpen={openMessages}
+          onClose={() => setNewMessage(null)}
         />
       )}
       {feedback && role && (
@@ -1734,6 +1801,7 @@ const navIcons: Record<Operation, ReactNode> = {
   orders: <ShoppingBag size={20} />,
   payments: <CreditCard size={20} />,
   customers: <Users size={20} />,
+  messages: <Mail size={20} />,
   history: <ChartNoAxesColumn size={20} />,
   design: <Palette size={20} />,
   staff: <UserCog size={20} />,

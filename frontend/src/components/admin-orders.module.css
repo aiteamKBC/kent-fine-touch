@@ -1078,6 +1078,10 @@
   background: #9b2c1f;
   border-color: #9b2c1f;
 }
+.dangerConfirm:hover:not(:disabled) {
+  background: #7f2217;
+  border-color: #7f2217;
+}
 .notice {
   display: flex;
   align-items: center;
@@ -1413,12 +1417,13 @@
   border-color: #a8642c;
 }
 .stepPrimary {
-  border-color: #a8642c;
-  background: #a8642c;
+  border-color: var(--admin-action);
+  background: var(--admin-action);
   color: #fff;
 }
 .stepPrimary:hover:not(:disabled) {
-  background: #925423;
+  border-color: var(--admin-action-hover);
+  background: var(--admin-action-hover);
 }
 .stepButton:disabled {
   opacity: 0.6;
@@ -1750,14 +1755,6 @@
 .drawer .actionButtons :global(.button) {
   flex: none;
   gap: 7px;
-}
-.drawer .actionButtons :global(.button):not(:global(.secondary)) {
-  border-color: #a8642c;
-  background: #a8642c;
-  color: #fff;
-}
-.drawer .actionButtons :global(.button):not(:global(.secondary)):hover {
-  background: #925423;
 }
 .drawer .items li:last-child {
   border-block-end: 0;

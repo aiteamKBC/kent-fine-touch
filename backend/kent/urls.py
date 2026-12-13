@@ -8,7 +8,7 @@ from accounts import staff
 from catalog import api as catalog
 from catalog import customer_service, home_video, reviews, social_links, whatsapp
 from commerce import api as commerce
-from commerce import bag, history, payment_api
+from commerce import bag, history, messages, payment_api
 
 admin.site.site_header = "Kent Fine Touch · الإدارة الفنية"
 admin.site.site_title = "Kent Fine Touch"
@@ -82,6 +82,9 @@ urlpatterns = [
     path("api/v1/customers/<uuid:customer_id>", commerce.staff_customer),
     path("api/v1/customers/<uuid:customer_id>/delete", commerce.staff_customer_delete),
     path("api/v1/customers/<uuid:customer_id>/password", commerce.staff_customer_password),
+    path("api/v1/contact", messages.send),
+    path("api/v1/messages", messages.staff_list),
+    path("api/v1/messages/<int:pk>", messages.staff_message),
     # History (sales computed from recorded orders)
     path("api/v1/history/transactions", history.transactions),
     path("api/v1/history/customers", history.customers),

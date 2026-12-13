@@ -113,6 +113,7 @@ test("administration sections: one scope rule for UI and API", () => {
       ["orders", "full", "full"],
       ["payments", "full", "full"],
       ["customers", "full", "full"],
+      ["messages", "full", "full"],
       ["history", "full", "full"],
       ["design", "full", "full"],
       // Staff management: Super Admin only; Admins do not see it.
@@ -121,7 +122,10 @@ test("administration sections: one scope rule for UI and API", () => {
   );
   assert.equal(operationScope(null, "staff"), null);
   assert.equal(operationScope("EDITOR" as Role, "orders"), null);
-  assert.equal(operationScope({ role: "ADMIN", permissions: ["orders:read"] }, "payments"), null);
+  assert.equal(
+    operationScope({ role: "ADMIN", permissions: ["orders:read"] }, "payments"),
+    null,
+  );
   assert.equal(isOperation("payments"), true);
   assert.equal(isOperation("unknown"), false);
   assert.equal(isOperation("toString"), false);

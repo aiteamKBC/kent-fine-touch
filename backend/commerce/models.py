@@ -287,3 +287,19 @@ class EmailCode(models.Model):
         verbose_name_plural = "رموز البريد"
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["customer", "purpose", "created_at"])]
+
+
+class ContactMessage(models.Model):
+    """A message sent from the storefront's Contact us form, read by staff
+    in Admin › Messages."""
+
+    name = models.CharField(max_length=80)
+    email = models.EmailField(max_length=120)
+    phone = models.CharField(max_length=20)
+    country = models.CharField(max_length=40)
+    message = models.TextField(max_length=1500)
+    read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")

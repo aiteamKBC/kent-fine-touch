@@ -75,11 +75,11 @@
   white-space: nowrap;
 }
 .primaryButton {
-  background: #1c1916;
+  background: var(--admin-action);
   color: #fff;
 }
-.primaryButton:hover {
-  background: #a34a09;
+.primaryButton:hover:not(:disabled) {
+  background: var(--admin-action-hover);
 }
 .ghostButton {
   border: 1px solid var(--line);

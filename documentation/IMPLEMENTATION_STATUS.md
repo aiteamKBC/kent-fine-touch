@@ -316,6 +316,16 @@ From 1000px wide, the My orders page keeps a side gutter wide enough for the flo
 - Personalization is free on every product (owner decision). Django ignores any charge stored on a product (`customization_charge` is 0 on new and edited order lines; past orders keep what they recorded); the storefront prices products without it and the personalization box says "التخصيص مجاني"; the Admin product editor no longer has the "رسوم إضافية" field. Stored charges in product data are left in place but unused.
 - The order confirmation page no longer shows the "سنتواصل معك…" note (owner decision).
 
+## Contact us form and Admin › Messages — 13 December 2026
+
+- "تواصل معنا" is in the store header (desktop and mobile menu).
+- The Contact us page shows the channels (WhatsApp, phone, email, Instagram, Facebook) as a short list beside a form: name, email, mobile, country and message, all required.
+- Sent messages are stored (`commerce.ContactMessage`, migration `0009_contact_messages`) and appear in Admin › Messages, with an unread badge in the sidebar. Staff can open WhatsApp, call or email the sender, mark a message read or unread, and delete it.
+- Access follows the Customers section (`customers:read`); no new permission.
+- Limits: the same email or number 3 times in 10 minutes, 60 messages an hour in total; a hidden field drops bots.
+- **Neon:** migration `0009` must be applied before the form works on the development server.
+- Tests: `commerce.test_messages` (5) and `tests/contact-messages.spec.ts`.
+
 ## Customer messages and live Admin orders — 8 December 2026
 
 Owner decisions:

@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Bell, CreditCard, Monitor, ShoppingBag, Volume2, X } from "lucide-react";
+import {
+  Bell,
+  CreditCard,
+  Mail,
+  Monitor,
+  ShoppingBag,
+  Volume2,
+  X,
+} from "lucide-react";
 import type { Locale } from "@/lib/model";
 import styles from "./admin-order-alerts.module.css";
 
@@ -116,19 +124,30 @@ export function systemNotification(
   locale: Locale,
   onOpen: () => void,
 ) {
+  notifySystem(
+    locale === "ar" ? `طلب جديد #${number}` : `New order #${number}`,
+    locale === "ar"
+      ? "Kent Fine Touch · اضغط لفتح الطلب"
+      : "Kent Fine Touch · Click to open the order",
+    `kft-order-${number}`,
+    onOpen,
+  );
+}
+
+// Same rules for any alert (a new order, a Contact us message).
+export function notifySystem(
+  title: string,
+  body: string,
+  tag: string,
+  onOpen: () => void,
+) {
   if (readPermission() !== "granted" || !readNotify()) return;
   if (document.visibilityState === "visible" && document.hasFocus()) return;
-  const note = new Notification(
-    locale === "ar" ? `طلب جديد #${number}` : `New order #${number}`,
-    {
-      body:
-        locale === "ar"
-          ? "Kent Fine Touch · اضغط لفتح الطلب"
-          : "Kent Fine Touch · Click to open the order",
-      icon: "/brand/logo-dark.png",
-      tag: `kft-order-${number}`,
-    },
-  );
+  const note = new Notification(title, {
+    body,
+    icon: "/brand/logo-dark.png",
+    tag,
+  });
   note.onclick = () => {
     window.focus();
     onOpen();
@@ -264,6 +283,7 @@ export function NewOrderToast({
   locale,
   number,
   payment,
+  message,
   raised,
   onOpen,
   onClose,
@@ -271,6 +291,8 @@ export function NewOrderToast({
   locale: Locale;
   number: number;
   payment?: "paid" | "review";
+  // A Contact us message instead of an order: the sender's name.
+  message?: string;
   // Another message is showing in the same corner: sit above it.
   raised: boolean;
   onOpen: () => void;
@@ -283,20 +305,52 @@ export function NewOrderToast({
       role="status"
     >
       <span className={styles.toastIcon} aria-hidden="true">
-        {payment ? <CreditCard size={20} /> : <ShoppingBag size={20} />}
+        {message !== undefined ? (
+          <Mail size={20} />
+        ) : payment ? (
+          <CreditCard size={20} />
+        ) : (
+          <ShoppingBag size={20} />
+        )}
       </span>
       <div>
         <strong>
-          {payment === "review"
-            ? (ar ? `دفعة تحتاج مراجعة للطلب #${number}` : `Payment needs review for order #${number}`)
-            : payment
-              ? (ar ? `تم دفع الطلب #${number}` : `Order #${number} was paid`)
-              : (ar ? `طلب جديد #${number}` : `New order #${number}`)}
+          {message !== undefined
+            ? ar
+              ? "رسالة جديدة"
+              : "New message"
+            : payment === "review"
+              ? ar
+                ? `دفعة تحتاج مراجعة للطلب #${number}`
+                : `Payment needs review for order #${number}`
+              : payment
+                ? ar
+                  ? `تم دفع الطلب #${number}`
+                  : `Order #${number} was paid`
+                : ar
+                  ? `طلب جديد #${number}`
+                  : `New order #${number}`}
         </strong>
-        <span>{payment ? "Paymob" : ar ? "وصل الآن" : "Just arrived"}</span>
+        <span>
+          {message !== undefined
+            ? ar
+              ? `من ${message}`
+              : `From ${message}`
+            : payment
+              ? "Paymob"
+              : ar
+                ? "وصل الآن"
+                : "Just arrived"}
+        </span>
       </div>
       <button type="button" className={styles.toastOpen} onClick={onOpen}>
-        {ar ? "فتح الطلب" : "Open order"}
+        {message !== undefined
+          ? ar
+            ? "فتح الرسائل"
+            : "Open messages"
+          : ar
+            ? "فتح الطلب"
+            : "Open order"}
       </button>
       <button
         type="button"

@@ -409,14 +409,6 @@
   border-radius: 9px;
   font-weight: 700;
 }
-.ownPasswordActions button[type="submit"] {
-  border-color: var(--admin-action);
-  background: var(--admin-action);
-}
-.ownPasswordActions button[type="submit"]:hover:not(:disabled) {
-  border-color: var(--admin-ink);
-  background: var(--admin-ink);
-}
 .ownPasswordActions button[type="button"] {
   border-color: var(--admin-border);
 }

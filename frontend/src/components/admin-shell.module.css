@@ -7,6 +7,7 @@
   --admin-bronze: #a66b32;
   --admin-bronze-deep: #8f4f13;
   --admin-action: #884705;
+  --admin-action-hover: #a66325;
   --admin-champagne: #f3e3d0;
   --admin-border: #e6d9cb;
   --admin-border-soft: #eee2d5;
@@ -20,6 +21,13 @@
   --admin-gutter: clamp(18px, 2.3vw, 38px);
   --admin-sidebar-width: clamp(236px, 15.5vw, 260px);
   --admin-header-height: 76px;
+}
+
+.workspace :global(.button):not(:global(.secondary)) {
+  --button-fill: var(--admin-action);
+}
+.workspace :global(.button):not(:global(.secondary)):hover:not(:disabled) {
+  --button-fill: var(--admin-action-hover);
 }
 
 .topbar {

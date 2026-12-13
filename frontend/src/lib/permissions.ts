@@ -80,6 +80,8 @@ export const operations = {
   orders: { full: "orders:read" },
   payments: { full: "payments:write" },
   customers: { full: "customers:read" },
+  // Contact us messages: whoever can see customers reads them.
+  messages: { full: "customers:read" },
   // Sales history: transactions, customers and products sold.
   history: { full: "reports:read" },
   design: { full: "design:write" },

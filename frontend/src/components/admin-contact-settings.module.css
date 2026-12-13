@@ -349,7 +349,7 @@
 }
 
 .save:hover:not(:disabled) {
-  background: var(--admin-espresso);
+  background: var(--admin-action-hover);
 }
 
 .save:disabled {

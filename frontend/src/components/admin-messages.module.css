@@ -1,0 +1,275 @@
+.page {
+  min-inline-size: 0;
+}
+.head {
+  margin-bottom: 18px;
+}
+.head h1 {
+  margin: 0 0 4px;
+}
+/* Filter on its own above the messages. */
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-block-end: 16px;
+  padding: 5px;
+  border: 1px solid var(--admin-border-soft, #f1e9de);
+  border-radius: 14px;
+  background: #fffcf8;
+  box-shadow: 0 10px 26px -22px rgb(107 74 42 / 40%);
+}
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #6f5f52;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.tabs button:hover {
+  color: #2b1f17;
+}
+.tabs button span {
+  min-inline-size: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #efe2d3;
+  color: #5b4a3c;
+  font-size: 0.78rem;
+  text-align: center;
+}
+.tabs button[aria-pressed="true"] {
+  background: #f6e6d3;
+  color: #a34a09;
+  font-weight: 700;
+}
+.tabs button[aria-pressed="true"] span {
+  background: #c9762d;
+  color: #fff;
+}
+.tabs button:focus-visible {
+  outline: 2px solid #c99a6b;
+  outline-offset: 1px;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 64px 20px;
+  border: 1px solid var(--admin-border-soft, #f1e9de);
+  border-radius: 18px;
+  background: #fffcf8;
+  color: #7a6a5c;
+  text-align: center;
+}
+.empty svg {
+  color: #c9a27c;
+}
+.list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top contact"
+    "text text"
+    "actions actions";
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--admin-border-soft, #f1e9de);
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fffcf8, #fffaf4 45%, #f8f1e9);
+  box-shadow: var(--admin-shadow, 0 14px 34px -24px rgb(107 74 42 / 35%));
+}
+.unread {
+  border-color: #e2b98f;
+  border-inline-start: 4px solid #c9762d;
+  background: #fffaf3;
+}
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 50%;
+  background: #f3e2cc;
+  color: #8a4a17;
+  font-weight: 700;
+}
+.who {
+  display: grid;
+  gap: 7px;
+  min-inline-size: 0;
+}
+.who strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.3;
+  color: #2b1f17;
+  font-size: 1rem;
+}
+.who small {
+  color: #8a7a6c;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c9762d;
+  line-height: 1.3;
+  color: #fff;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 600;
+}
+.contact {
+  grid-area: contact;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.contact span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 3px;
+  padding-inline: 11px 4px;
+  border-radius: 999px;
+  background: #f6efe6;
+  color: #4a3a2d;
+  font-size: 0.84rem;
+}
+.contact svg {
+  color: #a3794f;
+}
+.copy {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.copy:hover {
+  background: #ead9c5;
+}
+.copy:focus-visible {
+  outline: 2px solid #c99a6b;
+  outline-offset: 1px;
+}
+/* The customer's words: the most readable part of the card. */
+.text {
+  grid-area: text;
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid #ecdcc9;
+  border-inline-start: 3px solid #c9762d;
+  border-radius: 12px;
+  background: #fff;
+}
+.textLabel {
+  color: #a3794f;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.text p {
+  margin: 0;
+  color: #1f150e;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e3d3c0;
+  border-radius: 9px;
+  background: #fff;
+  color: #4a3a2d;
+  font: inherit;
+  font-size: 0.86rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.actions :is(a, button):hover {
+  border-color: #c99a6b;
+}
+.actions .whatsapp {
+  border-color: #25a35a;
+  background: #25a35a;
+  color: #fff;
+}
+.actions .whatsapp:hover {
+  border-color: #1f8a4c;
+  background: #1f8a4c;
+}
+.spacer {
+  flex: 1;
+}
+.actions .danger {
+  color: #b42318;
+}
+.actions .danger:hover {
+  border-color: #e7a59d;
+  background: #fff4f2;
+}
+.actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (max-width: 760px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "top"
+      "contact"
+      "text"
+      "actions";
+  }
+  .contact {
+    justify-content: flex-start;
+  }
+  .spacer {
+    display: none;
+  }
+}

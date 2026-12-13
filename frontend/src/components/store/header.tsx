@@ -19,6 +19,7 @@ const copy = {
   ar: {
     home: "الرئيسية",
     about: "عن كنت",
+    contact: "تواصل معنا",
     search: "ابحث عن منتج...",
     account: "حسابي",
     orders: "طلباتي",
@@ -27,6 +28,7 @@ const copy = {
   en: {
     home: "Home",
     about: "About Kent",
+    contact: "Contact us",
     search: "Search for a product…",
     account: "Account",
     orders: "My orders",
@@ -104,6 +106,12 @@ export function StoreHeader({ locale }: { locale: Locale }) {
             aria-current={current(section === "about")}
           >
             {c.about}
+          </Link>
+          <Link
+            href={`${base}/contact`}
+            aria-current={current(section === "contact")}
+          >
+            {c.contact}
           </Link>
         </nav>
         {searchForm("header-search")}
@@ -187,6 +195,12 @@ export function StoreHeader({ locale }: { locale: Locale }) {
           aria-current={current(section === "about")}
         >
           {c.about}
+        </Link>
+        <Link
+          href={`${base}/contact`}
+          aria-current={current(section === "contact")}
+        >
+          {c.contact}
         </Link>
         <Link href={`${base}/account/orders`}>{c.orders}</Link>
         <Link href={`${base}/account`}>{c.account}</Link>
