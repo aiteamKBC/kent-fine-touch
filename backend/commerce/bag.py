@@ -10,6 +10,7 @@ from catalog.records import iso
 from kent.permissions import IsCustomer, require
 
 from .models import Customer, Order, SavedBag
+from .paymob_gateway import CARD_METHOD
 from .services import orders_in_staff_list
 
 MAX_LINES = 50
@@ -75,5 +76,5 @@ def saved_bag(request):
 def orders_summary(request):
     """Small payload for the admin's new-order alert (polled)."""
     pending = orders_in_staff_list(Order.objects.filter(status=Order.Status.PENDING))
-    latest = Order.objects.aggregate(n=Max("number"))["n"]
+    latest = Order.objects.exclude(payment_method=CARD_METHOD).aggregate(n=Max("number"))["n"]
     return Response({"pending": pending.count(), "latestNumber": latest})

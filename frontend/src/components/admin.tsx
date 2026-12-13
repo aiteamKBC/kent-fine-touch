@@ -29,6 +29,7 @@ import {
   ChevronDown,
   Layers,
   ShoppingBag,
+  CreditCard,
   Users,
   ChartNoAxesColumn,
   House,
@@ -71,6 +72,7 @@ import { AdminHome, lowStockLimit, lowStockProducts } from "./admin-home";
 import { AdminStaff, OwnPasswordDialog, StaffPopup } from "./admin-staff";
 import { AdminSignIn } from "./admin-sign-in";
 import { AdminHistory } from "./admin-history";
+import { AdminPayments, usePaymentAlerts } from "./admin-payments";
 import { AdminHomeVideo } from "./admin-home-video";
 import { AdminReviews } from "./admin-reviews";
 import { AdminWhatsApp } from "./admin-whatsapp";
@@ -142,6 +144,7 @@ const labels = {
     translation: "الترجمة الإنجليزية غير مكتملة",
     source: "بيانات مستوردة من Shopify",
     orders: "الطلبات",
+    payments: "المدفوعات",
     customers: "العملاء",
     history: "سجل المبيعات",
     design: "التصميم والمحتوى",
@@ -211,6 +214,7 @@ const labels = {
     translation: "English translation incomplete",
     source: "Imported from Shopify",
     orders: "Orders",
+    payments: "Payments",
     customers: "Customers",
     history: "Sales history",
     design: "Design & content",
@@ -286,6 +290,7 @@ export default function Admin({
       "products",
       "collections",
       "orders",
+      "payments",
       "customers",
       "history",
       "design",
@@ -364,6 +369,8 @@ export default function Admin({
       systemNotification(number, locale, () => openNewOrder(number));
     },
   );
+  const paymentAlerts = usePaymentAlerts(can(access, "payments:write"));
+  const paidAlert = paymentAlerts.next;
   // A signed-in staff member stays signed in while they use the dashboard:
   // activity renews the session (at most every 5 minutes), so the 8 hours
   // count from the last use rather than from sign-in.
@@ -1092,12 +1099,14 @@ export default function Admin({
                   );
                   return photo ? thumbnailUrl(photo.url) : null;
                 }}
-                refreshKey={orderAlerts.latest}
+                refreshKey={`${orderAlerts.latest}:${paymentAlerts.latest}`}
                 locale={locale}
                 canWrite={can(access, "orders:write")}
                 canPay={can(access, "payments:write")}
                 canDelete={can(access, "orders:delete")}
               />
+            ) : section === "payments" && mayOpen("payments") ? (
+              <AdminPayments locale={locale} refreshKey={paymentAlerts.latest} openOrder={openNewOrder} />
             ) : section === "customers" &&
               operations.find((op) => op.key === "customers")?.scope ? (
               <AdminCustomers
@@ -1176,7 +1185,20 @@ export default function Admin({
           onDone={() => setPasswordChanged(false)}
         />
       )}
-      {newOrder !== null && role && (
+      {paidAlert && role ? (
+        <NewOrderToast
+          key={paidAlert.id}
+          locale={locale}
+          number={paidAlert.number}
+          payment={paidAlert.review ? "review" : "paid"}
+          raised={Boolean(feedback)}
+          onOpen={() => {
+            paymentAlerts.dismiss();
+            openNewOrder(paidAlert.number);
+          }}
+          onClose={paymentAlerts.dismiss}
+        />
+      ) : newOrder !== null && role && (
         <NewOrderToast
           locale={locale}
           number={newOrder}
@@ -1710,6 +1732,7 @@ function handleFrom(name: string) {
 const lowStock = 5;
 const navIcons: Record<Operation, ReactNode> = {
   orders: <ShoppingBag size={20} />,
+  payments: <CreditCard size={20} />,
   customers: <Users size={20} />,
   history: <ChartNoAxesColumn size={20} />,
   design: <Palette size={20} />,

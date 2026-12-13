@@ -189,18 +189,14 @@ test("a customer registers at checkout, orders, and staff process the order", as
     await expect(page.getByText(/سنتصل بك|سنتواصل معك/)).toHaveCount(0);
     await expect(page.getByText("الشحن", { exact: true })).toHaveCount(0);
     await expect(page.getByText(/الشحن مجاني|تكلفة الشحن/)).toHaveCount(0);
-    // One payment method: shown as a fact, not as a one-option list.
+    // Card payments have a visible status until Paymob is configured.
     await expect(page.getByText("الدفع عند الاستلام")).toBeVisible();
+    await expect(page.getByText("فيزا / ماستركارد عبر Paymob")).toBeVisible();
+    await expect(page.getByText("غير متاح حاليًا", { exact: true })).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "ملخص الطلب" }),
     ).toBeVisible();
-    await expect(page.getByRole("radio", { name: /بطاقة فيزا/ })).toHaveCount(
-      0,
-    );
-    // Cash on delivery is the only payment: no list of other methods.
-    await expect(page.getByText("طرق دفع غير متاحة حاليًا")).toHaveCount(0);
-    await expect(page.getByText("بطاقة فيزا / ماستركارد")).toHaveCount(0);
     await page
       .getByLabel("العنوان (الشارع ورقم المبنى)")
       .fill("15 شارع جامعة الدول العربية");

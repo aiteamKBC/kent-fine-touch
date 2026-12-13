@@ -55,6 +55,7 @@ type StockVariant = Pick<
 type StoreState = {
   locale: Locale;
   ready: boolean;
+  accountReady: boolean;
   cart: CartLine[];
   setCart: (lines: CartLine[]) => void;
   wishlist: string[];
@@ -221,6 +222,7 @@ export function StoreProvider({
     () => ({
       locale,
       ready,
+      accountReady: mode === "account",
       cart,
       setCart,
       wishlist,
@@ -234,6 +236,7 @@ export function StoreProvider({
     [
       locale,
       ready,
+      mode,
       cart,
       wishlist,
       toggleWish,

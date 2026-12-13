@@ -16,10 +16,11 @@ from kent.permissions import IsCustomer, require
 
 from django.conf import settings
 
-from . import google
+from . import google, paymob
 from .contact import address_values, optional_mobile, registration_email
 from .email_codes import SendFailed, check_code, is_disposable, send_code, wait_seconds
 from .models import Address, Customer, EmailCode, Order, OrderItem
+from .paymob_gateway import CARD_METHOD
 from .services import (
     CUSTOMER_HIDDEN, CheckoutError, cancelled_by, change_status, customer_order_actions, delete_customer,
     archive_order, archived_order_ids, delete_order_from_staff_list, is_archived,
@@ -29,7 +30,7 @@ from .services import (
 
 LOCK_AFTER = 5
 LOCK_FOR = timedelta(minutes=15)
-COUNTED = ~Q(orders__status__in=["cancelled", "returned"])
+COUNTED = ~Q(orders__status__in=["cancelled", "returned", Order.Status.AWAITING_PAYMENT])
 
 
 def error(message, code, http, **extra):
@@ -87,6 +88,12 @@ def order_dto(o: Order, *, staff=False):
         "source": o.source, "version": o.updated_at.isoformat(),
         "cancelledBy": cancelled_by(o),
     }
+    if o.payment_method == CARD_METHOD and o.status == Order.Status.AWAITING_PAYMENT:
+        can_pay = o.paymob_checkout.expires_at > timezone.now()
+        data["paymobState"] = (
+            "expired" if not can_pay else "failed"
+            if any(p.status == "failed" for p in o.payments.all()) else "pending"
+        )
     if staff:
         data["contact"] = o.contact
         data["archived"] = is_archived(o)
@@ -592,11 +599,20 @@ def checkout(request):
     customer = current_customer(request)
     if not customer:
         return error("Signed out / تم تسجيل الخروج", "signed_out", 401)
+    payload = request.data if isinstance(request.data, dict) else {}
+    checkout_url = None
     try:
-        order, created = place_order(customer, request.data if isinstance(request.data, dict) else {})
+        paymob.expire_checkouts(limit=20)
+        if payload.get("paymentMethod") == CARD_METHOD:
+            order, created, checkout_url = paymob.start_checkout(customer, payload)
+        else:
+            order, created = place_order(customer, payload)
     except CheckoutError as e:
         return checkout_error(e)
-    return Response({"order": order_dto(orders_queryset().get(pk=order.pk))}, status=201 if created else 200)
+    result = {"order": order_dto(orders_queryset().get(pk=order.pk))}
+    if checkout_url:
+        result["checkoutUrl"] = checkout_url
+    return Response(result, status=201 if created else 200)
 
 
 @api_view(["GET"])

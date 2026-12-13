@@ -21,7 +21,7 @@ from kent.permissions import require
 
 from .models import Customer, Order, OrderItem
 
-EXCLUDED = ("cancelled", "returned")
+EXCLUDED = ("cancelled", "returned", Order.Status.AWAITING_PAYMENT)
 ACTIVE_DAYS = 90
 MAX_ROWS = 10000
 

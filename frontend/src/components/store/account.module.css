@@ -3,7 +3,7 @@
   max-inline-size: 568px;
 }
 .checkoutPage.checkoutPage {
-  max-inline-size: 1180px;
+  max-inline-size: 1040px;
 }
 .flowHeading.flowHeading {
   margin-block-end: clamp(16px, 2.6vw, 28px);
@@ -1846,14 +1846,14 @@
   text-align: start;
 }
 .checkoutTop h1 {
-  margin: 0 0 6px;
-  font-size: clamp(1.6rem, 2.8vw, 1.9rem);
+  margin: 0 0 4px;
+  font-size: clamp(1.4rem, 2.3vw, 1.6rem);
   line-height: 1.25;
 }
 .checkoutTop p {
   margin: 0;
   color: var(--co-muted);
-  font-size: 0.95rem;
+  font-size: 0.88rem;
 }
 .progress {
   display: flex;
@@ -1897,11 +1897,11 @@
 }
 .checkout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) 330px;
   align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--co-line);
-  border-radius: 22px;
+  border-radius: 18px;
   background: #fff;
   box-shadow: 0 24px 50px -38px rgb(107 74 42 / 40%);
   text-align: start;
@@ -1910,18 +1910,18 @@
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  padding: clamp(20px, 3vw, 30px) clamp(18px, 3.2vw, 34px);
+  padding: clamp(16px, 2.4vw, 22px) clamp(16px, 2.6vw, 26px);
 }
 .block {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 14px;
-  padding-block: 4px 26px;
+  gap: 10px;
+  padding-block: 2px 18px;
 }
 .block + .block {
   border-block-start: 1px solid var(--co-line);
-  padding-block-start: 26px;
+  padding-block-start: 18px;
 }
 .block:last-child {
   padding-block-end: 4px;
@@ -1934,14 +1934,14 @@
 .blockHead h2 {
   flex: 1;
   margin: 0;
-  font-size: 1.06rem;
+  font-size: 0.98rem;
 }
 .step {
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: 26px;
-  block-size: 26px;
+  inline-size: 22px;
+  block-size: 22px;
   border-radius: 999px;
   background: var(--co-accent-soft);
   color: var(--co-accent);
@@ -1979,20 +1979,36 @@
 .infoBox {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding: 16px 18px;
+  gap: 12px;
+  padding: 11px 14px;
   border: 1px solid var(--co-line);
   border-radius: 14px;
   background: var(--co-tint);
+}
+/* Paymob's yellow-green, so the card method is recognisable. Same size as
+   the cash card above it. */
+.unavailablePayment {
+  margin-block-start: 10px;
+  border-color: #dce8b0;
+  background: #fafcf0;
+  color: #5b6449;
+}
+.unavailablePayment .infoText strong {
+  color: #2f5d1e;
+}
+.unavailablePayment .infoIcon {
+  border: 0;
+  background: linear-gradient(135deg, #f2d64b, #8cc63f);
+  color: #23401a;
 }
 .infoIcon {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 38px;
-  block-size: 38px;
+  inline-size: 32px;
+  block-size: 32px;
   border: 1px solid var(--co-line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: #fff;
   color: var(--co-accent);
 }
@@ -2103,13 +2119,13 @@
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  padding: clamp(20px, 3vw, 30px) clamp(18px, 2.6vw, 28px);
+  padding: clamp(16px, 2.4vw, 22px) clamp(16px, 2.2vw, 22px);
   border-inline-start: 1px solid var(--co-line);
   background: var(--co-tint);
 }
 .summary h2 {
-  margin: 0 0 18px;
-  font-size: 1.06rem;
+  margin: 0 0 12px;
+  font-size: 0.98rem;
 }
 .lines {
   display: flex;
@@ -2123,15 +2139,15 @@
 }
 .lines li {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 .lines img,
 .thumb {
   display: block;
-  inline-size: 72px;
-  block-size: 72px;
+  inline-size: 56px;
+  block-size: 56px;
   border: 1px solid var(--co-line);
   border-radius: 14px;
   background: #fff;
@@ -2144,7 +2160,7 @@
   overflow-wrap: anywhere;
 }
 .lines li > div strong {
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   line-height: 1.55;
 }
 .lines li > div span {
@@ -2167,29 +2183,29 @@
   border-block-start: 1px solid var(--co-line);
 }
 .subtotalRow {
-  margin-block-start: 20px;
-  padding-block: 16px;
+  margin-block-start: 14px;
+  padding-block: 12px;
   color: var(--co-soft);
   font-size: 0.88rem;
 }
 .totalRow {
-  padding-block: 16px 20px;
+  padding-block: 12px 16px;
   font-weight: 700;
 }
 .totalRow strong {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 .summary .error {
   margin: 0 0 12px;
 }
 .placeOrder.placeOrder {
   inline-size: 100%;
-  min-block-size: 52px;
+  min-block-size: 44px;
   border-color: var(--co-accent);
   border-radius: 12px;
   background: var(--co-accent);
   color: #fff;
-  font-size: 1rem;
+  font-size: 0.94rem;
   font-weight: 700;
 }
 .placeOrder.placeOrder:hover:not(:disabled) {
@@ -2198,8 +2214,8 @@
 }
 .assure {
   display: grid;
-  gap: 9px;
-  margin: 18px 0 0;
+  gap: 7px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
   color: var(--co-soft);
@@ -2216,7 +2232,7 @@
 }
 .summary .backToCart {
   align-self: center;
-  margin-block-start: 18px;
+  margin-block-start: 12px;
   color: var(--co-muted);
   font-size: 0.85rem;
 }
@@ -2968,4 +2984,83 @@
   outline: 2px solid #a5612f;
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* Checkout: compact fields. */
+.checkoutPage :is(input:not([type="checkbox"]), select, textarea) {
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+.checkoutPage .addressForm {
+  gap: 10px 12px;
+}
+.checkoutPage .addressForm label {
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+/* Payment choices: the same cards as the single-method view, with a radio. */
+.payChoice.payChoice {
+  gap: 12px;
+  padding: 11px 14px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+.payChoice.chosen {
+  border-color: #c99a6b;
+  background: #fbf6ef;
+  box-shadow: 0 0 0 3px var(--co-accent-soft);
+}
+.payChoice > .infoIcon {
+  flex: none;
+}
+.paymobChoice .infoIcon {
+  border: 0;
+  background: linear-gradient(135deg, #f2d64b, #8cc63f);
+  color: #23401a;
+}
+.paymobChoice .infoText strong {
+  color: #2f5d1e;
+}
+.paymobChoice input {
+  accent-color: #5f9a2b;
+}
+.paymobChoice.chosen {
+  border-color: #b9d36a;
+  background: #fafcf0;
+  box-shadow: 0 0 0 3px #eef5d3;
+}
+.payChoice:focus-within {
+  outline: 2px solid var(--co-accent);
+  outline-offset: 2px;
+}
+
+/* Payment method cards: one compact line each (name, then its note). */
+.payBox.payBox {
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+}
+.payBox .infoText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 0.82rem;
+}
+.payBox .infoText strong {
+  font-size: 0.88rem;
+}
+.payBox .infoIcon {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 9px;
+}
+.payBox .infoIcon svg {
+  inline-size: 15px;
+  block-size: 15px;
 }

@@ -20,6 +20,7 @@ export const backendUrl = `http://127.0.0.1:${backendPort}`;
 export const backendDatabase = path.join(dataDir, "kent.sqlite3");
 // Test-only service token, valid only for the isolated test backend.
 export const serviceToken = "kent-isolated-test-service-token-0123456789abcdef";
+export const testPaymobHmac = "kent-isolated-paymob-callback-test-only";
 export const python = path.join(root, "backend/.venv/Scripts/python.exe");
 export const backendEnv = () => ({
   ...process.env,
@@ -36,6 +37,8 @@ export const backendEnv = () => ({
   EMAIL_HOST: "",
   EMAIL_HOST_USER: "",
   EMAIL_HOST_PASSWORD: "",
+  PAYMOB_MODE: "disabled",
+  PAYMOB_HMAC_SECRET: testPaymobHmac,
 });
 // The only entries the harness creates inside the runtime directory.
 export const runtimeEntries = ["data", "frontend", "playwright", "unit"];

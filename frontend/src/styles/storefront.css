@@ -19,16 +19,21 @@
   color: var(--kft-text);
 }
 
-.storefront:has(> #main > .cart-page) {
+.storefront:has(> #main > .page-transition > .cart-page) {
   display: flex;
   flex-direction: column;
   min-block-size: 100dvh;
 }
-.storefront > #main:has(> .cart-page) {
+.storefront > #main:has(> .page-transition > .cart-page) {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
   background: #fbf6ee;
+}
+.storefront > #main > .page-transition:has(> .cart-page) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
 }
 
 /* ---------- Header ---------- */
@@ -1682,5 +1687,49 @@
   }
   .storefront .catalog-grid .product-card:hover {
     transform: none;
+  }
+}
+
+/* Page transitions: a soft fade between storefront pages, and the
+   product photo growing from its card into the product page. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-out) {
+  animation: 140ms ease-in both kft-page-out;
+}
+::view-transition-new(.page-in) {
+  animation: 260ms cubic-bezier(0.2, 0.7, 0.2, 1) 80ms both kft-page-in;
+}
+::view-transition-group(.morph) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: kft-morph-blur;
+}
+@keyframes kft-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes kft-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes kft-morph-blur {
+  35% {
+    filter: blur(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

@@ -16,6 +16,7 @@ import type { OfficeGallery } from "@/lib/office-sets/presentation";
 import { officeDetails } from "@/lib/localization/office-details";
 import { productLabel } from "@/lib/localization/labels";
 import { OfficeGalleryView } from "./office-gallery";
+import { productPhotoName } from "./page-transition";
 import { ProductCustomization } from "./product-customization";
 import { useStore } from "./store-context";
 import { text } from "./text";
@@ -261,6 +262,7 @@ export function OfficeSetDetails({
           selectedUrl={photo}
           selectPhoto={setPhoto}
           information={null}
+          transitionName={productPhotoName(product.id)}
         />
       </div>
     </div>

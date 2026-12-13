@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, ViewTransition, type KeyboardEvent } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -48,6 +48,7 @@ export function OfficeGalleryView({
   selectPhoto,
   information,
   compact = false,
+  transitionName,
 }: {
   gallery: DetailGallery;
   title: string;
@@ -56,6 +57,8 @@ export function OfficeGalleryView({
   selectPhoto: (url: string) => void;
   information: React.ReactNode;
   compact?: boolean;
+  // Shared with the product card, so the photo grows into this page.
+  transitionName?: string;
 }) {
   const t = officeDetails[locale];
   const [viewer, setViewer] = useState<{ group: Group; index: number }>();
@@ -170,37 +173,44 @@ export function OfficeGalleryView({
   return (
     <>
       <div className={styles.gallery} aria-label={t.gallery}>
-        <div className={styles.mainPhoto}>
-          {primary ? (
-            <>
-              <button
-                type="button"
-                className={styles.openPhoto}
-                aria-label={t.view}
-                onClick={(event) => open("product", photo, event.currentTarget)}
-              >
-                {preview(primary, imageName("product", photo))}
-                <span className={styles.expand}>
-                  <Maximize size={19} aria-hidden />
-                </span>
-              </button>
-              {gallery.product.length > 1 && (
-                <div className={styles.photoArrows}>
-                  <OfficePhotoArrow locale={locale} action={() => browse(-1)} />
-                  <OfficePhotoArrow
-                    next
-                    locale={locale}
-                    action={() => browse(1)}
-                  />
-                </div>
-              )}
-            </>
-          ) : (
-            <p className={styles.empty}>
-              {compact ? accessoryDetails[locale].noPhotos : t.noPhotos}
-            </p>
-          )}
-        </div>
+        <ViewTransition name={transitionName} share="morph" default="none">
+          <div className={styles.mainPhoto}>
+            {primary ? (
+              <>
+                <button
+                  type="button"
+                  className={styles.openPhoto}
+                  aria-label={t.view}
+                  onClick={(event) =>
+                    open("product", photo, event.currentTarget)
+                  }
+                >
+                  {preview(primary, imageName("product", photo))}
+                  <span className={styles.expand}>
+                    <Maximize size={19} aria-hidden />
+                  </span>
+                </button>
+                {gallery.product.length > 1 && (
+                  <div className={styles.photoArrows}>
+                    <OfficePhotoArrow
+                      locale={locale}
+                      action={() => browse(-1)}
+                    />
+                    <OfficePhotoArrow
+                      next
+                      locale={locale}
+                      action={() => browse(1)}
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className={styles.empty}>
+                {compact ? accessoryDetails[locale].noPhotos : t.noPhotos}
+              </p>
+            )}
+          </div>
+        </ViewTransition>
         {gallery.product.length > 1 && (
           <div className={styles.thumbnails} ref={thumbnails}>
             {gallery.product.map((item, index) => (

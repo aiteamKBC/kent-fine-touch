@@ -92,6 +92,7 @@ export default async function Page({
         <OrderConfirmation
           locale={locale}
           order={await customerOrder(number)}
+          returnedFromPaymob={query.paymob === "return"}
         />
       </AccountShell>
     );

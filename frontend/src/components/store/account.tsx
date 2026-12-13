@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  CreditCard,
   Eye,
   EyeOff,
   Info,
@@ -124,6 +125,7 @@ export type Order = {
   status: string;
   paymentStatus: string;
   paymentMethod: string;
+  paymobState?: "pending" | "failed" | "expired";
   subtotal: number;
   customizationTotal: number;
   total: number;
@@ -438,6 +440,7 @@ const copy = {
 type Copy = (typeof copy)["ar"];
 
 export const statusLabels: Record<string, [string, string]> = {
+  awaiting_payment: ["بانتظار الدفع", "Awaiting payment"],
   pending: ["قيد المراجعة", "Under review"],
   confirmed: ["تم التأكيد", "Confirmed"],
   preparing: ["قيد التجهيز", "Preparing"],
@@ -448,6 +451,7 @@ export const statusLabels: Record<string, [string, string]> = {
 };
 export const paymentLabels: Record<string, [string, string]> = {
   cod: ["الدفع عند الاستلام", "Cash on delivery"],
+  paymob_card: ["فيزا / ماستركارد عبر Paymob", "Visa / Mastercard via Paymob"],
   paid: ["مدفوع", "Paid"],
   refunded: ["مسترد", "Refunded"],
   partially_refunded: ["مسترد جزئيًا", "Partially refunded"],
@@ -2446,6 +2450,11 @@ function OrderDetails({
                       </>
                     )}
                   </strong>
+                  {order.paymobState && (
+                    <Link className="text-link" href={`/${locale}/order-confirmation?number=${order.number}`}>
+                      {locale === "ar" ? "متابعة الدفع" : "View payment"}
+                    </Link>
+                  )}
                 </div>
               </section>
               {order.notes && (
@@ -2472,17 +2481,48 @@ function OrderDetails({
 export function OrderConfirmation({
   locale,
   order,
+  returnedFromPaymob = false,
 }: {
   locale: Locale;
   order: Order | null;
+  returnedFromPaymob?: boolean;
 }) {
   const t = copy[locale];
   const base = `/${locale}`;
+  const ar = locale === "ar";
+  const router = useRouter();
+  const { accountReady, cart, setCart } = useStore();
+  const paidCard = order?.paymentMethod === "paymob_card" && order.paymentStatus === "paid" && order.status !== "cancelled";
+  const number = order?.number;
+  useEffect(() => {
+    if (!paidCard || !accountReady || !number) return;
+    try {
+      const key = `kft-paymob-cart-${number}`;
+      const saved = sessionStorage.getItem(key);
+      if (!saved) return;
+      const purchased = new Map<string, number>(JSON.parse(saved));
+      sessionStorage.removeItem(key);
+      setCart(cart.flatMap((line) => {
+        const quantity = line.quantity - (purchased.get(line.key) || 0);
+        return quantity > 0 ? [{ ...line, quantity }] : [];
+      }));
+    } catch {}
+  }, [accountReady, cart, number, paidCard, setCart]);
+
+  const waiting = order?.paymobState === "pending" || order?.paymobState === "failed";
+  const checkingPayment = Boolean(order?.paymobState);
+  useEffect(() => {
+    if (!checkingPayment) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) router.refresh();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [checkingPayment, router]);
   const { products } = useCatalogItems(
     (order?.items ?? []).flatMap((item) =>
       item.productId ? [item.productId] : [],
     ),
-    Boolean(order),
+    Boolean(order && !order.paymobState),
   );
   if (!order)
     return (
@@ -2493,6 +2533,50 @@ export function OrderConfirmation({
         label={t.viewOrders}
       />
     );
+  if (order.paymobState || (order.paymentMethod === "paymob_card" && order.status === "cancelled")) {
+    let title = ar ? "بانتظار تأكيد الدفع" : "Waiting for payment confirmation";
+    let description = ar
+      ? "ستُحدَّث حالة الطلب تلقائيًا عند وصول تأكيد Paymob."
+      : "Your order will update automatically when Paymob confirms your payment.";
+    if (order.paymobState === "failed") {
+      title = ar ? "لم تكتمل محاولة الدفع" : "Payment attempt incomplete";
+      description = ar ? "يمكنك العودة إلى صفحة Paymob والمحاولة مرة أخرى." : "Return to Paymob to try again.";
+    } else if (order.paymobState === "expired" || order.status === "cancelled") {
+      title = ar ? "انتهت مهلة الدفع" : "Payment session expired";
+      description = order.paymobState === "expired"
+        ? (ar ? "نراجع نتيجة الدفع قبل انتهاء حجز المنتجات، وستُحدَّث حالة الطلب تلقائيًا." : "We are checking the payment result before releasing the items. The order will update automatically.")
+        : (ar ? "يمكنك العودة إلى السلة وبدء طلب جديد." : "You can return to your cart to start a new order.");
+      if (order.paymentStatus === "paid") {
+        title = ar ? "الدفع قيد المراجعة" : "Payment under review";
+        description = ar ? "وصل الدفع بعد انتهاء الطلب. تواصل مع خدمة العملاء برقم الطلب." :
+          "Payment arrived after the order expired. Contact customer service with your order number.";
+      }
+    }
+    return (
+      <div className={styles.receipt}>
+        <div className={styles.receiptHero}>
+          <span className={styles.receiptCheck} aria-hidden="true"><Info size={26} /></span>
+          <div>
+            <h1>{title}</h1>
+            <p>{description}</p>
+          </div>
+          <p className={styles.receiptNumber}><small>{t.orderNumber}</small><strong>#{order.number}</strong></p>
+        </div>
+        <div className={styles.receiptActions}>
+          {waiting && (!returnedFromPaymob || order.paymobState === "failed") && (
+            <a className="button" href={`/api/paymob/resume/${order.number}?lang=${ar ? "ar" : "en"}`}>
+              {ar ? "متابعة الدفع عبر Paymob" : "Continue to Paymob"}
+            </a>
+          )}
+          {order.paymentStatus === "paid" ? (
+            <Link className="button secondary" href={`${base}/contact`}>{ar ? "تواصل معنا" : "Contact us"}</Link>
+          ) : (
+            <Link className="button secondary" href={`${base}/cart`}>{t.backToBag}</Link>
+          )}
+        </div>
+      </div>
+    );
+  }
   const photo = (item: OrderItem) =>
     products.find((p) => p.id === item.productId)?.image?.url;
   const address = order.shippingAddress;
@@ -2516,7 +2600,7 @@ export function OrderConfirmation({
             <Check size={30} strokeWidth={2.4} />
           </span>
           <div>
-            <h1>{t.thanks}</h1>
+            <h1>{paidCard ? (ar ? "تم الدفع بنجاح" : "Payment received") : t.thanks}</h1>
             <p>{t.followOrder}</p>
           </div>
           <p className={styles.receiptNumber}>
@@ -2660,7 +2744,7 @@ export function OrderConfirmation({
 // ---------- Checkout ----------
 const paymentOptions: [string, string, string][] = [
   ["cod", "الدفع عند الاستلام", "Cash on delivery"],
-  ["card", "بطاقة فيزا / ماستركارد", "Visa / Mastercard"],
+  ["paymob_card", ...paymentLabels.paymob_card],
   [
     "wallet",
     "المحافظ الإلكترونية (فودافون كاش)",
@@ -2703,6 +2787,8 @@ export function Checkout({
   );
   const chosen = addresses.find((a) => a.id === addressId);
   const [method, setMethod] = useState(paymentMethods[0] || "");
+  const card = method === "paymob_card";
+  const submitLabel = card ? (locale === "ar" ? "المتابعة إلى Paymob" : "Continue to Paymob") : t.place;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [phoneError, setPhoneError] = useState<unknown>("");
@@ -2775,9 +2861,20 @@ export function Checkout({
           paymentMethod: method,
           notes: form.get("notes") ?? "",
           idempotencyKey,
+          locale,
         });
         if (r.ok) {
-          setCart([]);
+          if (card && r.data.checkoutUrl) {
+            try {
+              sessionStorage.setItem(
+                `kft-paymob-cart-${r.data.order.number}`,
+                JSON.stringify(cart.map((line) => [line.key, line.quantity])),
+              );
+            } catch {}
+            window.location.assign(r.data.checkoutUrl);
+            return;
+          }
+          if (!card) setCart([]);
           router.replace(
             `${base}/order-confirmation?number=${r.data.order.number}`,
           );
@@ -2785,6 +2882,14 @@ export function Checkout({
           return;
         }
         setBusy(false);
+        if (r.data.code === "payment_pending" && typeof r.data.resumeNumber === "number") {
+          router.replace(`${base}/order-confirmation?number=${r.data.resumeNumber}`);
+          return;
+        }
+        if (r.data.code === "payment_unavailable") {
+          setError(locale === "ar" ? "تعذّر فتح Paymob. حاول مرة أخرى بعد قليل." : "Paymob could not open. Try again shortly.");
+          return;
+        }
         if (r.status === 401) {
           router.replace(`${base}/login?next=checkout`);
           return;
@@ -2924,7 +3029,7 @@ export function Checkout({
             <h2>{t.paymentMethod}</h2>
           </div>
           {enabledPayments.length === 1 ? (
-            <div className={styles.infoBox}>
+            <div className={`${styles.infoBox} ${styles.payBox}`}>
               <span className={styles.infoIcon} aria-hidden="true">
                 <Banknote size={18} />
               </span>
@@ -2946,7 +3051,7 @@ export function Checkout({
               {enabledPayments.map(([key, ar, en]) => (
                 <label
                   key={key}
-                  className={`${styles.choice} ${method === key ? styles.chosen : ""}`}
+                  className={`${styles.choice} ${styles.payChoice} ${styles.payBox} ${key === "paymob_card" ? styles.paymobChoice : ""} ${method === key ? styles.chosen : ""}`}
                 >
                   <input
                     type="radio"
@@ -2954,12 +3059,43 @@ export function Checkout({
                     checked={method === key}
                     onChange={() => setMethod(key)}
                   />
-                  <span>{locale === "ar" ? ar : en}</span>
+                  <span className={styles.infoIcon} aria-hidden="true">
+                    {key === "paymob_card" ? (
+                      <CreditCard size={17} />
+                    ) : (
+                      <Banknote size={17} />
+                    )}
+                  </span>
+                  <div className={styles.infoText}>
+                    <strong>{locale === "ar" ? ar : en}</strong>
+                    <span>
+                      {key === "cod"
+                        ? t.codHint
+                        : key === "paymob_card"
+                          ? locale === "ar"
+                            ? "ادفع بالبطاقة بأمان على صفحة Paymob."
+                            : "Pay securely by card on Paymob's page."
+                          : null}
+                    </span>
+                  </div>
                 </label>
               ))}
             </div>
           ) : (
             <p className={styles.hint}>{t.noPayment}</p>
+          )}
+          {!paymentMethods.includes("paymob_card") && (
+            <div
+              className={`${styles.infoBox} ${styles.payBox} ${styles.unavailablePayment}`}
+            >
+              <span className={styles.infoIcon} aria-hidden="true">
+                <CreditCard size={18} />
+              </span>
+              <div className={styles.infoText}>
+                <strong>{label(paymentLabels, "paymob_card", locale)}</strong>
+                <span>{locale === "ar" ? "غير متاح حاليًا" : "Currently unavailable"}</span>
+              </div>
+            </div>
           )}
         </section>
         <section className={styles.block}>
@@ -3040,7 +3176,7 @@ export function Checkout({
           </p>
         )}
         <button className={`button ${styles.placeOrder}`} disabled={blocked}>
-          {busy ? t.placing : t.place}
+          {busy ? t.placing : submitLabel}
         </button>
         {method === "cod" && (
           <ul className={styles.assure}>
@@ -3063,7 +3199,7 @@ export function Checkout({
           <strong>{money(total, locale)}</strong>
         </div>
         <button className={`button ${styles.placeOrder}`} disabled={blocked}>
-          {busy ? t.placing : t.place}
+          {busy ? t.placing : submitLabel}
         </button>
       </div>
     </form>

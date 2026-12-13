@@ -5,6 +5,7 @@ import { StoreHeader, StoreToast } from "@/components/store/header";
 import { StoreProvider } from "@/components/store/store-context";
 import { FloatingWhatsApp } from "@/components/store/whatsapp-contact";
 import { isLocale } from "@/components/store/routing";
+import { PageTransition } from "@/components/store/page-transition";
 import { translate } from "@/lib/localization/dictionaries";
 import { privatePageMetadata } from "@/lib/seo/route-metadata";
 import { storefrontContacts } from "@/lib/storefront-contacts";
@@ -44,7 +45,7 @@ export default async function LocaleLayout({
         </a>
         <StoreHeader locale={locale} />
         <main id="main" data-brand-watermarks="store-page">
-          {children}
+          <PageTransition>{children}</PageTransition>
           {whatsapp?.enabled && whatsappLink && (
             <FloatingWhatsApp locale={locale} href={whatsappLink} />
           )}

@@ -104,6 +104,7 @@ const actionLabels: Record<string, [string, string]> = {
 const eventLabels: Record<string, [string, string]> = {
   placed: ["تم استلام الطلب", "Order placed"],
   payment: ["تم تسجيل الدفع", "Payment recorded"],
+  paymob_paid: ["تم تأكيد الدفع عبر Paymob", "Payment confirmed by Paymob"],
   delivery_edited: ["العميل عدّل بيانات التوصيل", "Customer edited delivery"],
   items_edited: ["العميل عدّل المنتجات", "Customer edited products"],
   staff_deleted: ["حُذف من قائمة الطلبات", "Deleted from the order list"],
@@ -263,7 +264,7 @@ export function AdminOrders({
   canWrite,
   canPay,
   canDelete = false,
-  refreshKey = 0,
+  refreshKey = "",
   initialStatus = "",
   openNumber,
   openProduct,
@@ -275,7 +276,7 @@ export function AdminOrders({
   // Super Admin only: deleting cancels the order before it ships.
   canDelete?: boolean;
   // Changes when a new order arrives, so the list reloads by itself.
-  refreshKey?: number;
+  refreshKey?: string;
   // From the dashboard home: a status filter to start with, or an order to open.
   initialStatus?: string;
   openNumber?: number;
@@ -351,6 +352,15 @@ export function AdminOrders({
         (o: StaffOrder) => o.number === openNumber,
       );
       if (order) setOpen(order);
+      else {
+        // Payments may open an order that's older than this page of results,
+        // or one that's still waiting for a card payment.
+        const r = await fetch(`/api/admin/orders/${openNumber}`, { cache: "no-store" }).catch(() => null);
+        if (r?.ok && sequence === loadSequence.current) {
+          const detail = await r.json().catch(() => null);
+          if (detail?.order && sequence === loadSequence.current) setOpen(detail.order);
+        }
+      }
     }
   }, [status, query, ar, openNumber]);
   useEffect(() => {
@@ -1262,9 +1272,12 @@ function OrderDrawer({
   }
   const address = order.shippingAddress;
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
-  const statusActions = canWrite ? (next[order.status] ?? []) : [];
+  const online = order.paymentMethod === "paymob_card";
+  const statusActions = canWrite
+    ? (next[order.status] ?? []).filter((action) => !online || action !== "cancelled")
+    : [];
   const canRecordPayment =
-    canPay && order.paymentStatus !== "paid" && order.status !== "cancelled";
+    canPay && !online && order.paymentStatus !== "paid" && order.status !== "cancelled";
   // The next step forward is the main button; cancelling and returns sit
   // apart as quieter links.
   const forwardStep = statusActions.find(

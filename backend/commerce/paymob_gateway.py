@@ -54,7 +54,7 @@ def hosted_url(config: PaymobConfig, client_secret: str):
     return HOSTED_CHECKOUT + "?" + urlencode({"publicKey": config.public_key, "clientSecret": client_secret})
 
 
-def create_intention(config: PaymobConfig, order):
+def create_intention(config: PaymobConfig, order, locale="ar"):
     address = order.shipping_address
     amount = int(order.total * 100)
     payload = {
@@ -83,7 +83,8 @@ def create_intention(config: PaymobConfig, order):
         "expiration": LINK_TTL_SECONDS,
         "special_reference": str(order.pk),
         "notification_url": config.site_url + "/api/paymob/webhook",
-        "redirection_url": config.site_url + f"/api/paymob/return/{order.number}",
+        # The browser comes back to the language the customer was using.
+        "redirection_url": config.site_url + f"/api/paymob/return/{order.number}?lang={locale}",
     }
     connection = http.client.HTTPSConnection("accept.paymob.com", timeout=8)
     try:

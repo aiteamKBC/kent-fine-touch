@@ -78,6 +78,7 @@ export function can(who: Access | Role | null, permission: string) {
 // the API both use this single rule, so they cannot disagree.
 export const operations = {
   orders: { full: "orders:read" },
+  payments: { full: "payments:write" },
   customers: { full: "customers:read" },
   // Sales history: transactions, customers and products sold.
   history: { full: "reports:read" },

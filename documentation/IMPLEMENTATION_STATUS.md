@@ -454,3 +454,11 @@ Design and content has a "فيديو الصفحة الرئيسية" card. Staff 
 - **Known email providers only:** a password account must use gmail.com, yahoo.com, hotmail.com, outlook.com or icloud.com (`KENT_EMAIL_DOMAINS`); any other address is refused with `fields.email = "provider"`. Google sign-in still accepts any address Google has verified. Tests add example.com/example.org through `KENT_EXTRA_EMAIL_DOMAINS`, refused when `KENT_DEBUG` is off.
 - Once codes are switched on, accounts that were never confirmed are asked for a code at their next sign-in.
 - Tests: `backend/commerce/test_email_codes.py` (10) and `tests/email-codes.spec.ts` (4).
+
+## Paymob card checkout
+
+- The checkout shows Visa and Mastercard via Paymob as unavailable until the six Paymob settings in `backend/.env` are complete. Use `PAYMOB_MODE=test`, the HTTPS origin of the test storefront, and test keys and card sale integration IDs on an isolated database. Live credentials and live integration IDs belong to the live environment.
+- Apply migration `commerce.0008_paymob_checkout` before enabling Paymob. Cash checkout and the ordinary payment list use existing tables when there are no Paymob orders. The Paymob intention sends the storefront's `/api/paymob/webhook` as its processed callback and `/api/paymob/return/<number>` as the browser return. The browser return shows the current order state. Only a verified transaction callback can confirm the card payment.
+- An unpaid card order reserves stock and stays out of the fulfilment queue. The hosted link lasts 15 minutes. After a further 30 minutes, expired checkouts release stock on the next checkout or through `manage.py expire_paymob_checkouts`. Schedule that command on the deployed backend to release stock even when there's no checkout traffic. Late captures or additional captures on the same order appear for review. Refunds and voids need separate reconciliation.
+- Staff with the payment permission can open **Payments** to check the order, method, amount, status, date and transaction reference. While the dashboard is open it checks for new confirmed payments every 10 seconds and displays the order number.
+- The test suite simulates Paymob responses and callbacks. Complete a sandbox card payment through Paymob on the public test storefront before enabling live mode.

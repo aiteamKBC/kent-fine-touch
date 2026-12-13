@@ -18,6 +18,7 @@ import {
 import type { DetailCopy, DetailGallery } from "@/lib/product-detail/types";
 import { OfficeGalleryView } from "./office-gallery";
 import { ProductCustomization } from "./product-customization";
+import { productPhotoName } from "./page-transition";
 import { useStore } from "./store-context";
 import { text } from "./text";
 import styles from "./office-set-details.module.css";
@@ -283,6 +284,7 @@ export function AccessoryProductDetails({
           selectPhoto={setPhoto}
           compact
           information={null}
+          transitionName={productPhotoName(product.id)}
         />
       </div>
     </div>

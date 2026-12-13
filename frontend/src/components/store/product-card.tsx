@@ -1,4 +1,5 @@
 "use client";
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Package, ShoppingCart } from "lucide-react";
@@ -12,6 +13,7 @@ import {
 } from "@/lib/model";
 import { useStore } from "./store-context";
 import { text } from "./text";
+import { productPhotoName } from "./page-transition";
 
 import { lowestPrice } from "@/lib/model";
 export { lowestPrice };
@@ -38,7 +40,13 @@ export function ProductCard({
       <div className="product-visual">
         <Link href={`${base}/product/${p.handle}`} aria-label={name}>
           {p.image ? (
-            <img src={p.image.url} alt={p.image.alt || name} loading="lazy" />
+            <ViewTransition
+              name={productPhotoName(p.id)}
+              share="morph"
+              default="none"
+            >
+              <img src={p.image.url} alt={p.image.alt || name} loading="lazy" />
+            </ViewTransition>
           ) : (
             <div className="image-placeholder">
               <Package size={40} />

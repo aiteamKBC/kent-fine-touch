@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Bell, Monitor, ShoppingBag, Volume2, X } from "lucide-react";
+import { Bell, CreditCard, Monitor, ShoppingBag, Volume2, X } from "lucide-react";
 import type { Locale } from "@/lib/model";
 import styles from "./admin-order-alerts.module.css";
 
@@ -263,12 +263,14 @@ export function OrderAlertsButton({ locale }: { locale: Locale }) {
 export function NewOrderToast({
   locale,
   number,
+  payment,
   raised,
   onOpen,
   onClose,
 }: {
   locale: Locale;
   number: number;
+  payment?: "paid" | "review";
   // Another message is showing in the same corner: sit above it.
   raised: boolean;
   onOpen: () => void;
@@ -281,11 +283,17 @@ export function NewOrderToast({
       role="status"
     >
       <span className={styles.toastIcon} aria-hidden="true">
-        <ShoppingBag size={20} />
+        {payment ? <CreditCard size={20} /> : <ShoppingBag size={20} />}
       </span>
       <div>
-        <strong>{ar ? `طلب جديد #${number}` : `New order #${number}`}</strong>
-        <span>{ar ? "وصل الآن" : "Just arrived"}</span>
+        <strong>
+          {payment === "review"
+            ? (ar ? `دفعة تحتاج مراجعة للطلب #${number}` : `Payment needs review for order #${number}`)
+            : payment
+              ? (ar ? `تم دفع الطلب #${number}` : `Order #${number} was paid`)
+              : (ar ? `طلب جديد #${number}` : `New order #${number}`)}
+        </strong>
+        <span>{payment ? "Paymob" : ar ? "وصل الآن" : "Just arrived"}</span>
       </div>
       <button type="button" className={styles.toastOpen} onClick={onOpen}>
         {ar ? "فتح الطلب" : "Open order"}

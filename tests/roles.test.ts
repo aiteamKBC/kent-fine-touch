@@ -111,6 +111,7 @@ test("administration sections: one scope rule for UI and API", () => {
     ]),
     [
       ["orders", "full", "full"],
+      ["payments", "full", "full"],
       ["customers", "full", "full"],
       ["history", "full", "full"],
       ["design", "full", "full"],
@@ -120,9 +121,8 @@ test("administration sections: one scope rule for UI and API", () => {
   );
   assert.equal(operationScope(null, "staff"), null);
   assert.equal(operationScope("EDITOR" as Role, "orders"), null);
-  // The Payments section was removed: payment is cash on delivery only and
-  // is recorded on each order (payments:write).
-  assert.equal(isOperation("payments"), false);
+  assert.equal(operationScope({ role: "ADMIN", permissions: ["orders:read"] }, "payments"), null);
+  assert.equal(isOperation("payments"), true);
   assert.equal(isOperation("unknown"), false);
   assert.equal(isOperation("toString"), false);
 });

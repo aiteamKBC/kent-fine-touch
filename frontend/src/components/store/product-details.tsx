@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import Link from "next/link";
 import { Package, ShoppingBag } from "lucide-react";
 import {
@@ -12,6 +12,7 @@ import {
   type PublicProduct,
 } from "@/lib/model";
 import { useStore } from "./store-context";
+import { productPhotoName } from "./page-transition";
 import { ProductCustomization } from "./product-customization";
 import { text } from "./text";
 import { productLabel } from "@/lib/localization/labels";
@@ -42,19 +43,25 @@ export function ProductDetails({
       </div>
       <div className="detail-grid">
         <div className="gallery">
-          <div className="gallery-main">
-            {photo ? (
-              <img
-                src={photo}
-                alt={
-                  p.images.find((i) => i.url === photo)?.alt ||
-                  localized(p.title, locale)
-                }
-              />
-            ) : (
-              <Package size={60} />
-            )}
-          </div>
+          <ViewTransition
+            name={productPhotoName(p.id)}
+            share="morph"
+            default="none"
+          >
+            <div className="gallery-main">
+              {photo ? (
+                <img
+                  src={photo}
+                  alt={
+                    p.images.find((i) => i.url === photo)?.alt ||
+                    localized(p.title, locale)
+                  }
+                />
+              ) : (
+                <Package size={60} />
+              )}
+            </div>
+          </ViewTransition>
           <div className="thumbnails">
             {p.images.map((i, index) => (
               <button
