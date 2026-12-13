@@ -931,7 +931,7 @@
   overflow: hidden;
   border: 1px solid var(--kft-card-line);
   border-radius: var(--kft-radius);
-  background: #fff;
+  background: #faf7f2;
   box-shadow: 0 8px 22px #6b4a2a10;
   transition:
     transform 0.25s,
@@ -1089,7 +1089,6 @@
 }
 .storefront :is(.catalog-grid, .related-grid) .product-card {
   border-radius: 11px;
-  background: #faf7f2;
   box-shadow: none;
   transition:
     transform 0.2s ease-out,
@@ -1383,13 +1382,32 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid #5a5148;
   border-radius: 50%;
-  color: #e6ddd1;
+  background: #5a5148;
+  color: #fff;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
 }
-.storefront .footer-social:hover {
-  border-color: var(--kft-orange);
-  color: var(--kft-orange);
+.storefront .footer-social.whatsapp {
+  background: #25d366;
+}
+.storefront .footer-social.instagram {
+  background: radial-gradient(
+    circle at 30% 107%,
+    #fdf497 0%,
+    #fd5949 45%,
+    #d6249f 60%,
+    #285aeb 90%
+  );
+}
+.storefront .footer-social.facebook {
+  background: #1877f2;
+}
+.storefront .footer-social:hover,
+.storefront .footer-social:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
 }
 .storefront .footer-bottom {
   align-items: center;

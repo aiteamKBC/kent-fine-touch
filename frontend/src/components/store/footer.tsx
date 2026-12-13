@@ -1,5 +1,7 @@
 import Link from "next/link";
 import {
+  Facebook,
+  Instagram,
   Mail,
   MessageCircle,
   PackageSearch,
@@ -8,6 +10,7 @@ import {
 } from "lucide-react";
 import { categoryLabels, type Locale } from "@/lib/model";
 import type { CustomerServiceContact } from "@/lib/customer-service";
+import type { SocialLinks } from "@/lib/social-links";
 import { FooterContact } from "./footer-client";
 import { storeCategories } from "./routing";
 
@@ -25,6 +28,8 @@ const copy = {
     returns: "الاستبدال والاسترجاع",
     tracking: "تتبع الطلب",
     whatsapp: "واتساب",
+    instagram: "إنستجرام",
+    facebook: "فيسبوك",
     rights: "جميع الحقوق محفوظة",
   },
   en: {
@@ -41,6 +46,8 @@ const copy = {
     returns: "Returns & exchanges",
     tracking: "Track an order",
     whatsapp: "WhatsApp",
+    instagram: "Instagram",
+    facebook: "Facebook",
     rights: "All rights reserved",
   },
 } as const;
@@ -50,10 +57,12 @@ export function StoreFooter({
   locale,
   customerService,
   whatsappLink,
+  social,
 }: {
   locale: Locale;
   customerService: CustomerServiceContact | null;
   whatsappLink?: string;
+  social?: SocialLinks | null;
 }) {
   const c = copy[locale];
   const base = `/${locale}`;
@@ -108,13 +117,35 @@ export function StoreFooter({
         <FooterContact locale={locale}>
           {whatsappLink && (
             <a
-              className="footer-social"
+              className="footer-social whatsapp"
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={c.whatsapp}
             >
               <MessageCircle size={18} aria-hidden="true" />
+            </a>
+          )}
+          {social?.instagram && (
+            <a
+              className="footer-social instagram"
+              href={social.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={c.instagram}
+            >
+              <Instagram size={18} aria-hidden="true" />
+            </a>
+          )}
+          {social?.facebook && (
+            <a
+              className="footer-social facebook"
+              href={social.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={c.facebook}
+            >
+              <Facebook size={18} aria-hidden="true" />
             </a>
           )}
         </FooterContact>

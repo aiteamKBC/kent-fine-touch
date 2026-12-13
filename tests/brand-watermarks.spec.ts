@@ -163,7 +163,7 @@ test("staff Arabic and English use the same physical corners and delegate to the
       })
     ).ok(),
   ).toBe(true);
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   const dashboard = page.locator('[data-brand-watermarks="admin-dashboard"]');
   await expect(dashboard).toBeVisible();
   expect(
@@ -182,7 +182,7 @@ test("staff Arabic and English use the same physical corners and delegate to the
 test("photographic staff login stays clear; old English public URLs still redirect", async ({
   page,
 }) => {
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   await expect(page.locator("[data-brand-watermarks]")).toHaveCount(0);
   await page.goto(`${base}/en/contact`);
   await expect(page).toHaveURL(`${base}/ar/contact`);

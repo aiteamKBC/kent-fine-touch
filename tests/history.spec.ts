@@ -137,7 +137,7 @@ test("sales history shows transactions, customers and best-selling sets from rea
     ).toBe(200);
 
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(`${base}/admin`);
+    await page.goto(`${base}/kent_admin`);
     await page
       .getByRole("button", { name: "سجل المبيعات", exact: true })
       .click();

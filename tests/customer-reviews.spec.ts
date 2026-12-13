@@ -24,7 +24,7 @@ test("staff upload a customer review and the home page shows it", async ({
   const screenshot = await page.screenshot();
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await page.goto(`${base}/admin?section=design`);
+  await page.goto(`${base}/kent_admin?section=design`);
   const panel = page.getByRole("region", { name: "آراء العملاء" });
   await expect(panel.getByText("لا توجد آراء بعد")).toBeVisible();
   await panel.getByLabel("رفع صورة رأي").setInputFiles({

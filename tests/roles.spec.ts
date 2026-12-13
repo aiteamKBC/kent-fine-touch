@@ -37,7 +37,7 @@ test("an EDITOR session cannot be created and a stale EDITOR cookie is rejected 
   ).toBe(403);
   expect((await api.get(`${base}/api/admin/orders`)).status()).toBe(403);
   const page = await context.newPage();
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   await expect(page.locator(".product-table")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "مرحبًا بعودتك", exact: true }),

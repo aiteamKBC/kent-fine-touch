@@ -61,7 +61,7 @@ While completing this step, an actual temporary Windows `EPERM` rename failure e
 ## P0 hardening — 5 December 2026
 
 - Updating a product without a status keeps its stored status; only new products default to Active. A Hidden product can no longer be published by an incomplete update.
-- Storefront header and footer no longer link to administration; `/admin` remains directly accessible. Corrupted Arabic accessibility labels were replaced, and admin/cart controls have specific action labels.
+- Storefront header and footer no longer link to administration; `/kent_admin` remains directly accessible. Corrupted Arabic accessibility labels were replaced, and admin/cart controls have specific action labels.
 - Staff pages and `GET /api/admin/products` return an explicit `AdminProduct` DTO. Raw Shopify rows, costs and private migration columns stay server-side for every role; only minimal provenance (origin system, original status, import time) is sent. The staff admin page payload fell from about 6.4MB to 1.5MB.
 - New audit entries (version 2) record action plus field-level changes, for example `variants[id].price`, instead of complete before/after records. Existing entries are preserved unchanged.
 - Delete requests must contain exactly `{ id, action: "delete" }`; anything else returns 400, and an unknown ID 404. Soft-deleted products cannot be edited or deleted again (409) by any role until a restore workflow exists.
@@ -99,7 +99,7 @@ The file adapter is a single-process local preview, not a production commerce da
 
 ## Run
 
-From project root: `npm.cmd run dev`. Store: http://127.0.0.1:3000/ar. Administration: http://127.0.0.1:3000/admin.
+From project root: `npm.cmd run dev`. Store: http://127.0.0.1:3000/ar. Administration: http://127.0.0.1:3000/kent_admin.
 
 Official implementation references: https://nextjs.org/docs/app/getting-started/installation and https://tailwindcss.com/docs/installation/framework-guides/nextjs; installed-version Next.js guides were also read under `node_modules/next/dist/docs/` for cookies, route handlers, fonts and Proxy.
 
@@ -177,7 +177,7 @@ Indexing and structured offers remain hard-disabled pending explicit domain/laun
 
 ## Admin Home and dashboard tidy-up — 7 December 2026
 
-- New first section "الرئيسية / Home" (staff with orders:read and reports:read, i.e. Super Admin and Admin): greeting by name, cards for orders awaiting review (opens Orders filtered to pending), sales today and this month (Sales history rules: cancelled and returned orders not counted), and active products with fewer than 5 tracked units; the latest 5 orders (each opens its order), low-stock list (opens the product editor) and this month's best sellers. No new backend endpoints. `/admin?section=products` (or orders, customers, history, collections) opens a section directly.
+- New first section "الرئيسية / Home" (staff with orders:read and reports:read, i.e. Super Admin and Admin): greeting by name, cards for orders awaiting review (opens Orders filtered to pending), sales today and this month (Sales history rules: cancelled and returned orders not counted), and active products with fewer than 5 tracked units; the latest 5 orders (each opens its order), low-stock list (opens the product editor) and this month's best sellers. No new backend endpoints. `/kent_admin?section=products` (or orders, customers, history, collections) opens a section directly.
 - Top bar: staff name, role, initial and a sign-out button; the duplicated section title was removed. Every sidebar item has an icon. Products table: no translation note, variant count or "tracked" label per row; the count reads "48 من 214".
 
 ## Sign in with Google — 7 December 2026
@@ -366,7 +366,7 @@ Admin › إدارة الموظفين:
 - The list updates by itself, for example when an invitation is accepted. Messages appear as a small popup at the top.
 - On narrow screens the table becomes stacked cards.
 
-The invitation page (`/admin/invite/{token}`, noindex, no referrer):
+The invitation page (`/kent_admin/invite/{token}`, noindex, no referrer):
 - shows the role and who sent the invitation, with the email filled in and locked;
 - asks for a first name, an optional last name, and a password with confirmation;
 - on success, creates the account and signs it in;
@@ -413,7 +413,7 @@ Design and content now has a "آراء العملاء" card. Staff with design:w
 
 ## Home page video — 12 December 2026
 
-Design and content has a "فيديو الصفحة الرئيسية" card. Staff with design:write upload one MP4 or WebM (up to 200 MB, streamed to disk and checked by content) with an optional heading, replace it, switch it off or delete it. Files are stored by hash in `home-videos` beside the database and served publicly at `/home-videos/<name>` with byte ranges; a replaced or deleted file is removed. Django keeps the current file, heading and visibility (`HomeVideo`, migration `catalog.0008`) and audits changes. The home page shows the video under "أطقم المكتب", playing muted on a loop with controls, only while a video is uploaded and switched on. Production should move large media to object storage or a video host.
+Design and content has a "فيديو الصفحة الرئيسية" card. Staff with design:write upload one MP4 or WebM (up to 200 MB, streamed to disk and checked by content) with an optional heading, replace it, switch it off or delete it. Files are stored by hash in `home-videos` beside the database and served publicly at `/home-videos/<name>` with byte ranges; a replaced or deleted file is removed. Django keeps the current file, heading and visibility (`HomeVideo`, migration `catalog.0008`) and audits changes. The home page shows the video under "أطقم المكتب" with controls; it never plays by itself: a large centred play button over a clear still, and the browser controls appear once the customer presses play (with sound), only while a video is uploaded and switched on. Production should move large media to object storage or a video host.
 
 - Presentation: an optional small line, a heading (words after ".." in the accent colour) and a sentence sit centred above the video. The video is shown as it is, the width of the office-set cards, with rounded corners and the browser's own controls (seek, sound, fullscreen, speed).
 
@@ -422,6 +422,21 @@ Design and content has a "فيديو الصفحة الرئيسية" card. Staff 
 - Contact page: the unsent message form is gone; three cards link to the channels that reach the team (WhatsApp, phone, email from the admin settings). Channels with no value are not shown.
 - Footer: the newsletter (no mailing service) is replaced by a "تواصل معنا" column with the WhatsApp link; nothing collects emails.
 - FAQ: "Can I place an order now?" now says yes, with cash on delivery, instead of the old preview notice.
+- Returns page (`/returns` and `/policies/returns`): the owner's warranty terms (one year against manufacturing defects from purchase; repair or replacement by the company only; void if repaired elsewhere) replace the old order-lookup form.
+- Privacy policy (`/policies/privacy`, `privacy-policy.tsx`): the store's published Shopify privacy policy (Arabic, 12 December 2026) as supplied by the owner, with only the sentences about Shopify hosting and processing data removed, and the contact line pointing to the contact page.
+- Terms and conditions (`/policies/terms`, `terms-policy.tsx`): written for the new site (none existed on Shopify) and approved by the owner on 12 December 2026.
+- `backend/.env` (ignored by Git) holds the local settings and secrets; Django and Next.js both load it at startup, and real environment variables win. `backend/.env.example` lists every setting with no values. Production gets its own `backend/.env` on the server.
 - Admin collections: opening or leaving a collection starts at the top of the page (phones previously opened the editor scrolled past its cards).
 - Tests: the Admin sidebar test checks that only granted sections show and none is locked; the checkout sign-up test waits for the form to be interactive before submitting.
 - Full suite run: 90 of 98 passed at first; the failures were the obsolete locked-item test, the collections scroll bug, a sign-up test timing issue and load-related flakes, all fixed or passing alone, except `tests/seo-localization.spec.ts` (`/ar/wishlist` now redirects and carries a canonical link), which belongs to the SEO work and was not changed.
+- Administration address: `/kent_admin` (was `/admin`, which now shows the not-found page). Invitation links are `/kent_admin/invite/{token}`. The Django admin stays at `KENT_ADMIN_PATH` (default `kent-admin/`) on the backend.
+- Social links: "روابط التواصل الاجتماعي" card under التصميم والمحتوى (design:write) sets the Instagram and Facebook links (`SocialLinks`, migration 0010; defaults instagram.com/kentwnlegy and facebook.com/Kentwnl; each link must point at its own network). They appear in the footer and as cards on the contact page; an empty link hides its icon everywhere. Tests: `backend/catalog/test_social_links.py`, `tests/social-links.spec.ts`.
+
+
+## Moved to Neon PostgreSQL — 13 December 2026
+
+- The store now runs on the owner's Neon PostgreSQL database (`DATABASE_URL` in the ignored `backend/.env`, pooled connection, TLS required). All 38 migrations were applied to Neon, then every record was copied from SQLite with `dumpdata`/`loaddata` and the id sequences reset. All 27 tables match row for row, and a record-by-record comparison of both exports found no differences (2,792 records: 222 products, 259 variants, 2,183 images, 8 orders, staff, customers, settings and audit history).
+- `dumpdata` writes times to the millisecond, so 311 rows lost their microseconds; they were restored from SQLite afterwards (only rows that matched SQLite apart from those microseconds). A second check compared every column of every row directly in both databases: identical, with no broken links and id counters ahead of the data. Both databases have the same 31 tables and column counts.
+- A copy of the SQLite database before the move is kept at `database/local/kent-before-neon-2026-12-13.sqlite3` (ignored by Git).
+- `backend/kent/settings.py`: server-side cursors are off on PostgreSQL (Neon's pooler cannot keep them), and `manage.py test` ignores the `.env` database and runs on a throwaway local SQLite database, so tests never touch live data. Browser tests already set their own SQLite database. Backend tests: 63 of 63 pass.
+- Product photos, the home video and uploaded files are files, not database rows; they still live on disk and must be copied to the server at deployment.

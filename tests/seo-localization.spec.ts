@@ -149,13 +149,12 @@ test("private and placeholder routes remain noindex with no canonical/hreflang o
 }) => {
   for (const route of [
     "/ar/cart",
-    "/ar/wishlist",
     "/ar/search",
     "/ar/account/orders",
     "/ar/login",
     "/ar/checkout",
     "/ar/policies/privacy",
-    "/admin",
+    "/kent_admin",
   ]) {
     const response = await request.get(base + route, { headers: bot });
     expect(response.status()).toBe(200);

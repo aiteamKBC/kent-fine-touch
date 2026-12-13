@@ -41,7 +41,7 @@ test("a Super Admin invites a new staff member who joins with their own password
   const email = `qa-joiner-${stamp}@example.com`;
   expect(await signIn(page, owner)).toBe(200);
   await page.setViewportSize({ width: 1440, height: 950 });
-  await page.goto(`${base}/admin?section=staff`);
+  await page.goto(`${base}/kent_admin?section=staff`);
   await expect(
     page.getByRole("heading", { name: "إدارة الموظفين", exact: true }),
   ).toBeVisible();
@@ -79,7 +79,7 @@ test("a Super Admin invites a new staff member who joins with their own password
   const ready = page.getByRole("dialog", { name: "رابط الدعوة جاهز" });
   const linkField = ready.getByRole("textbox", { name: "رابط الدعوة" });
   await expect(linkField).toHaveValue(
-    new RegExp(`^${base}/admin/invite/\\d+\\.[0-9a-f]{64}$`),
+    new RegExp(`^${base}/kent_admin/invite/\\d+\\.[0-9a-f]{64}$`),
   );
   const link = await linkField.inputValue();
   await page.screenshot({
@@ -121,7 +121,7 @@ test("a Super Admin invites a new staff member who joins with their own password
   await joiner.getByLabel("تأكيد كلمة المرور").fill("Kent-Mona-2026");
   await joiner.getByRole("button", { name: "إنشاء الحساب والدخول" }).click();
   // Signed in as an Admin, who does not see staff management.
-  await expect(joiner).toHaveURL(`${base}/admin`);
+  await expect(joiner).toHaveURL(`${base}/kent_admin`);
   await expect(joiner.locator(".staff-identity")).toContainText("منى");
   await expect(joiner.locator(".staff-identity")).toContainText("مدير");
   await joiner.getByRole("button", { name: "القائمة" }).click();
@@ -221,7 +221,7 @@ test("a Super Admin invites a new staff member who joins with their own password
     page.getByRole("status").filter({ hasText: "حُفظت أقسام منى." }),
   ).toBeVisible();
   await expect(row).toContainText("المنتجات والمجموعات");
-  await joiner.goto(`${base}/admin`);
+  await joiner.goto(`${base}/kent_admin`);
   await joiner.getByRole("button", { name: "القائمة" }).click();
   await expect(
     joinerNav.getByRole("button", { name: "المنتجات", exact: true }),
@@ -255,7 +255,7 @@ test("a cancelled invitation stops working, and staff change their own password"
   test.setTimeout(180000);
   const email = `qa-cancelled-${stamp}@example.com`;
   expect(await signIn(page, owner)).toBe(200);
-  await page.goto(`${base}/admin?section=staff`);
+  await page.goto(`${base}/kent_admin?section=staff`);
   await page.getByRole("button", { name: "دعوة موظف" }).click();
   const invite = page.getByRole("dialog", { name: "دعوة موظف" });
   await invite.getByLabel("البريد الإلكتروني للموظف").fill(email);
@@ -282,7 +282,7 @@ test("a cancelled invitation stops working, and staff change their own password"
   await expect(
     visitor.getByRole("heading", { name: "أُلغيت هذه الدعوة" }),
   ).toBeVisible();
-  await visitor.goto(`${base}/admin/invite/12.${"a".repeat(64)}`);
+  await visitor.goto(`${base}/kent_admin/invite/12.${"a".repeat(64)}`);
   await expect(
     visitor.getByRole("heading", { name: "رابط الدعوة غير صالح" }),
   ).toBeVisible();
@@ -327,7 +327,7 @@ test("a cancelled invitation stops working, and staff change their own password"
   await expect(
     page.getByRole("heading", { name: "إدارة الموظفين", exact: true }),
   ).toBeVisible();
-  await tablet.goto(`${base}/admin`);
+  await tablet.goto(`${base}/kent_admin`);
   await expect(
     tablet.getByRole("heading", { name: "مرحبًا بعودتك" }),
   ).toBeVisible();

@@ -65,6 +65,46 @@
   max-block-size: min(72vh, 720px);
   object-fit: cover;
 }
+/* The large play button over a video that has not started yet. */
+.play {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.play span {
+  display: grid;
+  place-items: center;
+  inline-size: 58px;
+  block-size: 58px;
+  padding-inline-start: 3px;
+  border: 1.5px solid rgb(255 255 255 / 55%);
+  border-radius: 50%;
+  background: rgb(43 33 27 / 62%);
+  color: #fff;
+  box-shadow: 0 10px 26px -12px rgb(30 20 12 / 60%);
+  backdrop-filter: blur(8px);
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease;
+}
+.play span svg {
+  fill: currentColor;
+}
+.play:hover span {
+  transform: scale(1.07);
+  background: #b4652d;
+  border-color: rgb(255 255 255 / 75%);
+}
+.play:focus-visible span {
+  outline: 3px solid #b4652d;
+  outline-offset: 4px;
+}
 /* A vertical video: a wide frame, the video whole in the middle and its own
    blurred copy filling the sides. */
 .narrow {
@@ -92,6 +132,10 @@
   }
 }
 @media (max-width: 760px) {
+  .play span {
+    inline-size: 48px;
+    block-size: 48px;
+  }
   .eyebrow {
     gap: 12px;
   }

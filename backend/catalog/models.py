@@ -181,6 +181,15 @@ class CustomerServiceSettings(models.Model):
     email = models.EmailField(default="office@kentwnl.com")
 
 
+class SocialLinks(models.Model):
+    """The store's social media pages, shown in the footer, contact and about
+    pages. An empty link hides its icon everywhere."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    instagram = models.URLField(max_length=300, blank=True, default="https://instagram.com/kentwnlegy")
+    facebook = models.URLField(max_length=300, blank=True, default="https://facebook.com/Kentwnl")
+
+
 class ReviewSettings(models.Model):
     """Whether the storefront shows the customer reviews section."""
 

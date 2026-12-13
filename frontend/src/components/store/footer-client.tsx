@@ -3,11 +3,11 @@ import type { Locale } from "@/lib/model";
 const copy = {
   ar: {
     title: "تواصل معنا",
-    body: "نسعد بالرد على استفساراتك عبر واتساب.",
+    body: "نسعد بالرد على استفساراتك، وتابعنا لتعرف أحدث منتجاتنا.",
   },
   en: {
     title: "Get in touch",
-    body: "We are happy to answer your questions on WhatsApp.",
+    body: "We are happy to answer your questions. Follow us for our latest pieces.",
   },
 } as const;
 

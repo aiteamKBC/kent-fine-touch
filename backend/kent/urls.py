@@ -6,7 +6,7 @@ from accounts import api as accounts
 from accounts import staff
 
 from catalog import api as catalog
-from catalog import customer_service, home_video, reviews, whatsapp
+from catalog import customer_service, home_video, reviews, social_links, whatsapp
 from commerce import api as commerce
 from commerce import bag, history
 
@@ -36,6 +36,8 @@ urlpatterns = [
     path("api/v1/whatsapp/settings", whatsapp.settings),
     path("api/v1/storefront/customer-service", customer_service.storefront_contact),
     path("api/v1/customer-service/settings", customer_service.settings),
+    path("api/v1/storefront/social-links", social_links.storefront_links),
+    path("api/v1/social-links/settings", social_links.settings),
     path("api/v1/storefront/reviews", reviews.storefront_reviews),
     path("api/v1/reviews", reviews.reviews),
     path("api/v1/reviews/settings", reviews.settings),

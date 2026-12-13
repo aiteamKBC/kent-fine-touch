@@ -58,7 +58,7 @@ export function StaffInvite({
         <img src="/brand/logo-dark.png" alt="Kent Fine Touch" />
         <h1 className={styles.inviteTitle}>{words.title}</h1>
         <p className={styles.inviteLead}>{words.text}</p>
-        <Link className="button" href="/admin">
+        <Link className="button" href="/kent_admin">
           الذهاب إلى صفحة الدخول
         </Link>
       </main>
@@ -116,7 +116,7 @@ export function StaffInvite({
           }).catch(() => null);
           if (response?.ok) {
             // Signed in: open the administration.
-            router.replace("/admin");
+            router.replace("/kent_admin");
             return;
           }
           setBusy(false);

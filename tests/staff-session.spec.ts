@@ -64,7 +64,7 @@ test("using the dashboard renews the staff session", async ({
   const renewed = page.waitForResponse(
     (r) => r.url().endsWith("/api/staff/session") && r.status() === 200,
   );
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   await renewed;
   await expect.poll(() => expiry(page)).toBeGreaterThan(signedIn!);
   // Still signed in after a reload.

@@ -297,7 +297,7 @@ test("saving enforces stored uploads, shares files safely and keeps dimension im
 });
 
 async function openEditor(page: Page, title: string) {
-  await page.goto(`${base}/admin?section=products`);
+  await page.goto(`${base}/kent_admin?section=products`);
   await page.getByLabel("ابحث بالاسم أو الرابط أو SKU").fill(title);
   await page.getByRole("button", { name: title, exact: true }).click();
   await expect(page.locator("dialog.editor-dialog")).toBeVisible();

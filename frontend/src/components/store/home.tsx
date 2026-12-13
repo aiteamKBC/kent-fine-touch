@@ -308,6 +308,7 @@ export function Home({
           <HomeVideoPlayer
             src={video.src}
             label={video.title || c.videoLabel}
+            locale={locale}
           />
         </section>
       ) : null;

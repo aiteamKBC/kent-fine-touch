@@ -1,23 +1,48 @@
 "use client";
+import { AboutStory } from "./about-story";
+import { PrivacyPolicy } from "./privacy-policy";
+import { TermsPolicy } from "./terms-policy";
 import { useState } from "react";
 import Link from "next/link";
-import { Mail, MessageCircle, Package, Phone } from "lucide-react";
+import {
+  Ban,
+  Facebook,
+  Instagram,
+  Mail,
+  MessageCircle,
+  Package,
+  Phone,
+  ShieldCheck,
+  Wrench,
+} from "lucide-react";
 import type { CustomerServiceContact } from "@/lib/customer-service";
+import type { SocialLinks } from "@/lib/social-links";
 import type { Locale } from "@/lib/model";
 import { clearInvalid, localizedInvalid } from "@/lib/form-validation";
 import { Empty } from "./empty";
 import { text } from "./text";
+// "instagram.com/kentwnlegy" -> "kentwnlegy": the page name shown on the card.
+function socialHandle(link: string) {
+  try {
+    return new URL(link).pathname.split("/").filter(Boolean).pop() ?? link;
+  } catch {
+    return link;
+  }
+}
+
 // Account, checkout, tracking, policy and information layouts. No product data.
 export default function SupportingPage({
   locale,
   path,
   customerService,
   whatsappLink,
+  social,
 }: {
   locale: Locale;
   path: string[];
   customerService?: CustomerServiceContact | null;
   whatsappLink?: string;
+  social?: SocialLinks | null;
 }) {
   const t = text[locale];
   const base = `/${locale}`;
@@ -43,6 +68,88 @@ export default function SupportingPage({
     locale === "ar"
       ? "هذه واجهة معاينة محلية. خدمة الحسابات والطلبات غير متصلة بعد."
       : "This is a local layout preview. Account and order services are not connected yet.";
+  // The owner's returns and warranty terms, as supplied (warranty certificate).
+  const ar = locale === "ar";
+  const warranty = [
+    {
+      icon: ShieldCheck,
+      title: ar ? "ضمان لمدة عام" : "One-year warranty",
+      text: ar
+        ? "تضمن الشركة المنتج ضد عيوب الصناعة لمدة عام كامل من تاريخ الشراء."
+        : "The company guarantees the product against manufacturing defects for one full year from the date of purchase.",
+    },
+    {
+      icon: Wrench,
+      title: ar ? "الإصلاح والاستبدال" : "Repair and replacement",
+      text: ar
+        ? "يتم الإصلاح أو الاستبدال عن طريق الشركة فقط، وإلا يسقط الضمان."
+        : "Repair or replacement is carried out by the company only; otherwise the warranty is void.",
+    },
+    {
+      icon: Ban,
+      title: ar ? "متى يسقط الضمان" : "When the warranty ends",
+      text: ar
+        ? "لا يسري الضمان في حال إصلاح المنتج خارج الشركة."
+        : "The warranty does not apply if the product is repaired outside the company.",
+    },
+  ];
+  const returnsPolicy = (
+    <div className="policy-page">
+      <section className="policy-hero">
+        <span className="policy-badge">
+          <ShieldCheck size={18} aria-hidden="true" />
+          {ar ? "ضمان عام كامل" : "Full one-year warranty"}
+        </span>
+        <h2>{ar ? "الضمان" : "Warranty"}</h2>
+        <p>
+          {ar
+            ? "منتجاتنا مصنوعة بعناية، ونضمنها ضد عيوب الصناعة."
+            : "Our products are made with care, and we guarantee them against manufacturing defects."}
+        </p>
+      </section>
+      <ul className="policy-points">
+        {warranty.map((item) => (
+          <li key={item.title}>
+            <span className="policy-icon">
+              <item.icon size={22} aria-hidden="true" />
+            </span>
+            <div>
+              <strong>{item.title}</strong>
+              <p>{item.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <section className="policy-help">
+        <div>
+          <strong>
+            {ar ? "تحتاج إلى استخدام الضمان؟" : "Need to use the warranty?"}
+          </strong>
+          <p>
+            {ar
+              ? "تواصل معنا وسنساعدك في الإصلاح أو الاستبدال."
+              : "Contact us and we will help with the repair or replacement."}
+          </p>
+        </div>
+        <div className="policy-actions">
+          {whatsappLink && (
+            <a
+              className="button"
+              href={whatsappLink}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={18} aria-hidden="true" />
+              {ar ? "تواصل عبر واتساب" : "Chat on WhatsApp"}
+            </a>
+          )}
+          <Link className="button secondary" href={`${base}/contact`}>
+            {ar ? "طرق التواصل" : "Contact options"}
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
   const form = (
     fields: { label: string; type: string; auto?: string }[],
     button = t.send,
@@ -200,7 +307,8 @@ export default function SupportingPage({
         </div>
       </div>
     );
-  } else if (page === "tracking" || page === "returns")
+  } else if (page === "returns") content = returnsPolicy;
+  else if (page === "tracking")
     content = (
       <div className="auth-panel">
         <p className="notice">{previewNote}</p>
@@ -247,20 +355,32 @@ export default function SupportingPage({
             </Link>
           ))}
         </div>
-        <p className="notice">
-          {locale === "ar"
-            ? "السياسات المعتمدة لم تُضف بعد. هذه الصفحة مخصصة لعرض النص المعتمد قبل الإطلاق."
-            : "Approved store policies have not been supplied. This page is reserved for approved text before launch."}
-        </p>
-        <Link className="text-link" href={`${base}/contact`}>
-          {locale === "ar"
-            ? "تواصل معنا للاستفسار"
-            : "Contact us with a question"}
-        </Link>
+        {path[1] === "returns" ? (
+          returnsPolicy
+        ) : path[1] === "privacy" ? (
+          <PrivacyPolicy contactHref={`${base}/contact`} />
+        ) : path[1] === "terms" ? (
+          <TermsPolicy
+            returnsHref={`${base}/policies/returns`}
+            contactHref={`${base}/contact`}
+          />
+        ) : (
+          <>
+            <p className="notice">
+              {locale === "ar"
+                ? "السياسات المعتمدة لم تُضف بعد. هذه الصفحة مخصصة لعرض النص المعتمد قبل الإطلاق."
+                : "Approved store policies have not been supplied. This page is reserved for approved text before launch."}
+            </p>
+            <Link className="text-link" href={`${base}/contact`}>
+              {locale === "ar"
+                ? "تواصل معنا للاستفسار"
+                : "Contact us with a question"}
+            </Link>
+          </>
+        )}
       </div>
     );
   else if (page === "contact") {
-    const ar = locale === "ar";
     // Only channels that really reach the team: no unsent message form.
     const channels = [
       whatsappLink && {
@@ -288,6 +408,26 @@ export default function SupportingPage({
         hint: ar ? "راسلنا وسنرد عليك" : "Write to us",
         value: customerService.email,
         href: customerService.emailHref,
+        ltr: true,
+      },
+      social?.instagram && {
+        key: "instagram",
+        icon: Instagram,
+        label: ar ? "إنستجرام" : "Instagram",
+        hint: ar ? "تابع أحدث منتجاتنا" : "See our latest pieces",
+        value: "@" + socialHandle(social.instagram),
+        href: social.instagram,
+        external: true,
+        ltr: true,
+      },
+      social?.facebook && {
+        key: "facebook",
+        icon: Facebook,
+        label: ar ? "فيسبوك" : "Facebook",
+        hint: ar ? "تابع صفحتنا" : "Follow our page",
+        value: socialHandle(social.facebook),
+        href: social.facebook,
+        external: true,
         ltr: true,
       },
     ].filter(Boolean) as {
@@ -371,25 +511,7 @@ export default function SupportingPage({
         ))}
       </div>
     );
-  else
-    content = (
-      <div className="prose narrow">
-        <span className="eyebrow orange">KENT FINE TOUCH</span>
-        <h2>
-          {locale === "ar"
-            ? "مساحة تحمل شخصيتك."
-            : "A space that reflects you."}
-        </h2>
-        <p>
-          {locale === "ar"
-            ? "كِنت فاين تاتش لأطقم المكتب والإكسسوارات وستاندات وساعات الكريستال. نختار تفاصيل تساعدك على تنظيم مساحة عملك وتمنحها طابعك الخاص."
-            : "Kent Fine Touch brings together executive desk sets, individual office accessories, crystal stands and clocks. Find the details that help organize your workspace and give it a personal character."}
-        </p>
-        <Link className="button" href={`${base}/products`}>
-          {t.shop}
-        </Link>
-      </div>
-    );
+  else content = <AboutStory locale={locale} />;
   return (
     <section className="container section supporting-page">
       <div className="catalog-heading">

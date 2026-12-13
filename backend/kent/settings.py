@@ -1,22 +1,54 @@
 """Kent Fine Touch backend settings.
 
-Database: SQLite during development (database/local/kent.sqlite3, ignored by
-Git). Set DATABASE_URL to the Neon PostgreSQL connection string to switch;
-no code changes are needed.
+Database: the Neon PostgreSQL database named by DATABASE_URL (in backend/.env).
+Without it, a local SQLite file (database/local/kent.sqlite3, ignored by Git)
+is used. `manage.py test` always uses a throwaway local SQLite database.
 
-Secrets come from the environment only. Development defaults are generated
-per process and are never valid in production (DEBUG=false refuses to start
-without explicit values).
+Secrets come from the environment, or from backend/.env (ignored
+by Git; real environment variables win). Without them, development defaults
+are generated in database/local/; they are never valid in production
+(DEBUG=false refuses to start without explicit values).
 """
 
 import os
 import secrets
+import sys
 from pathlib import Path
 
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BASE_DIR.parent
+
+
+def _load_env_file(path: Path, skip: frozenset[str] = frozenset()) -> None:
+    """Read KEY=VALUE lines from backend/.env (ignored by Git).
+
+    A variable already set in the real environment always wins, so a server's
+    own settings and the isolated test servers are never overridden.
+    """
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if value and key not in skip:  # empty means "not set": keep defaults
+            os.environ.setdefault(key, value)
+
+
+# `manage.py test` never uses the database named in .env (the live Neon
+# database): its tests run on a throwaway local SQLite database instead.
+# Setting DATABASE_URL in the real environment still overrides this.
+_RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
+_load_env_file(
+    BASE_DIR / ".env",
+    skip=frozenset({"DATABASE_URL"}) if _RUNNING_TESTS else frozenset(),
+)
 
 DEBUG = os.environ.get("KENT_DEBUG", "true").lower() == "true"
 
@@ -129,6 +161,10 @@ DATABASES = {
         ssl_require=os.environ.get("DATABASE_URL", "").startswith("postgres"),
     )
 }
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    # Neon's pooled connection (PgBouncer, transaction mode) cannot keep
+    # server-side cursors open between transactions.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
     # SQLite allows one writer at a time. A transaction that read first and
     # then writes fails at once ("database is locked") when another writer got

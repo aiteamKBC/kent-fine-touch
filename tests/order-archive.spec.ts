@@ -95,7 +95,7 @@ test("Super Admin archives a delivered order and restores it", async ({
     const orderApi = `${base}/api/admin/orders/${number}`;
 
     // An open order offers delete, not archive; the server refuses archiving.
-    await staffPage.goto(`${base}/admin?section=orders`);
+    await staffPage.goto(`${base}/kent_admin?section=orders`);
     const row = staffPage.getByRole("row").filter({ hasText: `#${number}` });
     await expect(
       row.getByRole("button", { name: `حذف الطلب #${number}` }),

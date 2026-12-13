@@ -32,7 +32,7 @@ test("staff upload, replace and delete the home page video", async ({
       })
     ).ok(),
   ).toBeTruthy();
-  await page.goto(`${base}/admin?section=design`);
+  await page.goto(`${base}/kent_admin?section=design`);
   const panel = page.getByRole("region", { name: "فيديو الصفحة الرئيسية" });
   await expect(panel.getByText("ارفع فيديو للصفحة الرئيسية")).toBeVisible();
 
@@ -92,19 +92,33 @@ test("staff upload, replace and delete the home page video", async ({
     await expect(section.getByRole("heading").locator("span")).toHaveText(
       "تكتمل أناقة مكتبك",
     );
-    // The browser's own controls: seek, sound, fullscreen.
-    const player = section.locator("video[controls]");
+    const player = section.locator("video[aria-label]");
     await expect
       .poll(() => player.evaluate((v: HTMLVideoElement) => v.readyState))
       .toBeGreaterThan(0);
-    const src = await player.getAttribute("src");
+    // It waits for the customer: no autoplay, still paused after loading.
+    await expect(player).not.toHaveAttribute("autoplay");
+    expect(await player.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    const src = (await player.getAttribute("src"))!.split("#")[0];
     const ranged = await store.request.get(`${base}${src}`, {
       headers: { Range: "bytes=0-99" },
     });
     expect(ranged.status()).toBe(206);
     expect((await ranged.body()).length).toBe(100);
+    // Before playing: one play button in the middle and no browser controls
+    // (they shade a paused video). Pressing it plays the video with controls.
+    await expect(player).not.toHaveAttribute("controls");
     await section.scrollIntoViewIfNeeded();
     await store.screenshot({ path: test.info().outputPath("home-video.png") });
+    const play = section.getByRole("button", { name: "تشغيل الفيديو" });
+    const frame = (await section.locator("video[aria-label]").boundingBox())!;
+    const button = (await play.boundingBox())!;
+    expect(
+      Math.abs(button.x + button.width / 2 - (frame.x + frame.width / 2)),
+    ).toBeLessThan(2);
+    await play.click();
+    await expect(player).toHaveAttribute("controls");
+    await expect(play).toHaveCount(0);
 
     // Switched off, then deleted: the section and the file go.
     await panel.getByRole("checkbox").click();

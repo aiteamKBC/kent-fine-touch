@@ -21,7 +21,7 @@ test("staff can update the public customer service email and phone", async ({
 
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(base + "/admin?section=design");
+    await page.goto(base + "/kent_admin?section=design");
     const contact = page.getByRole("region", { name: "بيانات خدمة العملاء" });
     const phone = contact.getByRole("textbox", { name: /رقم الاتصال/ });
     const email = contact.getByRole("textbox", { name: "إيميل خدمة العملاء" });
@@ -88,13 +88,13 @@ test("staff can update the public customer service email and phone", async ({
     await store.goto(base + "/ar/contact");
     for (const area of [
       store.locator(".footer-service"),
-      store.locator(".contact-grid"),
+      store.locator(".contact-channels"),
     ]) {
       await expect(
-        area.getByRole("link", { name: "01012345678" }),
+        area.getByRole("link", { name: /01012345678/ }),
       ).toHaveAttribute("href", "tel:+201012345678");
       await expect(
-        area.getByRole("link", { name: "orders@example.com" }),
+        area.getByRole("link", { name: /orders@example\.com/ }),
       ).toHaveAttribute("href", "mailto:orders@example.com");
     }
     await expect(

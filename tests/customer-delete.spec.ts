@@ -39,7 +39,7 @@ test("only the Super Admin deletes a customer, after confirming", async ({
 
   // A registered customer with no orders is listed straight away.
   await preview(page, "ADMIN");
-  await page.goto(`${base}/admin?section=customers`);
+  await page.goto(`${base}/kent_admin?section=customers`);
   await page.getByPlaceholder("ابحث بالاسم أو البريد أو الموبايل").fill(email);
   const row = page.getByRole("row").filter({ hasText: email });
   await expect(row).toBeVisible();
@@ -63,7 +63,7 @@ test("only the Super Admin deletes a customer, after confirming", async ({
 
   // Super Admin: the button sits at the end of the row; confirm to delete.
   await preview(page, "SUPER_ADMIN");
-  await page.goto(`${base}/admin?section=customers`);
+  await page.goto(`${base}/kent_admin?section=customers`);
   await page.getByPlaceholder("ابحث بالاسم أو البريد أو الموبايل").fill(email);
   await row.getByRole("button", { name: `حذف العميل ${name}` }).click();
   const confirm = page.getByRole("alertdialog");

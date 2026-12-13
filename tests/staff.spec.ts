@@ -45,7 +45,7 @@ test("the shared header stays light, mirrors its controls, and supports sign-out
   });
   expect(signedIn.status()).toBe(200);
   await page.setViewportSize({ width: 1768, height: 950 });
-  await page.goto(`${base}/admin?section=design`);
+  await page.goto(`${base}/kent_admin?section=design`);
   const header = page.getByRole("banner");
   const sidebar = page.locator("#admin-navigation");
   const contact = page.getByRole("region", { name: "بيانات خدمة العملاء" });
@@ -169,7 +169,7 @@ test("dashboard mirrors its sidebar, wraps metrics and keeps collection navigati
   });
   expect(signedIn.status()).toBe(200);
   await page.setViewportSize({ width: 1672, height: 941 });
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   const sidebar = page.locator("#admin-navigation");
   const metrics = page.getByTestId("admin-home-metrics");
   const columns = () =>
@@ -223,7 +223,7 @@ test("staff sign in with real accounts, audit names them, Django Administration 
 }) => {
   test.setTimeout(150000);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   const main = page.getByRole("main");
   await expect(
     main.getByRole("heading", { name: "مرحبًا بعودتك" }),

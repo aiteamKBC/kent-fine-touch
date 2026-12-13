@@ -30,11 +30,15 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { customerService, whatsapp } = await storefrontContacts();
+  const { customerService, whatsapp, social } = await storefrontContacts();
   const whatsappLink = whatsapp?.links?.[locale];
   return (
     <StoreProvider locale={locale}>
-      <div className="storefront" dir={locale === "ar" ? "rtl" : "ltr"} lang={locale}>
+      <div
+        className="storefront"
+        dir={locale === "ar" ? "rtl" : "ltr"}
+        lang={locale}
+      >
         <a href="#main" className="skip-link">
           {translate(locale, "navigation.skipContent")}
         </a>
@@ -49,6 +53,7 @@ export default async function LocaleLayout({
           locale={locale}
           customerService={customerService}
           whatsappLink={whatsappLink}
+          social={social}
         />
         <StoreToast />
       </div>

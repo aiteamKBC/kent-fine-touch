@@ -46,7 +46,7 @@ const saveOrder = (request: APIRequestContext, data: unknown) =>
   request.post(`${base}/api/admin/collections`, { headers, data });
 
 async function openCollection(page: Page, name: string) {
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   const menu = page.locator(".admin-menu");
   if (await menu.isVisible()) await menu.click();
   await page.getByRole("button", { name: "إظهار أقسام المنتجات" }).click();
@@ -75,7 +75,7 @@ test("Admin reorders a collection by dragging; the storefront follows", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await signIn(page.request);
-  await page.goto(`${base}/admin?section=products`);
+  await page.goto(`${base}/kent_admin?section=products`);
   // A submenu inside Products, opened with the arrow next to it.
   const nav = page.locator(".admin-sidebar nav");
   const toggle = nav.getByRole("button", { name: "إظهار أقسام المنتجات" });

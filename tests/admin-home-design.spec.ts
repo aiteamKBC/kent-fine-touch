@@ -94,7 +94,7 @@ test("admin home matches the approved layout at every size", async ({
     await expect
       .poll(() =>
         page.evaluate(() =>
-          [...document.images].every((i) => i.complete && i.naturalWidth > 0),
+          Array.from(document.images).every((i) => i.complete && i.naturalWidth > 0),
         ),
       )
       .toBe(true);
@@ -104,7 +104,7 @@ test("admin home matches the approved layout at every size", async ({
   };
 
   await page.setViewportSize({ width: 1672, height: 941 });
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Aslam");
   await expect(page.getByText("#").first()).toBeVisible();
   await shot("desktop-ar");
@@ -140,7 +140,7 @@ test("an Admin's sidebar shows only granted sections, none locked", async ({
   });
   expect(preview.ok()).toBeTruthy();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${base}/admin?section=collections`);
+  await page.goto(`${base}/kent_admin?section=collections`);
   const navigation = page.locator("#admin-navigation");
   await expect(
     navigation.getByRole("button", { name: /^الطلبات/ }),
@@ -162,7 +162,7 @@ test("the mobile menu closes with its X button", async ({ page }) => {
   });
   expect(preview.ok()).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${base}/admin?section=orders`);
+  await page.goto(`${base}/kent_admin?section=orders`);
   const sidebar = page.locator("#admin-navigation");
   const menu = page.getByRole("button", { name: "القائمة", exact: true });
   await menu.click();

@@ -75,6 +75,7 @@ import { AdminHomeVideo } from "./admin-home-video";
 import { AdminReviews } from "./admin-reviews";
 import { AdminWhatsApp } from "./admin-whatsapp";
 import { AdminCustomerService } from "./admin-customer-service";
+import { AdminSocialLinks } from "./admin-social-links";
 import { AdminContactLayout } from "./admin-contact-settings";
 import { AdminCollections, type CollectionData } from "./admin-collections";
 import collectionStyles from "./admin-collections.module.css";
@@ -244,7 +245,7 @@ export default function Admin({
   role: Role | null;
   // Exactly what this staff member may do (role plus granted sections).
   permissions?: string[];
-  // ?section= in the address, e.g. /admin?section=products.
+  // ?section= in the address, e.g. /kent_admin?section=products.
   initialSection?: string;
   // The signed-in staff account; null in the development role preview.
   staff?: { name: string; username: string; email: string } | null;
@@ -644,7 +645,7 @@ export default function Admin({
             >
               <X size={20} />
             </button>
-            <Link href="/admin" className="brand">
+            <Link href="/kent_admin" className="brand">
               <img src="/brand/logo-dark.png" alt="Kent Fine Touch" />
             </Link>
             <span className="eyebrow">
@@ -1125,6 +1126,7 @@ export default function Admin({
               <AdminContactLayout locale={locale} title={t.design}>
                 <AdminCustomerService locale={locale} />
                 <AdminWhatsApp locale={locale} />
+                <AdminSocialLinks locale={locale} />
                 <AdminHomeVideo locale={locale} />
                 <AdminReviews locale={locale} />
               </AdminContactLayout>

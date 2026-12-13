@@ -231,7 +231,7 @@ test("staff see a badge and a message when a new order arrives", async ({
     const firstCheck = page.waitForResponse((r) =>
       r.url().endsWith("/api/admin/orders/summary"),
     );
-    await page.goto(`${base}/admin`);
+    await page.goto(`${base}/kent_admin`);
     const orders = page
       .locator(".admin-sidebar nav")
       .getByRole("button", { name: /الطلبات/ });

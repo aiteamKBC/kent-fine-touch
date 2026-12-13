@@ -315,7 +315,7 @@ test("a customer registers at checkout, orders, and staff process the order", as
 
     // Staff (Admin): the order appears, is confirmed, and the customer history
     // counts it. Deleting is for the Super Admin only.
-    await staffPage.goto(`${base}/admin`);
+    await staffPage.goto(`${base}/kent_admin`);
     const menu = staffPage.locator(".admin-menu");
     if (await menu.isVisible()) await menu.click();
     const ordersNav = staffPage
@@ -462,7 +462,7 @@ test("a customer registers at checkout, orders, and staff process the order", as
         })
       ).ok(),
     ).toBeTruthy();
-    await staffPage.goto(`${base}/admin?section=orders`);
+    await staffPage.goto(`${base}/kent_admin?section=orders`);
     await expect(staffPage.getByRole("columnheader").last()).toHaveText(
       "الإجراءات",
     );

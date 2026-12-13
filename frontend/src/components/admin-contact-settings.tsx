@@ -1,4 +1,10 @@
-import { ArrowUpRight, Check, Headset, MessageCircle } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Headset,
+  MessageCircle,
+  Share2,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/model";
 import styles from "./admin-contact-settings.module.css";
@@ -39,12 +45,13 @@ export function ContactSettingsPanel({
   description,
   children,
 }: {
-  kind: "customer-service" | "whatsapp";
+  kind: "customer-service" | "whatsapp" | "social";
   title: string;
   description: string;
   children: ReactNode;
 }) {
-  const Icon = kind === "whatsapp" ? MessageCircle : Headset;
+  const Icon =
+    kind === "whatsapp" ? MessageCircle : kind === "social" ? Share2 : Headset;
   const headingId = kind + "-settings-heading";
   return (
     <section className={styles.panel} aria-labelledby={headingId}>

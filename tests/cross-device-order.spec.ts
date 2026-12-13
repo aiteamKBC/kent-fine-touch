@@ -125,7 +125,7 @@ test("an order placed on one device is edited and cancelled from another", async
       })
     ).ok(),
   ).toBeTruthy();
-  await adminPage.goto(`${base}/admin?section=orders`);
+  await adminPage.goto(`${base}/kent_admin?section=orders`);
   const adminRow = adminPage.locator("tr", { hasText: `#${number}` });
   await expect(adminRow).toContainText("قيد المراجعة");
 

@@ -144,7 +144,7 @@ test("Admin does not see staff management at all", async ({ page }) => {
     data: { role: "ADMIN" },
   });
   expect(preview.ok()).toBeTruthy();
-  await page.goto(`${base}/admin`);
+  await page.goto(`${base}/kent_admin`);
   // Staff land on Home.
   await expect(
     page.getByRole("heading", { name: /صباح الخير|مساء الخير/ }),
@@ -154,7 +154,7 @@ test("Admin does not see staff management at all", async ({ page }) => {
     page.locator(".admin-sidebar nav button", { hasText: "إدارة الموظفين" }),
   ).toHaveCount(0);
   // A direct link does not open it either.
-  await page.goto(`${base}/admin?section=staff`);
+  await page.goto(`${base}/kent_admin?section=staff`);
   await expect(
     page.getByRole("heading", { name: /صباح الخير|مساء الخير/ }),
   ).toBeVisible();

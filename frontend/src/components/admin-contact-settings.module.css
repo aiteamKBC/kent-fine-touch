@@ -189,6 +189,39 @@
   padding-inline-start: 37px;
 }
 
+/* Social links: each field shows its network's brand colour. */
+.socialBadge {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 10px;
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  color: #fff;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.socialBadge.instagram {
+  background: radial-gradient(
+    circle at 30% 107%,
+    #fdf497 0%,
+    #fd5949 45%,
+    #d6249f 60%,
+    #285aeb 90%
+  );
+}
+
+.socialBadge.facebook {
+  background: #1877f2;
+}
+
+.socialInput > input {
+  padding-inline-start: 46px;
+}
+
 .fieldGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));

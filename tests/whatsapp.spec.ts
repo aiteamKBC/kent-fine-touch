@@ -29,7 +29,7 @@ test("staff configure WhatsApp and storefront pages share the floating link", as
     viewport: { width: 1440, height: 900 },
   });
   try {
-    await page.goto(`${base}/admin?section=design`);
+    await page.goto(`${base}/kent_admin?section=design`);
     const panel = page.getByRole("region", { name: "واتساب" });
     const phone = panel.getByRole("textbox", {
       name: "رقم واتساب الخاص بالمتجر",

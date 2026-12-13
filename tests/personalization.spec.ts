@@ -11,7 +11,7 @@ test("admin form saves a new Active product; customization creates distinct pers
     data: { role: "ADMIN" },
   });
   expect(preview.ok()).toBeTruthy();
-  await page.goto(`${base}/admin?section=products`);
+  await page.goto(`${base}/kent_admin?section=products`);
   await page.getByRole("button", { name: "إضافة منتج", exact: true }).click();
   const handle = `qa-personal-${Date.now()}`;
   let id = "";

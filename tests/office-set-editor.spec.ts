@@ -9,7 +9,7 @@ test("office set editor publishes Arabic copy and piece edits while retaining so
   test.setTimeout(90000);
   const headers = { Origin: base };
   const productsUrl = `${base}/api/admin/products`;
-  const adminUrl = `${base}/admin?section=products`;
+  const adminUrl = `${base}/kent_admin?section=products`;
   await page.setViewportSize({ width: 1170, height: 850 });
   const session = await page.request.post(`${base}/api/preview-session`, {
     headers,

@@ -37,7 +37,7 @@ test("admin responses use DTOs without raw Shopify rows or internal costs", asyn
   expect(products.some((p) => p.status === "Hidden")).toBeTruthy();
   expect(products.every((p) => !("source" in p))).toBeTruthy();
   expect(products.find((p) => p.origin)?.origin?.system).toBe("shopify");
-  const page = await (await request.get(`${base}/admin`)).text();
+  const page = await (await request.get(`${base}/kent_admin`)).text();
   expect(page).not.toContain("Cost per item");
   expect(page.length).toBeLessThan(3_000_000);
 });

@@ -208,7 +208,7 @@ function SectionPicker({
 }
 
 export const inviteLink = (token: string) =>
-  `${window.location.origin}/admin/invite/${token}`;
+  `${window.location.origin}/kent_admin/invite/${token}`;
 
 // ---------- A small message at the top that closes itself ----------
 function Popup({ text, onDone }: { text: string; onDone: () => void }) {

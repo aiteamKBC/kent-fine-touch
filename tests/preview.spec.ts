@@ -30,7 +30,7 @@ test("public routes and API exclude hidden products; anonymous admin cannot read
       })
     ).status(),
   ).toBe(403);
-  const admin = await request.get(`${base}/admin`);
+  const admin = await request.get(`${base}/kent_admin`);
   expect(await admin.text()).not.toContain(hidden.title.ar);
 });
 test("Admin mutations persist, default Active, enforce stock and hide direct public access", async ({
@@ -221,7 +221,7 @@ test("mobile Arabic storefront does not overflow; product editor works with keyb
     data: { role: "ADMIN" },
   });
   expect(preview.ok()).toBeTruthy();
-  await page.goto(`${base}/admin?section=products`);
+  await page.goto(`${base}/kent_admin?section=products`);
   await expect(page.locator(".product-table")).toBeVisible();
   await page.getByRole("button", { name: "إضافة منتج", exact: true }).click();
   await expect(page.locator("dialog")).toBeVisible();

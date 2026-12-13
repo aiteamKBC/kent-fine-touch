@@ -20,7 +20,6 @@ import {
 } from "@/lib/account-data";
 import { currentCustomerId } from "@/lib/customer-session";
 import { storefrontContacts } from "@/lib/storefront-contacts";
-
 // Information, account and checkout pages. No catalog data is loaded here.
 export default async function Page({
   params,
@@ -81,14 +80,15 @@ export default async function Page({
         ? `/${locale}/account/orders`
         : `/${locale}/login?next=account/orders`,
     );
-  if (page === "contact") {
-    const { customerService, whatsapp } = await storefrontContacts();
+  if (page === "contact" || page === "returns") {
+    const { customerService, whatsapp, social } = await storefrontContacts();
     return (
       <SupportingPage
         locale={locale}
         path={[page]}
         customerService={customerService}
         whatsappLink={whatsapp?.links?.[locale]}
+        social={social}
       />
     );
   }

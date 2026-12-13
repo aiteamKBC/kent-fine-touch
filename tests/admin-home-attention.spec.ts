@@ -52,7 +52,7 @@ for (const locale of ["ar", "en"] as const) {
       : "Products needing attention";
     const clearLabel = ar ? "إلغاء فلتر المخزون" : "Clear stock filter";
     await page.setViewportSize({ width: 1536, height: 1024 });
-    await page.goto(`${base}/admin?section=products`);
+    await page.goto(`${base}/kent_admin?section=products`);
     if (!ar)
       await page.getByRole("button", { name: "English", exact: true }).click();
 

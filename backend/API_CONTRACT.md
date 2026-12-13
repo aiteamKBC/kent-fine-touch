@@ -39,3 +39,9 @@ Production requirements pending: staff/customer identity, CSRF/session hardening
 
 - `GET /api/v1/storefront/home-video` (public): `{video: {src, title, eyebrow, subtitle} | null}`; null when none is uploaded or the section is off.
 - `GET /api/v1/home-video` (design:write): `{video, title, eyebrow, subtitle, enabled}`. `PUT` with any of `{video, title, eyebrow, subtitle, enabled}` (texts optional, at most 120/60/200 characters) (`video` is a stored `<sha256>.mp4|webm` name); `DELETE` clears the video. Both return `removedVideo`, the file no longer in use, or null.
+
+## Social links
+
+- `GET /api/v1/storefront/social-links` (public): `{ "instagram": "https://…", "facebook": "https://…" }`; an empty string means the link is hidden.
+- `GET|PUT /api/v1/social-links/settings` (`design:write`): same shape. Each value is empty or a link on its own network (instagram.com; facebook.com or fb.com), normalized to `https://`. Invalid values return 400 with `fields`. Changes are audited under `storefront/social-links`.
+
