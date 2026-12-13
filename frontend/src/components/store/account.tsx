@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   Banknote,
   Check,
   CheckCircle2,
   ChevronDown,
+  Eye,
+  EyeOff,
   Info,
   LogOut,
+  Mail,
   MapPin,
   MessageSquare,
   Package,
@@ -21,6 +25,7 @@ import {
   Star,
   Trash2,
   UserRound,
+  type LucideIcon,
 } from "lucide-react";
 import {
   available,
@@ -39,6 +44,7 @@ import {
 } from "./order-items-editor";
 import { useStore } from "./store-context";
 import { GoogleButton, GoogleCompletion } from "./google-sign-in";
+import { VerifyEmail } from "./email-code";
 import { useCatalogItems } from "./use-catalog-items";
 import styles from "./account.module.css";
 
@@ -161,8 +167,14 @@ const copy = {
   ar: {
     login: "تسجيل الدخول",
     register: "إنشاء حساب",
+    signingIn: "جارٍ تسجيل الدخول…",
+    registering: "جارٍ إنشاء الحساب…",
+    showPassword: "إظهار كلمة المرور",
+    hidePassword: "إخفاء كلمة المرور",
     email: "البريد الإلكتروني",
-    emailHint: "مثال: name@example.com",
+    emailHint: "استخدم بريد Gmail أو Yahoo أو Hotmail أو Outlook أو iCloud.",
+    emailProvider:
+      "نقبل البريد من Gmail أو Yahoo أو Hotmail أو Outlook أو iCloud فقط.",
     emailInvalid: "اكتب بريدًا إلكترونيًا بصيغة صحيحة، مثل name@example.com.",
     password: "كلمة المرور",
     passwordHint: "8 أحرف على الأقل، وليست أرقامًا فقط أو كلمة شائعة.",
@@ -280,14 +292,21 @@ const copy = {
       address: "أكمل عنوان التوصيل.",
       payment: "طريقة الدفع هذه غير متاحة.",
       signed_out: "انتهت الجلسة. سجّل الدخول مرة أخرى.",
+      send_failed: "تعذّر إرسال رمز التأكيد. حاول مرة أخرى بعد قليل.",
       generic: "تعذر إتمام العملية. حاول مرة أخرى.",
     } as Record<string, string>,
   },
   en: {
     login: "Sign in",
     register: "Create an account",
+    signingIn: "Signing in…",
+    registering: "Creating your account…",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
     email: "Email",
-    emailHint: "Example: name@example.com",
+    emailHint: "Use a Gmail, Yahoo, Hotmail, Outlook or iCloud email.",
+    emailProvider:
+      "We accept email from Gmail, Yahoo, Hotmail, Outlook or iCloud only.",
     emailInvalid:
       "Enter an email address in the correct format, such as name@example.com.",
     password: "Password",
@@ -410,6 +429,8 @@ const copy = {
       address: "Complete the delivery address.",
       payment: "This payment method is not available.",
       signed_out: "Your session ended. Sign in again.",
+      send_failed:
+        "We could not send the confirmation code. Try again shortly.",
       generic: "Something went wrong. Please try again.",
     } as Record<string, string>,
   },
@@ -486,8 +507,27 @@ function phoneMessage(t: Copy, issue: unknown) {
   return issue === "required" ? t.phoneRequired : t.phoneInvalid;
 }
 
+function AccessInput({
+  icon: Icon,
+  endAction,
+  ...input
+}: React.ComponentProps<"input"> & {
+  icon?: LucideIcon;
+  endAction?: React.ReactNode;
+}) {
+  if (!Icon) return <input {...input} />;
+  return (
+    <span className={styles.accessInput}>
+      <Icon size={17} aria-hidden="true" />
+      <input {...input} />
+      {endAction}
+    </span>
+  );
+}
+
 function PhoneInput({
   t,
+  icon,
   initial = "",
   required = false,
   disabled = false,
@@ -495,6 +535,7 @@ function PhoneInput({
   onEdit,
 }: {
   t: Copy;
+  icon?: LucideIcon;
   initial?: string;
   required?: boolean;
   disabled?: boolean;
@@ -510,7 +551,8 @@ function PhoneInput({
   return (
     <div className={styles.field}>
       <label htmlFor={id}>{t.phone}</label>
-      <input
+      <AccessInput
+        icon={icon}
         id={id}
         name="phone"
         type="tel"
@@ -557,7 +599,14 @@ export function AuthForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fields, setFields] = useState<FieldErrors>({});
+  // A new (or not yet confirmed) email: the emailed-code step.
+  const [pending, setPending] = useState<{
+    email: string;
+    wait: number;
+  } | null>(null);
   const emailId = useId();
+  const passwordId = useId();
+  const [showPassword, setShowPassword] = useState(false);
   const registration = mode === "register";
   const { syncAccount } = useStore();
   const query = next ? `?next=${encodeURIComponent(next)}` : "";
@@ -576,10 +625,27 @@ export function AuthForm({
         }}
       />
     );
+  if (pending)
+    return (
+      <div className={`auth-panel ${styles.auth}`}>
+        <VerifyEmail
+          locale={locale}
+          email={pending.email}
+          wait={pending.wait}
+          onBack={() => setPending(null)}
+          onDone={async () => {
+            await syncAccount();
+            router.replace(`${base}/${next || "account"}`);
+            router.refresh();
+          }}
+        />
+      </div>
+    );
   return (
     <div className={`auth-panel ${styles.auth}`}>
       {next === "checkout" && (
-        <p className={styles.callout}>
+        <p className={styles.checkoutPrompt}>
+          <ShoppingBag size={16} aria-hidden="true" />
           {registration ? t.registerToBuy : t.loginToBuy}
         </p>
       )}
@@ -626,7 +692,19 @@ export function AuthForm({
             return;
           }
           setBusy(true);
-          const result = await send(`/api/account/${mode}`, "POST", values);
+          const result = await send(`/api/account/${mode}`, "POST", {
+            ...values,
+            locale,
+          });
+          if (
+            result.data.verification &&
+            (result.status === 202 || result.data.code === "unverified")
+          ) {
+            setShowPassword(false);
+            setBusy(false);
+            setPending(result.data.verification);
+            return;
+          }
           if (!result.ok) {
             setBusy(false);
             setError(message(t, result.data));
@@ -644,7 +722,8 @@ export function AuthForm({
           <div className={styles.row}>
             <label>
               {t.firstName}
-              <input
+              <AccessInput
+                icon={UserRound}
                 name="firstName"
                 required
                 autoComplete="given-name"
@@ -656,13 +735,18 @@ export function AuthForm({
             </label>
             <label>
               {t.lastName}
-              <input name="lastName" autoComplete="family-name" />
+              <AccessInput
+                icon={UserRound}
+                name="lastName"
+                autoComplete="family-name"
+              />
             </label>
           </div>
         )}
         <div className={styles.field}>
           <label htmlFor={emailId}>{t.email}</label>
-          <input
+          <AccessInput
+            icon={Mail}
             id={emailId}
             name="email"
             type="email"
@@ -682,38 +766,65 @@ export function AuthForm({
               id={`${emailId}-hint`}
               className={"email" in fields ? styles.fieldError : styles.hint}
             >
-              {"email" in fields ? t.emailInvalid : t.emailHint}
+              {fields.email === "provider"
+                ? t.emailProvider
+                : "email" in fields
+                  ? t.emailInvalid
+                  : t.emailHint}
             </small>
           )}
         </div>
-        <label>
-          {t.password}
-          <input
+        <div className={styles.field}>
+          <div className={styles.passwordLabel}>
+            <label htmlFor={passwordId}>{t.password}</label>
+            {!registration && (
+              <Link href={`${base}/forgot-password`}>{t.forgot}</Link>
+            )}
+          </div>
+          <AccessInput
+            icon={LockKeyhole}
+            id={passwordId}
             name="password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             required
-            minLength={mode === "register" ? 8 : undefined}
-            autoComplete={
-              mode === "login" ? "current-password" : "new-password"
-            }
+            minLength={registration ? 8 : undefined}
+            autoComplete={registration ? "new-password" : "current-password"}
             aria-invalid={"password" in fields}
-            aria-describedby={mode === "register" ? "password-hint" : undefined}
+            aria-describedby={registration ? "password-hint" : undefined}
             onChange={() =>
               setFields((previous) => clearField(previous, "password"))
             }
+            endAction={
+              <button
+                type="button"
+                className={styles.reveal}
+                aria-controls={passwordId}
+                onClick={() => setShowPassword((visible) => !visible)}
+              >
+                <span className="sr-only">
+                  {showPassword ? t.hidePassword : t.showPassword}
+                </span>
+                {showPassword ? (
+                  <EyeOff size={18} aria-hidden="true" />
+                ) : (
+                  <Eye size={18} aria-hidden="true" />
+                )}
+              </button>
+            }
           />
-        </label>
-        {registration && (
-          <small
-            id="password-hint"
-            className={"password" in fields ? styles.fieldError : styles.hint}
-          >
-            {t.passwordHint}
-          </small>
-        )}
+          {registration && (
+            <small
+              id="password-hint"
+              className={"password" in fields ? styles.fieldError : styles.hint}
+            >
+              {t.passwordHint}
+            </small>
+          )}
+        </div>
         {registration && (
           <PhoneInput
             t={t}
+            icon={Phone}
             error={fields.phone}
             onEdit={() =>
               setFields((previous) => clearField(previous, "phone"))
@@ -725,23 +836,16 @@ export function AuthForm({
             {error}
           </p>
         )}
-        <button className="button" disabled={busy}>
-          {mode === "login" ? t.login : t.register}
+        <button className="button" disabled={busy} aria-busy={busy}>
+          {busy ? (registration ? t.registering : t.signingIn) : t[mode]}
+          {!busy && <ArrowLeft size={18} aria-hidden="true" />}
         </button>
       </form>
-      <div className={styles.authLinks}>
-        {!registration && (
-          <Link href={`${base}/forgot-password`}>{t.forgot}</Link>
-        )}
-        <div>
-          <span>{registration ? t.haveAccount : t.noAccount}</span>
-          <Link
-            className="button secondary"
-            href={`${base}/${registration ? "login" : "register"}${query}`}
-          >
-            {registration ? t.login : t.register}
-          </Link>
-        </div>
+      <div className={styles.accessSwitch}>
+        <span>{registration ? t.haveAccount : t.noAccount}</span>
+        <Link href={`${base}/${registration ? "login" : "register"}${query}`}>
+          {registration ? t.login : t.register}
+        </Link>
       </div>
     </div>
   );

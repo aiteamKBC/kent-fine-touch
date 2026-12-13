@@ -372,7 +372,8 @@ class DjangoAdministrationStaffTests(TestCase):
         api = Api()
         api.client = self.client_class()
         r = api.call("post", "/api/v1/staff/login", {"username": "mona@kent.test", "password": "Kent-Mona-Pass-2026"})
-        self.assertEqual(r.json()["staff"]["permissions"], ["customers:read", "orders:read"])
+        self.assertEqual(r.json()["staff"]["permissions"],
+                         ["customers:password", "customers:read", "orders:read"])
         # An email already used cannot make a second account.
         again = self.client.post(f"{self.path}add/", {
             "email": "SARA@kent.test", "password1": "Kent-X-Pass-2026", "password2": "Kent-X-Pass-2026",

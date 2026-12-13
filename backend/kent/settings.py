@@ -79,6 +79,51 @@ KENT_SERVICE_TOKEN = os.environ.get("KENT_SERVICE_TOKEN", "")
 # the storefront hides the Google button.
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+
+# Email (account confirmation and password reset codes). Any SMTP server:
+# a Gmail account with an app password now, the domain's mailbox later.
+# Without EMAIL_HOST, development prints emails in the Django terminal.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").replace(" ", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (
+    f"Kent Fine Touch <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "Kent Fine Touch <no-reply@localhost>"
+)
+EMAIL_BACKEND = os.environ.get("KENT_EMAIL_BACKEND", "").strip() or (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST or not DEBUG
+    else "django.core.mail.backends.console.EmailBackend"
+)
+EMAIL_FILE_PATH = os.environ.get("KENT_EMAIL_FILE_PATH", "").strip() or None
+
+# Emailed confirmation codes ("confirm your email", "forgot password") are on
+# once an email account is set (EMAIL_HOST), or when forced with
+# KENT_EMAIL_CODES=true/false. While off, accounts sign in straight away.
+_codes = os.environ.get("KENT_EMAIL_CODES", "").strip().lower()
+KENT_EMAIL_CODES = _codes == "true" if _codes in ("true", "false") else bool(EMAIL_HOST)
+
+# Store accounts with a password must use one of these email providers.
+# (Google sign-in accepts any address Google has verified.)
+KENT_EMAIL_DOMAINS = ("gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com")
+# Development tests only: extra domains accepted (example.com, example.org).
+KENT_EXTRA_EMAIL_DOMAINS = tuple(
+    d.strip().lower() for d in os.environ.get("KENT_EXTRA_EMAIL_DOMAINS", "").split(",") if d.strip()
+)
+if KENT_EXTRA_EMAIL_DOMAINS and not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("KENT_EXTRA_EMAIL_DOMAINS is for development tests only.")
+
+# Isolated browser tests only: accounts at this domain are confirmed without
+# a code, so the older account tests keep working. Refused in production.
+KENT_TEST_AUTOVERIFY_DOMAIN = os.environ.get("KENT_TEST_AUTOVERIFY_DOMAIN", "").strip().lower()
+if KENT_TEST_AUTOVERIFY_DOMAIN and not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("KENT_TEST_AUTOVERIFY_DOMAIN is for development tests only.")
 if not KENT_SERVICE_TOKEN and DEBUG:
     # Development: one token shared with the local Next.js server through an
     # ignored file in the data directory, created on first start.
@@ -190,6 +235,12 @@ AUTH_PASSWORD_VALIDATORS = [
 # Payment methods that actually work. Cash on delivery needs no provider;
 # others stay off until their providers are connected and verified.
 KENT_PAYMENT_METHODS = ["cod"]
+PAYMOB_MODE = os.environ.get("PAYMOB_MODE", "").strip().lower()
+PAYMOB_SITE_URL = os.environ.get("PAYMOB_SITE_URL", "").strip()
+PAYMOB_PUBLIC_KEY = os.environ.get("PAYMOB_PUBLIC_KEY", "").strip()
+PAYMOB_SECRET_KEY = os.environ.get("PAYMOB_SECRET_KEY", "").strip()
+PAYMOB_HMAC_SECRET = os.environ.get("PAYMOB_HMAC_SECRET", "").strip()
+PAYMOB_INTEGRATION_IDS = os.environ.get("PAYMOB_INTEGRATION_IDS", "").strip()
 LANGUAGE_CODE = "ar"
 TIME_ZONE = "Africa/Cairo"
 USE_I18N = True

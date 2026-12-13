@@ -14,14 +14,17 @@ from rest_framework.response import Response
 from catalog.records import iso, number
 from kent.permissions import IsCustomer, require
 
+from django.conf import settings
+
 from . import google
 from .contact import address_values, optional_mobile, registration_email
-from .models import Address, Customer, Order, OrderItem
+from .email_codes import SendFailed, check_code, is_disposable, send_code, wait_seconds
+from .models import Address, Customer, EmailCode, Order, OrderItem
 from .services import (
     CUSTOMER_HIDDEN, CheckoutError, cancelled_by, change_status, customer_order_actions, delete_customer,
     archive_order, archived_order_ids, delete_order_from_staff_list, is_archived,
     manage_customer_order, mark_paid, orders_in_staff_list,
-    payment_methods, place_order,
+    payment_methods, place_order, set_customer_password,
 )
 
 LOCK_AFTER = 5
@@ -133,8 +136,10 @@ def register(request):
     password = data.get("password") if isinstance(data.get("password"), str) else ""
     first, last = text(data, "firstName"), text(data, "lastName")
     errors = {}
-    if email is None:
+    if email is None or is_disposable(email):
         errors["email"] = "invalid"
+    elif not known_provider(email):
+        errors["email"] = "provider"
     if phone is None:
         errors["phone"] = "invalid"
     if not first:
@@ -146,15 +151,23 @@ def register(request):
     if errors:
         return error("Check the highlighted fields / راجع الحقول المحددة", "invalid", 400, fields=errors)
     existing = Customer.objects.filter(email__iexact=email).first()
-    if existing and existing.password:
+    # A confirmed account is taken. An unconfirmed one was never proven to
+    # belong to anyone, so registering again replaces its details: nobody can
+    # hold an email they do not own by registering it first.
+    if existing and existing.password and (existing.email_verified or not settings.KENT_EMAIL_CODES):
         return error("An account with this email already exists / يوجد حساب بهذا البريد", "exists", 409)
     customer = existing or Customer(email=email, source="store")
     customer.first_name, customer.last_name = first, last
     customer.phone = phone
     customer.password = make_password(password)
-    customer.last_login_at = timezone.now()
+    if auto_verified(email) or not settings.KENT_EMAIL_CODES:
+        # No email account yet: signed in straight away (not confirmed).
+        customer.email_verified = customer.email_verified or auto_verified(email)
+        customer.last_login_at = timezone.now()
+        customer.save()
+        return Response({"customer": customer_dto(customer)}, status=201)
     customer.save()
-    return Response({"customer": customer_dto(customer)}, status=201)
+    return send_verification(customer, request_locale(data), status=202)
 
 
 @api_view(["POST"])
@@ -183,8 +196,185 @@ def login(request):
         return denied
     customer.failed_logins = 0
     customer.locked_until = None
+    if settings.KENT_EMAIL_CODES and not customer.email_verified and not auto_verified(customer.email):
+        # The right password, but the email was never confirmed: send a code
+        # (unless one went out a moment ago) and ask for it.
+        customer.save(update_fields=["failed_logins", "locked_until"])
+        if wait_seconds(customer, EmailCode.Purpose.VERIFY):
+            return verification_needed(customer, status=403)
+        return send_verification(customer, request_locale(data), status=403)
     customer.last_login_at = now
     customer.save(update_fields=["failed_logins", "locked_until", "last_login_at"])
+    return Response({"customer": customer_dto(customer)})
+
+
+# ---------- Email codes: confirming an account, resetting a password ----------
+def known_provider(email):
+    domain = email.rsplit("@", 1)[-1].lower()
+    return domain in settings.KENT_EMAIL_DOMAINS or domain in settings.KENT_EXTRA_EMAIL_DOMAINS
+
+
+def codes_off():
+    """While no email account is set, the code steps answer "unavailable"."""
+    if settings.KENT_EMAIL_CODES:
+        return None
+    return error(
+        "Email codes are not available yet / الرموز عبر البريد غير متاحة حاليًا",
+        "unavailable", 503,
+    )
+
+
+@api_view(["GET"])
+def email_codes_status(request):
+    return Response({"enabled": settings.KENT_EMAIL_CODES})
+
+
+def auto_verified(email):
+    """Isolated browser tests only: addresses at this domain need no code.
+
+    Read only when DEBUG is on (settings refuse it otherwise); example.com
+    can never receive mail, so no real customer is affected.
+    """
+    domain = settings.KENT_TEST_AUTOVERIFY_DOMAIN
+    return bool(domain) and (email or "").lower().endswith("@" + domain)
+
+
+def request_locale(data):
+    return "en" if data.get("locale") == "en" else "ar"
+
+
+def verification_needed(customer, status):
+    return Response(
+        {
+            "error": "Confirm your email first / أكّد بريدك الإلكتروني أولًا",
+            "code": "unverified",
+            "verification": {
+                "email": customer.email,
+                "wait": wait_seconds(customer, EmailCode.Purpose.VERIFY),
+            },
+        },
+        status=status,
+    )
+
+
+def send_verification(customer, locale, status):
+    try:
+        send_code(customer, EmailCode.Purpose.VERIFY, locale)
+    except SendFailed:
+        return error(
+            "We could not send the code. Try again shortly. / تعذّر إرسال الرمز. حاول مرة أخرى بعد قليل.",
+            "send_failed", 503, verification={"email": customer.email, "wait": 0},
+        )
+    return verification_needed(customer, status)
+
+
+CODE_ERRORS = {
+    "invalid": ("The code is not correct / الرمز غير صحيح", 400),
+    "expired": ("The code has expired. Ask for a new one. / انتهت صلاحية الرمز. اطلب رمزًا جديدًا.", 400),
+    "attempts": ("Too many wrong attempts. Ask for a new code. / محاولات خاطئة كثيرة. اطلب رمزًا جديدًا.", 400),
+}
+
+
+def code_customer(data):
+    email = text(data, "email", 254).lower()
+    return Customer.objects.filter(email__iexact=email, is_active=True).exclude(password="").first()
+
+
+@api_view(["POST"])
+def verify_email(request):
+    """Check the emailed code; a confirmed account is signed in."""
+    if off := codes_off():
+        return off
+    data = request.data if isinstance(request.data, dict) else {}
+    customer = code_customer(data)
+    if customer is None:
+        return error(*CODE_ERRORS["expired"][:1], "expired", 400)
+    if customer.email_verified:
+        return error("This email is already confirmed. Sign in. / هذا البريد مؤكَّد بالفعل. سجّل الدخول.", "verified", 409)
+    result = check_code(customer, EmailCode.Purpose.VERIFY, data.get("code", ""))
+    if result != "ok":
+        message, http = CODE_ERRORS[result]
+        return error(message, result, http)
+    customer.email_verified = True
+    customer.failed_logins = 0
+    customer.locked_until = None
+    customer.last_login_at = timezone.now()
+    customer.save(update_fields=["email_verified", "failed_logins", "locked_until", "last_login_at"])
+    return Response({"customer": customer_dto(customer)})
+
+
+def too_soon(wait):
+    return error(
+        f"Please wait {wait} seconds before asking again. / انتظر {wait} ثانية قبل طلب رمز جديد.",
+        "wait", 429, wait=wait,
+    )
+
+
+@api_view(["POST"])
+def resend_verification(request):
+    if off := codes_off():
+        return off
+    data = request.data if isinstance(request.data, dict) else {}
+    customer = code_customer(data)
+    # The same answer whether or not the account exists.
+    if customer is None or customer.email_verified:
+        return Response({"sent": True, "wait": 60})
+    if wait := wait_seconds(customer, EmailCode.Purpose.VERIFY):
+        return too_soon(wait)
+    response = send_verification(customer, request_locale(data), status=200)
+    if response.status_code != 200:
+        return response
+    return Response({"sent": True, "wait": 60})
+
+
+@api_view(["POST"])
+def forgot_password(request):
+    """Email a reset code. The answer never reveals whether the account exists."""
+    if off := codes_off():
+        return off
+    data = request.data if isinstance(request.data, dict) else {}
+    email = registration_email(data.get("email"))
+    if email is None:
+        return error("Enter a valid email / أدخل بريدًا إلكترونيًا صحيحًا", "invalid", 400, fields={"email": "invalid"})
+    customer = code_customer({"email": email})
+    if customer is not None:
+        if wait := wait_seconds(customer, EmailCode.Purpose.RESET):
+            return too_soon(wait)
+        try:
+            send_code(customer, EmailCode.Purpose.RESET, request_locale(data))
+        except SendFailed:
+            return error(
+                "We could not send the code. Try again shortly. / تعذّر إرسال الرمز. حاول مرة أخرى بعد قليل.",
+                "send_failed", 503,
+            )
+    return Response({"sent": True, "wait": 60})
+
+
+@api_view(["POST"])
+def reset_password(request):
+    """Check the reset code and set the new password; the customer is signed in."""
+    if off := codes_off():
+        return off
+    data = request.data if isinstance(request.data, dict) else {}
+    customer = code_customer(data)
+    password = data.get("password") if isinstance(data.get("password"), str) else ""
+    if customer is None:
+        return error(*CODE_ERRORS["expired"][:1], "expired", 400)
+    try:
+        validate_password(password, user=customer)
+    except DjangoValidationError as e:
+        return error("Choose a stronger password / اختر كلمة مرور أقوى", "invalid", 400,
+                     fields={"password": list(e.messages)})
+    result = check_code(customer, EmailCode.Purpose.RESET, data.get("code", ""))
+    if result != "ok":
+        message, http = CODE_ERRORS[result]
+        return error(message, result, http)
+    customer.password = make_password(password)
+    customer.email_verified = True  # the code reached this inbox
+    customer.failed_logins = 0
+    customer.locked_until = None
+    customer.last_login_at = timezone.now()
+    customer.save(update_fields=["password", "email_verified", "failed_logins", "locked_until", "last_login_at"])
     return Response({"customer": customer_dto(customer)})
 
 
@@ -598,6 +788,24 @@ def staff_customer(request, customer_id):
         "orders": [order_dto(o, staff=True) for o in orders],
     })
 
+
+
+@api_view(["POST"])
+@permission_classes([require("customers:password")])
+def staff_customer_password(request, customer_id):
+    """A new password set by staff for a customer who forgot theirs."""
+    data = request.data if isinstance(request.data, dict) else {}
+    password = data.get("password") if isinstance(data.get("password"), str) else ""
+    customer = Customer.objects.filter(pk=customer_id).first()
+    if customer is None:
+        return error("Customer not found / العميل غير موجود", "not_found", 404)
+    try:
+        validate_password(password, user=customer)
+    except DjangoValidationError as e:
+        return error("Choose a stronger password / اختر كلمة مرور أقوى", "invalid", 400,
+                     fields={"password": list(e.messages)})
+    set_customer_password(customer_id, password, actor=request.user.actor, role=request.user.role)
+    return Response({"ok": True})
 
 
 @api_view(["POST"])

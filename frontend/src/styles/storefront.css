@@ -208,8 +208,8 @@
 @media (min-width: 1025px) {
   .storefront .home-page {
     /* Initial desktop layout; HomeViewport measures the actual header/hero. */
-    /* Short/zoomed windows scroll naturally instead of compressing the hero. */
-    --home-hero-height: clamp(450px, calc(100svh - 380px), 640px);
+    /* Leave the banner's right side free for the original copy. */
+    --home-hero-height: min(31vw, clamp(450px, 100svh - 380px, 640px));
     --home-intro-height: calc(85px + var(--home-hero-height));
   }
 }
@@ -403,115 +403,62 @@
 .storefront .home-hero {
   position: relative;
   isolation: isolate;
-  color: #fff;
-  background:
-    radial-gradient(
-      ellipse 45% 75% at 30% 55%,
-      #3a2616 0%,
-      #21170f 55%,
-      transparent 100%
-    ),
-    #15100c;
   overflow: hidden;
+  color: #fff;
+  background: #000;
 }
-.storefront[dir="ltr"] .home-hero {
-  background:
-    radial-gradient(
-      ellipse 45% 75% at 70% 55%,
-      #3a2616 0%,
-      #21170f 55%,
-      transparent 100%
-    ),
-    #15100c;
-}
-/* The approved photograph is always shown whole (never cropped), hugging the
-   inline-end edge (left in Arabic, right in English) and blending softly into
-   the dark band on its other edges. */
+/* The left half of the supplied banner contains the entire set. The right
+   half is black, so only that empty space can run past the hero edge. */
 .storefront .home-hero .home-hero-photo {
   position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
+  inset: 0;
   z-index: -1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  width: 64%;
+  display: block;
   height: 100%;
   margin: 0;
   border-radius: 0;
-  background: none;
+  background: #000;
   box-shadow: none;
-  container-type: size;
+  pointer-events: none;
 }
 .storefront .home-hero .home-hero-photo > img {
-  /* Largest size at the photo's own 1860:444 ratio that fits the band. */
-  width: min(100cqw, 92cqh * 4.189);
-  height: auto;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: auto;
+  max-width: none;
+  height: 100%;
   margin: 0;
   padding: 0;
   object-fit: contain;
-  -webkit-mask-image:
-    linear-gradient(
-      to left,
-      transparent 0%,
-      #000 var(--hero-photo-side-fade, 13%)
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      #000 var(--hero-photo-fade-start, 10%),
-      #000 var(--hero-photo-fade-end, 88%),
-      var(--hero-photo-bottom-opacity, transparent) 100%
-    );
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(
-      to left,
-      transparent 0%,
-      #000 var(--hero-photo-side-fade, 13%)
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      #000 var(--hero-photo-fade-start, 10%),
-      #000 var(--hero-photo-fade-end, 88%),
-      var(--hero-photo-bottom-opacity, transparent) 100%
-    );
-  mask-composite: intersect;
 }
-.storefront[dir="ltr"] .home-hero .home-hero-photo > img {
-  -webkit-mask-image:
-    linear-gradient(
+/* The 4:1 banner fades to black starting at x=630. Counter that fade
+   through the trays (x=1224), then let the photo fade into the copy area. */
+@supports (mix-blend-mode: color-dodge) and (aspect-ratio: 4) {
+  .storefront .home-hero-photo::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    aspect-ratio: 4;
+    background: linear-gradient(
       to right,
-      transparent 0%,
-      #000 var(--hero-photo-side-fade, 13%)
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      #000 var(--hero-photo-fade-start, 10%),
-      #000 var(--hero-photo-fade-end, 88%),
-      var(--hero-photo-bottom-opacity, transparent) 100%
+      #000 24.6%,
+      #d2d2d2 46.9%,
+      #d8d8d8 47.8%,
+      #d8d8d8 49%,
+      #bbb 50%,
+      #000 51.6%
     );
-  mask-image:
-    linear-gradient(
-      to right,
-      transparent 0%,
-      #000 var(--hero-photo-side-fade, 13%)
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      #000 var(--hero-photo-fade-start, 10%),
-      #000 var(--hero-photo-fade-end, 88%),
-      var(--hero-photo-bottom-opacity, transparent) 100%
-    );
+    mix-blend-mode: color-dodge;
+  }
 }
 .storefront .home-hero-grid {
   display: flex;
   align-items: center;
-  /* The design's band proportions, so the whole photograph stays visible. */
-  min-height: max(270px, 17.5vw);
+  min-height: var(--home-hero-height);
+  max-width: 1720px;
   padding-block: 24px;
 }
 .storefront .home-hero-copy {
@@ -539,68 +486,49 @@
 
 @media (min-width: 1025px) {
   .storefront .home-hero {
-    /* The original product photo stays opaque between the background bands. */
-    --hero-photo-side-fade: 5%;
-    --hero-photo-fade-start: 24px;
-    --hero-photo-fade-end: calc(100% - 6px);
-    --hero-photo-bottom-opacity: transparent;
+    container-type: inline-size;
   }
-  .storefront .home-hero-grid {
-    min-height: var(--home-hero-height, 640px);
-    max-width: 1720px;
+  /* Let the lighter tabletop blend into the backdrop without tracing the
+     products. The curtain fades earlier, above the trays. */
+  .storefront .home-hero .home-hero-photo {
+    right: auto;
+    aspect-ratio: 4;
+    mix-blend-mode: darken;
+    mask-image:
+      linear-gradient(to right, #000 43%, transparent 46.25%),
+      linear-gradient(to bottom, transparent 16%, #000 17.5%),
+      linear-gradient(to right, #000 48%, transparent 48.3%);
+    mask-composite: add, intersect;
+  }
+  /* White leaves the original photo unchanged in darken mode. The shadow
+     runs from the last tray (48% of the 4:1 banner) to the copy. */
+  .storefront .home-hero-grid::after {
+    --tray-edge: calc(1.92 * var(--home-hero-height));
+    content: "";
+    z-index: -2;
+    pointer-events: none;
+    flex: 1;
+    align-self: stretch;
+    margin-block: -24px;
+    margin-left: calc((100% - 100cqw) / 2);
+    /* The first line ends at «إلى» about 452px from the right at full width. */
+    margin-right: clamp(-18px, 452px - 30vw, 0px);
+    background: linear-gradient(
+      to right,
+      #fff calc(1.64 * var(--home-hero-height)),
+      #c8b8ad calc(1.77 * var(--home-hero-height)),
+      #a49286 var(--tray-edge)
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 var(--tray-edge),
+      #000d calc(20% + 0.8 * var(--tray-edge)),
+      #0001 calc(84% + 0.16 * var(--tray-edge)),
+      transparent
+    );
   }
   .storefront .home-hero-copy {
     max-width: clamp(360px, 30vw, 470px);
-  }
-  .storefront .home-hero .home-hero-photo {
-    /* Preserve the complete panorama and never enlarge beyond its source. */
-    width: min(78%, calc(100% - 410px), calc(50% + 480px), 1860px);
-    align-items: center;
-  }
-  .storefront .home-hero .home-hero-photo > img {
-    position: relative;
-    z-index: 1;
-    /* Exclude the source crop's hairline border, not the wooden mat. */
-    clip-path: inset(-1px -1px 1px);
-  }
-  .storefront .home-hero .home-hero-photo::before,
-  .storefront .home-hero .home-hero-photo::after {
-    /* Reveal only the outpainted scenery outside the unchanged photograph.
-       The centre of this asset (including generated products) is never shown. */
-    content: "";
-    position: absolute;
-    z-index: 0;
-    inset-inline-end: 0;
-    width: min(100cqw, 92cqh * 4.189);
-    --hero-extension-height: max(
-      0px,
-      calc((100cqh - min(100cqw / 4.189, 92cqh)) / 2)
-    );
-    height: calc(var(--hero-extension-height) + 2px);
-    background-image: url("/media/home-hero-background-extension-v1.webp");
-    background-repeat: no-repeat;
-    mask-image: linear-gradient(to left, transparent, #000 5%);
-    pointer-events: none;
-  }
-  .storefront .home-hero .home-hero-photo::before {
-    top: 0;
-    height: calc(var(--hero-extension-height) + 24px);
-    /* The upper fifth is scenery only; blend its edge into the office wall. */
-    background-size: 100% 500%;
-    background-position: center top;
-  }
-  .storefront .home-hero .home-hero-photo::after {
-    bottom: 0;
-    /* The original photo ends at row 605 in the 818px extension, leaving
-       213px of connected tabletop. Scale against the gap alone so the 8px
-       overlap never moves that join as the hero's dimensions change. */
-    height: calc(var(--hero-extension-height) + 8px);
-    background-size: 100% calc(var(--hero-extension-height) * 818 / 213);
-    background-position: center bottom;
-  }
-  .storefront[dir="ltr"] .home-hero .home-hero-photo::before,
-  .storefront[dir="ltr"] .home-hero .home-hero-photo::after {
-    mask-image: linear-gradient(to right, transparent, #000 5%);
   }
 }
 
@@ -1469,21 +1397,13 @@
   .storefront .home-why-grid li:nth-child(3) {
     border-inline-start: 0;
   }
-  /* Tablets and phones: keep the complete photograph above the copy. */
+  /* Show the photographed half above the copy on narrow screens. */
   .storefront .home-hero .home-hero-photo {
-    position: static;
+    position: relative;
     width: 100%;
     height: auto;
-    aspect-ratio: 1860 / 444;
-    container-type: normal;
-  }
-  .storefront .home-hero .home-hero-photo > img,
-  .storefront[dir="ltr"] .home-hero .home-hero-photo > img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 30%);
-    mask-image: linear-gradient(to top, transparent 0%, #000 30%);
+    aspect-ratio: 2;
+    mask-image: linear-gradient(to bottom, #000 95%, transparent);
   }
   .storefront .home-hero-grid {
     justify-content: center;

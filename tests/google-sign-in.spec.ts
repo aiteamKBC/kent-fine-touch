@@ -39,7 +39,9 @@ test("the Google button is hidden until Google is configured; problems are expla
   page,
 }) => {
   await page.goto(`${base}/ar/login`);
-  await expect(page.getByRole("button", { name: "تسجيل الدخول" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "تسجيل الدخول" }),
+  ).toBeVisible();
   await expect(page.getByText("المتابعة بحساب Google")).toHaveCount(0);
   expect(
     (await (await page.request.get(`${base}/api/account/google`)).json())
@@ -68,12 +70,16 @@ test("a new customer from Google chooses a password before the account exists", 
   await expect(page.getByLabel("الاسم الأول")).toHaveValue("منى");
   await page.getByLabel("كلمة المرور").fill("12345678");
   await page.getByRole("button", { name: "إنشاء الحساب" }).click();
-  await expect(page.locator("main").getByRole("alert")).toHaveText("راجع الحقول المحددة.");
+  await expect(page.locator("main").getByRole("alert")).toHaveText(
+    "راجع الحقول المحددة.",
+  );
   await expect(page.getByLabel("كلمة المرور")).toHaveAttribute(
     "aria-invalid",
     "true",
   );
-  await page.screenshot({ path: test.info().outputPath("google-password.png") });
+  await page.screenshot({
+    path: test.info().outputPath("google-password.png"),
+  });
   await page.getByLabel("كلمة المرور").fill(password);
   await page.getByRole("button", { name: "إنشاء الحساب" }).click();
   await expect(page).toHaveURL(/\/ar\/account$/);
@@ -103,8 +109,16 @@ test("an account with the same email is joined after a new password, keeping it"
     headers: { Origin: base },
     data: { firstName: "قديم", email, password: "Old-Kent-Pass-2026" },
   });
-  expect(registered.status()).toBe(201);
-  const id = (await registered.json()).customer.id;
+  // Not confirmed yet: the account waits for its emailed code.
+  expect(registered.status()).toBe(202);
+  const id = manage(
+    "shell",
+    "-c",
+    `from commerce.models import Customer; print(Customer.objects.get(email=${JSON.stringify(email)}).pk)`,
+  )
+    .trim()
+    .split(/\s+/)
+    .at(-1)!;
   await first.close();
 
   const context = await browser.newContext();

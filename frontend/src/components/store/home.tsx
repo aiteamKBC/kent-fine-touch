@@ -40,7 +40,7 @@ const copy = {
     body: "أطقم مكتبية وإكسسوارات راقية تضيف لمسة من التميز والرقي إلى مساحة عملك.",
     shop: "تسوق الآن",
     explore: "اكتشف المجموعة",
-    heroAlt: "طقم مكتب بتشطيب خشبي على مكتب داكن",
+    heroAlt: "طقم مكتب بني مع حامل اسم ذهبي وملحقات مكتبية",
     categories: {
       "office-sets": "مجموعة متكاملة لمكتب أكثر رقيًا",
       accessories: "تفاصيل راقية تصنع فرقًا كبيرًا",
@@ -67,7 +67,7 @@ const copy = {
     body: "Refined desk sets and office accessories that add a distinctive touch to your workspace.",
     shop: "Shop now",
     explore: "Explore the collection",
-    heroAlt: "A desk set with a wood finish on a dark desk",
+    heroAlt: "Brown desk set with a gold nameplate and matching accessories",
     categories: {
       "office-sets": "A complete set for a more refined desk",
       accessories: "Refined details that make a real difference",
@@ -147,13 +147,12 @@ export function Home({
           key="hero"
           aria-labelledby="home-hero-title"
         >
-          {/* The approved hero composition with wooden accessory surfaces. */}
           <div className="hero-image home-hero-photo">
             <img
-              src="/home/hero-desk.webp"
+              src="/home/hero-office-set.png"
               alt={c.heroAlt}
-              width={1860}
-              height={444}
+              width={2560}
+              height={640}
               fetchPriority="high"
             />
           </div>

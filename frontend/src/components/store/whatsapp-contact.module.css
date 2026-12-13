@@ -7,7 +7,7 @@
 /* Main ends above the footer. A zero-height sticky dock gives the button that limit. */
 .dock {
   position: sticky;
-  inset-block-end: 0;
+  inset-block-end: var(--whatsapp-dock-bottom, 0px);
   block-size: 0;
   z-index: 25;
 }

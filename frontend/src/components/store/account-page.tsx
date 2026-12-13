@@ -7,6 +7,7 @@ import styles from "./account.module.css";
 const titles: Record<string, [string, string]> = {
   login: ["تسجيل الدخول", "Sign in"],
   register: ["إنشاء حساب", "Create an account"],
+  "forgot-password": ["نسيت كلمة المرور", "Forgot password"],
   checkout: ["إتمام الطلب", "Checkout"],
   "order-confirmation": ["تأكيد الطلب", "Order confirmation"],
   tracking: ["طلباتي", "My orders"],
@@ -28,10 +29,20 @@ export function AccountShell({
   profile?: boolean;
   children: React.ReactNode;
 }) {
-  const auth = page === "login" || page === "register";
+  const auth = page === "forgot-password";
   const checkout = page === "checkout";
   const orders = page === "orders" || page === "account";
   const ar = locale === "ar";
+  if (page === "login" || page === "register") {
+    return (
+      <section className={styles.accessPage}>
+        <div className={styles.accessCard}>
+          <h1>{titles[page][ar ? 0 : 1]}</h1>
+          {children}
+        </div>
+      </section>
+    );
+  }
   // Checkout and its confirmation: a progress strip instead of the page
   // heading (the confirmation carries its own thank-you heading).
   const confirmation = page === "order-confirmation";

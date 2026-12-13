@@ -11,10 +11,20 @@ test("approved homepage: real data, EGP prices and no unapproved claims", async 
   );
   // The approved design photograph, loaded and with no slider controls.
   const hero = page.locator(".home-hero .hero-image > img");
-  await expect(hero).toHaveAttribute("src", "/home/hero-desk.webp");
-  expect(
-    await hero.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth),
-  ).toBeTruthy();
+  await expect(hero).toHaveAttribute("src", "/home/hero-office-set.png");
+  await expect
+    .poll(() =>
+      hero.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight]),
+    )
+    .toEqual([2560, 640]);
+  await expect(page.locator(".home-hero-actions a.primary")).toHaveAttribute(
+    "href",
+    "/ar/products",
+  );
+  await expect(page.locator(".home-hero-actions a.ghost")).toHaveAttribute(
+    "href",
+    "/ar/category/office-sets",
+  );
   await expect(page.locator(".home-hero-dots")).toHaveCount(0);
   await expect(page.locator(".home-category-card")).toHaveCount(3);
   // Office sets only, highest price first, ending with a "view more" link.

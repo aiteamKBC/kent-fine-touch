@@ -12,6 +12,7 @@ import {
   OrderConfirmation,
 } from "@/components/store/account";
 import { AccountPage, AccountShell } from "@/components/store/account-page";
+import { ForgotPassword } from "@/components/store/email-code";
 import {
   accountData,
   customerOrder,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/account-data";
 import { currentCustomerId } from "@/lib/customer-session";
 import { storefrontContacts } from "@/lib/storefront-contacts";
+import { backend } from "@/lib/backend";
 // Information, account and checkout pages. No catalog data is loaded here.
 export default async function Page({
   params,
@@ -38,6 +40,27 @@ export default async function Page({
     return (
       <AccountShell locale={locale} page={page}>
         <AuthForm locale={locale} mode={page} next={next} />
+      </AccountShell>
+    );
+  }
+  // One page for the whole reset: email, then the emailed code and a new
+  // password. The old reset-password address leads to it.
+  if (page === "forgot-password" || page === "reset-password") {
+    if (customer) redirect(`/${locale}/account`);
+    if (page === "reset-password") redirect(`/${locale}/forgot-password`);
+    // Without an email account the store cannot send the code: customers
+    // are pointed to WhatsApp instead.
+    const [codes, { whatsapp }] = await Promise.all([
+      backend<{ enabled: boolean }>("customers/codes").catch(() => null),
+      storefrontContacts(),
+    ]);
+    return (
+      <AccountShell locale={locale} page={page}>
+        <ForgotPassword
+          locale={locale}
+          available={!!codes?.data?.enabled}
+          whatsappLink={whatsapp?.links?.[locale]}
+        />
       </AccountShell>
     );
   }

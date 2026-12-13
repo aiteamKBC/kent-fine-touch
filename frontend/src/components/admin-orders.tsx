@@ -24,6 +24,7 @@ import {
   Search,
   ShoppingBag,
   Trash2,
+  KeyRound,
   Truck,
   Repeat2,
   Undo2,
@@ -1797,16 +1798,20 @@ function CustomerCard({
 export function AdminCustomers({
   locale,
   canDelete = false,
+  canSetPassword = false,
 }: {
   locale: Locale;
   // Super Admin only: a "Delete customer" button in the customer's window.
   canDelete?: boolean;
+  // A new password for a customer who forgot theirs.
+  canSetPassword?: boolean;
 }) {
   const ar = locale === "ar";
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<CustomerRow[] | null>(null);
   const [notice, setNotice] = useState("");
   const [deleting, setDeleting] = useState<CustomerRow | null>(null);
+  const [passwordFor, setPasswordFor] = useState<CustomerRow | null>(null);
   const [filter, setFilter] = useState<"all" | "active" | "inactive" | "none">(
     "all",
   );
@@ -2010,9 +2015,11 @@ export function AdminCustomers({
                   <th>{ar ? "آخر طلب" : "Last order"}</th>
                   <th>{ar ? "عميل منذ" : "Customer since"}</th>
                   <th>{ar ? "الحالة" : "Status"}</th>
-                  {canDelete && (
+                  {(canDelete || canSetPassword) && (
                     <th>
-                      <span className="sr-only">{ar ? "حذف" : "Delete"}</span>
+                      <span className="sr-only">
+                        {ar ? "الإجراءات" : "Actions"}
+                      </span>
                     </th>
                   )}
                 </tr>
@@ -2074,24 +2081,48 @@ export function AdminCustomers({
                           {word(s)}
                         </span>
                       </td>
-                      {canDelete && (
+                      {(canDelete || canSetPassword) && (
                         <td className={styles.rowAction}>
-                          <button
-                            type="button"
-                            className={styles.deleteRow}
-                            aria-label={
-                              ar
-                                ? `حذف العميل ${name}`
-                                : `Delete customer ${name}`
-                            }
-                            title={ar ? "حذف العميل" : "Delete customer"}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDeleting(c);
-                            }}
-                          >
-                            <Trash2 size={17} aria-hidden="true" />
-                          </button>
+                          {canSetPassword && c.email && (
+                            <button
+                              type="button"
+                              className={styles.passwordRow}
+                              aria-label={
+                                ar
+                                  ? `تعيين كلمة مرور جديدة للعميل ${name}`
+                                  : `Set a new password for ${name}`
+                              }
+                              title={
+                                ar
+                                  ? "تعيين كلمة مرور جديدة"
+                                  : "Set a new password"
+                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPasswordFor(c);
+                              }}
+                            >
+                              <KeyRound size={17} aria-hidden="true" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              className={styles.deleteRow}
+                              aria-label={
+                                ar
+                                  ? `حذف العميل ${name}`
+                                  : `Delete customer ${name}`
+                              }
+                              title={ar ? "حذف العميل" : "Delete customer"}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleting(c);
+                              }}
+                            >
+                              <Trash2 size={17} aria-hidden="true" />
+                            </button>
+                          )}
                         </td>
                       )}
                     </tr>
@@ -2123,6 +2154,13 @@ export function AdminCustomers({
           id={shown}
           backLabel={ar ? "العملاء" : "Customers"}
           close={hide}
+        />
+      )}
+      {passwordFor && (
+        <CustomerPassword
+          locale={locale}
+          customer={passwordFor}
+          close={() => setPasswordFor(null)}
         />
       )}
       {deleting && (
@@ -2455,6 +2493,166 @@ export function CustomerModal({
 // Manual deletion (Super Admin), from the customer's row. The account, its
 // saved addresses and bag go; every order stays in Orders and Sales history
 // with the buyer's details.
+// A new password chosen by staff for a customer who forgot theirs. The
+// customer asks on WhatsApp; staff check the number matches the account.
+function CustomerPassword({
+  locale,
+  customer,
+  close,
+}: {
+  locale: Locale;
+  customer: CustomerRow;
+  close: () => void;
+}) {
+  const ar = locale === "ar";
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+  const name = fullName(customer) || customer.email || "";
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && close();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [close, busy]);
+  const suggest = () => {
+    // Easy to read out and type: no 0/O, 1/l/I.
+    const letters = "abcdefghjkmnpqrstuvwxyz";
+    const digits = "23456789";
+    const pick = (set: string, n: number) =>
+      Array.from(
+        crypto.getRandomValues(new Uint32Array(n)),
+        (v) => set[v % set.length],
+      ).join("");
+    setPassword(`Kent-${pick(letters, 4)}${pick(digits, 4)}`);
+    setError("");
+  };
+  return (
+    <div
+      className={styles.modalBackdrop}
+      onMouseDown={(e) => e.target === e.currentTarget && !busy && close()}
+    >
+      <div
+        className={styles.confirmBox}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="customer-password-title"
+      >
+        <h2 id="customer-password-title">
+          {ar ? `كلمة مرور جديدة لـ ${name}` : `New password for ${name}`}
+        </h2>
+        {saved ? (
+          <>
+            <p className="small">
+              {ar
+                ? "تم حفظ كلمة المرور الجديدة. أرسلها إلى العميل على واتساب، ويمكنه تغييرها من «الملف الشخصي»."
+                : "The new password is saved. Send it to the customer on WhatsApp; they can change it in their profile."}
+            </p>
+            <p className={styles.passwordShown} dir="ltr">
+              {saved}
+            </p>
+            <div className={styles.dangerActions}>
+              <button type="button" className="button" onClick={close}>
+                {ar ? "تم" : "Done"}
+              </button>
+            </div>
+          </>
+        ) : (
+          <form
+            className={styles.passwordForm}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy) return;
+              if (password.length < 8)
+                return setError(
+                  ar
+                    ? "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
+                    : "The password must be at least 8 characters.",
+                );
+              setBusy(true);
+              setError("");
+              const r = await fetch(
+                `/api/admin/customers/${customer.id}/password`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ password }),
+                },
+              ).catch(() => null);
+              setBusy(false);
+              if (r?.ok) return setSaved(password);
+              setError(
+                r?.status === 400
+                  ? ar
+                    ? "كلمة المرور ضعيفة أو شائعة. اختر كلمة أخرى."
+                    : "This password is too weak or common. Choose another."
+                  : r?.status === 403
+                    ? ar
+                      ? "ليست لديك صلاحية على العملاء."
+                      : "You don't have access to customers."
+                    : ar
+                      ? "تعذر حفظ كلمة المرور. حاول مرة أخرى."
+                      : "The password could not be saved. Try again.",
+              );
+            }}
+          >
+            <p className="small">
+              {ar
+                ? "تأكد أولًا أن العميل يراسلك من رقم الموبايل المسجّل في حسابه:"
+                : "First check the customer is messaging you from the mobile number on their account:"}{" "}
+              <strong dir="ltr">{customer.phone || "—"}</strong>
+            </p>
+            <label>
+              {ar ? "كلمة المرور الجديدة" : "New password"}
+              <input
+                ref={inputRef}
+                dir="ltr"
+                autoComplete="off"
+                spellCheck={false}
+                value={password}
+                aria-invalid={!!error}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError("");
+                }}
+              />
+            </label>
+            <button type="button" className={styles.link} onClick={suggest}>
+              {ar ? "اقترح كلمة مرور" : "Suggest a password"}
+            </button>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className={styles.dangerActions}>
+              <button className="button" disabled={busy}>
+                {busy
+                  ? ar
+                    ? "جارٍ الحفظ…"
+                    : "Saving…"
+                  : ar
+                    ? "حفظ كلمة المرور"
+                    : "Save password"}
+              </button>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy}
+                onClick={close}
+              >
+                {ar ? "رجوع" : "Back"}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function DeleteCustomer({
   locale,
   customer,

@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   try {
     const { data } = await backend<{ customer: Customer }>("customers/login", {
       method: "POST",
-      body: { email: body.email, password: body.password },
+      body: { email: body.email, password: body.password, locale: body.locale },
     });
     return withCustomerCookie(
       NextResponse.json({ customer: data!.customer }),

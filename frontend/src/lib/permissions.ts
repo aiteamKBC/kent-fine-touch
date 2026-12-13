@@ -10,6 +10,8 @@ export const permissions = {
     // Deleting an order (cancels it before shipping): Super Admin only.
     "orders:delete",
     "customers:read",
+    // Setting a new password for a customer who forgot theirs.
+    "customers:password",
     // Deleting a customer account: Super Admin only.
     "customers:delete",
     "payments:write",
@@ -25,6 +27,7 @@ export const permissions = {
     "orders:read",
     "orders:write",
     "customers:read",
+    "customers:password",
     "payments:write",
     "reports:read",
   ],
@@ -36,7 +39,7 @@ export const sections = {
   orders: ["orders:read"],
   orders_status: ["orders:write"],
   orders_payment: ["payments:write"],
-  customers: ["customers:read"],
+  customers: ["customers:read", "customers:password"],
   products: ["products:read", "products:write"],
   design: ["design:write", "content:write"],
   reports: ["reports:read"],

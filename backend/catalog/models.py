@@ -56,6 +56,10 @@ class Product(models.Model):
     class Meta:
         verbose_name = "منتج"
         verbose_name_plural = "المنتجات"
+        # The order products were added (the original store order). Without
+        # it PostgreSQL returns rows in no fixed order, which changed the
+        # product shown first on the home category cards.
+        ordering = ["created_at", "id"]
         indexes = [
             models.Index(fields=["category", "status"]),
             models.Index(fields=["deleted_at"]),

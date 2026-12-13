@@ -1,10 +1,12 @@
 import base64
 import json
+import re
 import time
 from decimal import Decimal
 from unittest import mock
 
 from django.conf import settings
+from django.core import mail
 from django.test import TestCase, override_settings
 
 from catalog.models import Product, Variant
@@ -12,6 +14,8 @@ from catalog.models import Product, Variant
 from .models import Address, Customer, Order
 
 
+# Most tests run with emailed codes on and accept the test domains.
+@override_settings(KENT_EMAIL_CODES=True, KENT_EXTRA_EMAIL_DOMAINS=("example.com", "example.org", "kent.test"))
 class Api(TestCase):
     def call(self, method, path, body=None, *, role=None, customer=None):
         headers = {"HTTP_AUTHORIZATION": f"Service {settings.KENT_SERVICE_TOKEN}"}
@@ -42,11 +46,19 @@ class Api(TestCase):
         hidden = Product.objects.create(id="prd_hidden", handle="hidden", title_ar="مخفي", status="Hidden", category="crystal")
         Variant.objects.create(id="v_hidden", product=hidden, price=100, inventory=5, tracker="local")
 
+    def emailed_code(self, email):
+        """The 6-digit code in the latest email to this address."""
+        message = [m for m in mail.outbox if m.to == [email.strip().lower()]][-1]
+        return re.search(r"\b\d{6}\b", message.body).group()
+
     def register(self, email="mohamed@example.com"):
+        """Create an account and confirm its email with the emailed code."""
         r = self.call("post", "/api/v1/customers/register", {
             "email": email, "password": "Kent-Strong-Pass-2026", "firstName": "محمد", "lastName": "علي",
         })
-        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(r.status_code, 202, r.content)
+        r = self.call("post", "/api/v1/customers/verify", {"email": email, "code": self.emailed_code(email)})
+        self.assertEqual(r.status_code, 200, r.content)
         return r.json()["customer"]["id"]
 
     address = {"name": "محمد علي", "phone": "01000000000", "line1": "12 شارع التحرير",
@@ -72,11 +84,12 @@ class AccountTests(Api):
         response = self.call("post", "/api/v1/customers/register", {
             **payload, "email": " Test.User+Store@example.com ", "phone": "+٢٠ (١٢) ٣٤٥٦-٧٨٩٠",
         })
-        self.assertEqual(response.status_code, 201, response.content)
-        customer = response.json()["customer"]
-        self.assertEqual(customer["email"], "test.user+store@example.com")
-        self.assertEqual(customer["phone"], "01234567890")
-        self.assertFalse(customer["emailVerified"])
+        self.assertEqual(response.status_code, 202, response.content)
+        self.assertEqual(response.json()["verification"]["email"], "test.user+store@example.com")
+        customer = Customer.objects.get()
+        self.assertEqual(customer.email, "test.user+store@example.com")
+        self.assertEqual(customer.phone, "01234567890")
+        self.assertFalse(customer.email_verified)
 
     def test_register_login_and_lockout(self):
         bad = self.call("post", "/api/v1/customers/register", {"email": "x", "password": "123", "firstName": ""})
@@ -706,9 +719,10 @@ class GoogleSignInTests(Api):
     def test_unverified_password_account_is_joined_only_after_a_new_password(self):
         # Someone registered this Gmail address with a password but never
         # proved it is theirs: Google sign-in must not reuse that password.
-        cid = self.call("post", "/api/v1/customers/register", {
+        self.assertEqual(self.call("post", "/api/v1/customers/register", {
             "email": "mona@gmail.com", "password": "Squatter-Pass-2026", "firstName": "x",
-        }).json()["customer"]["id"]
+        }).status_code, 202)
+        cid = str(Customer.objects.get(email="mona@gmail.com").pk)
         r, _ = self.callback()
         self.assertEqual(r.json()["status"], "password")
         peek = self.call("post", "/api/v1/customers/google/pending", {"pending": r.json()["pending"]}).json()
@@ -751,6 +765,32 @@ class CustomerDeletionTests(Api):
         self.assertIn(quiet, listed)
         self.assertEqual(listed[buyer]["orders"], 0)
         self.assertTrue(Customer.objects.get(pk=buyer).is_active)
+
+    def test_staff_set_a_new_password_for_a_customer_who_forgot_it(self):
+        from catalog.models import AuditEntry
+
+        cid = self.register()
+        Customer.objects.filter(pk=cid).update(failed_logins=3)
+        path = f"/api/v1/customers/{cid}/password"
+        # Signed-out callers and customers cannot; a weak password is refused.
+        self.assertEqual(self.call("post", path, {"password": "New-Kent-Pass-2026"}).status_code, 403)
+        self.assertEqual(
+            self.call("post", path, {"password": "New-Kent-Pass-2026"}, customer=cid).status_code, 403)
+        weak = self.call("post", path, {"password": "123"}, role="ADMIN")
+        self.assertEqual((weak.status_code, weak.json()["code"]), (400, "invalid"))
+        missing = "00000000-0000-0000-0000-000000000000"
+        self.assertEqual(self.call("post", f"/api/v1/customers/{missing}/password",
+                                   {"password": "New-Kent-Pass-2026"}, role="ADMIN").status_code, 404)
+
+        r = self.call("post", path, {"password": "New-Kent-Pass-2026"}, role="ADMIN")
+        self.assertEqual(r.status_code, 200, r.content)
+        login = lambda p: self.call("post", "/api/v1/customers/login",
+                                    {"email": "mohamed@example.com", "password": p})
+        self.assertEqual(login("Kent-Strong-Pass-2026").status_code, 401)
+        self.assertEqual(login("New-Kent-Pass-2026").status_code, 200)
+        entry = AuditEntry.objects.get(entity="customer", entity_id=cid)
+        self.assertEqual((entry.action, entry.role), ("password", "ADMIN"))
+        self.assertNotIn("New-Kent-Pass-2026", json.dumps(entry.payload))
 
     def test_only_super_admin_deletes_and_orders_stay(self):
         from catalog.models import AuditEntry

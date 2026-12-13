@@ -26,6 +26,16 @@ export const backendEnv = () => ({
   DATABASE_URL: `sqlite:///${backendDatabase.replaceAll("\\", "/")}`,
   KENT_SERVICE_TOKEN: serviceToken,
   KENT_DEBUG: "true",
+  // Never send real email from tests: messages are written as files, and
+  // test accounts at example.com skip the emailed confirmation code.
+  KENT_EMAIL_BACKEND: "django.core.mail.backends.filebased.EmailBackend",
+  KENT_EMAIL_FILE_PATH: path.join(dataDir, "emails"),
+  KENT_TEST_AUTOVERIFY_DOMAIN: "example.com",
+  KENT_EMAIL_CODES: "true",
+  KENT_EXTRA_EMAIL_DOMAINS: "example.com,example.org",
+  EMAIL_HOST: "",
+  EMAIL_HOST_USER: "",
+  EMAIL_HOST_PASSWORD: "",
 });
 // The only entries the harness creates inside the runtime directory.
 export const runtimeEntries = ["data", "frontend", "playwright", "unit"];

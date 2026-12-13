@@ -2303,3 +2303,47 @@
 .drawer .actionButtons :global(.button.secondary):hover {
   background: #fbf1e5;
 }
+
+/* Customers: set a new password */
+.passwordRow {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #8a5a2b;
+  cursor: pointer;
+}
+.passwordRow:hover,
+.passwordRow:focus-visible {
+  border-color: #ead7c2;
+  background: #f8efe4;
+}
+.rowAction {
+  white-space: nowrap;
+}
+.passwordForm {
+  display: grid;
+  gap: 12px;
+}
+.passwordForm label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+.passwordForm > button[type="button"] {
+  justify-self: start;
+}
+.passwordShown {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8efe4;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  user-select: all;
+}

@@ -181,58 +181,7 @@ export default function SupportingPage({
     </form>
   );
   let content: React.ReactNode;
-  if (["login", "register", "forgot-password", "reset-password"].includes(page))
-    content = (
-      <div className="auth-panel">
-        <span className="notice">{t.preview}</span>
-        <p>{previewNote}</p>
-        {form(
-          [
-            ...(page === "register"
-              ? [{ label: t.name, type: "text", auto: "name" }]
-              : []),
-            ...(page !== "reset-password"
-              ? [{ label: t.email, type: "email", auto: "email" }]
-              : []),
-            ...(["register", "login", "reset-password"].includes(page)
-              ? [
-                  {
-                    label: t.password,
-                    type: "password",
-                    auto:
-                      page === "login" ? "current-password" : "new-password",
-                  },
-                ]
-              : []),
-          ],
-          title,
-        )}
-        {["login", "register"].includes(page) && (
-          <>
-            <button className="button secondary" disabled>
-              Google · {locale === "ar" ? "غير مهيأ" : "Not configured"}
-            </button>
-            <p className="muted">
-              {locale === "ar"
-                ? "التحقق من الحساب واستعادة كلمة المرور ينتظران ربط خدمة المصادقة."
-                : "Account verification and recovery require the authentication service."}
-            </p>
-          </>
-        )}
-        <div className="auth-links">
-          <Link href={`${base}/login`}>
-            {titles.login[locale === "ar" ? 0 : 1]}
-          </Link>
-          <Link href={`${base}/register`}>
-            {titles.register[locale === "ar" ? 0 : 1]}
-          </Link>
-          <Link href={`${base}/forgot-password`}>
-            {titles["forgot-password"][locale === "ar" ? 0 : 1]}
-          </Link>
-        </div>
-      </div>
-    );
-  else if (page === "checkout")
+  if (page === "checkout")
     content = (
       <div className="auth-panel">
         <span className="notice">{t.preview}</span>

@@ -1104,6 +1104,7 @@ export default function Admin({
                 key={sectionVisit}
                 locale={locale}
                 canDelete={can(access, "customers:delete")}
+                canSetPassword={can(access, "customers:password")}
               />
             ) : section === "history" &&
               operations.find((op) => op.key === "history")?.scope ? (

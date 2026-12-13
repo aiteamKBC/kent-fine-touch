@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
 from django.utils import timezone
@@ -19,6 +20,7 @@ from catalog.records import record_audit
 
 from .contact import address_values
 from .models import Address, Customer, Order, OrderCounter, OrderEvent, OrderItem, Payment, Source
+from .paymob_gateway import CARD_METHOD, configuration
 
 MAX_LINES = 50
 MAX_QUANTITY = 99
@@ -41,10 +43,10 @@ class CheckoutError(Exception):
 
 
 def payment_methods():
-    """Enabled payment methods. Only methods that actually work are listed:
-    cash on delivery needs no provider. Card, wallet, InstaPay and
-    installment methods stay off until their providers are connected."""
-    return [m for m in getattr(settings, "KENT_PAYMENT_METHODS", ["cod"]) if m == "cod"]
+    methods = [m for m in settings.KENT_PAYMENT_METHODS if m == "cod"]
+    if configuration():
+        methods.append(CARD_METHOD)
+    return methods
 
 
 def tracked(variant: Variant) -> bool:
@@ -202,6 +204,8 @@ def place_order(customer: Customer, payload: dict) -> tuple[Order, bool]:
     if key:
         existing = Order.objects.filter(customer=customer, idempotency_key=key).first()
         if existing:
+            if existing.payment_method != payload.get("paymentMethod"):
+                raise CheckoutError("order_changed", "This checkout already used another payment method", status=409)
             return existing, False
     method = payload.get("paymentMethod")
     if method not in payment_methods():
@@ -215,6 +219,7 @@ def place_order(customer: Customer, payload: dict) -> tuple[Order, bool]:
     customization_total = Decimal(0)
     order = Order.objects.create(
         number=next_number(), customer=customer, payment_method=method,
+        status=Order.Status.AWAITING_PAYMENT if method == CARD_METHOD else Order.Status.PENDING,
         shipping_address=address, notes=notes, placed_at=now,
         contact={
             "name": " ".join(p for p in [customer.first_name, customer.last_name] if p),
@@ -277,8 +282,37 @@ def delete_customer(customer_id, *, actor: str, role: str):
     return {"id": str(customer_id), "orders": orders}
 
 
+@transaction.atomic
+def set_customer_password(customer_id, password: str, *, actor: str, role: str):
+    """A new password chosen by staff for a customer who forgot theirs (after
+    checking it is really them, on WhatsApp from the number on the account).
+    The password itself is never recorded; the audit log notes who set it."""
+    customer = Customer.objects.select_for_update().filter(pk=customer_id).first()
+    if not customer:
+        raise CheckoutError("not_found", "Customer not found", status=404)
+    customer.password = make_password(password)
+    customer.failed_logins = 0
+    customer.locked_until = None
+    customer.save(update_fields=["password", "failed_logins", "locked_until"])
+    record_audit("customer", str(customer.pk), {
+        "entity": "customer",
+        "id": str(customer.pk),
+        "action": "password",
+        "role": role,
+        "actor": actor,
+        "timestamp": timezone.now().isoformat(),
+        "customer": {
+            "name": " ".join(p for p in [customer.first_name, customer.last_name] if p),
+            "email": customer.email or "",
+            "phone": customer.phone,
+        },
+    })
+    return customer
+
+
 # ---------- Staff lifecycle ----------
 TRANSITIONS = {
+    "awaiting_payment": {"cancelled"},
     "pending": {"confirmed", "cancelled"},
     "confirmed": {"preparing", "cancelled"},
     "preparing": {"shipped", "cancelled"},
@@ -330,11 +364,16 @@ def change_status(order_number: int, status: str, *, actor: str, role: str, note
         raise CheckoutError("not_found", "Order not found", status=404)
     if version is not None:
         check_order_version(order, version)
+    if order.status == Order.Status.AWAITING_PAYMENT or (
+        status == Order.Status.CANCELLED and order.payment_method == CARD_METHOD
+        and order.payment_status in (Order.PaymentStatus.PAID, Order.PaymentStatus.PARTIALLY_REFUNDED)
+    ):
+        raise CheckoutError("online_payment", "Review the online payment before changing this order", status=409)
     return apply_status(order, status, actor=actor, role=role, note=note)
 
 
 def orders_in_staff_list(queryset):
-    return queryset.exclude(events__kind=ORDER_DELETED)
+    return queryset.exclude(status=Order.Status.AWAITING_PAYMENT).exclude(events__kind=ORDER_DELETED)
 
 
 def _last_archive_kind():
@@ -401,6 +440,11 @@ def delete_order_from_staff_list(order_number: int, *, actor: str, role: str):
     order = Order.objects.select_for_update().filter(number=order_number).first()
     if not order:
         raise CheckoutError("not_found", "Order not found", status=404)
+    if order.payment_method == CARD_METHOD and (
+        order.status == Order.Status.AWAITING_PAYMENT
+        or order.payment_status in (Order.PaymentStatus.PAID, Order.PaymentStatus.PARTIALLY_REFUNDED)
+    ):
+        raise CheckoutError("not_deletable", "Review the online payment before deleting this order", status=409)
     if order.status in NOT_DELETABLE:
         raise CheckoutError(
             "not_deletable", "Shipped, delivered or returned orders cannot be deleted", status=409
@@ -564,6 +608,8 @@ def mark_paid(order_number: int, *, actor: str, role: str, reference="", version
         raise CheckoutError("not_found", "Order not found", status=404)
     if version is not None:
         check_order_version(order, version)
+    if order.payment_method == CARD_METHOD:
+        raise CheckoutError("online_payment", "Paymob confirms card payments", status=409)
     if order.payment_status == "paid":
         raise CheckoutError("transition", "The order is already paid", status=409)
     if order.status in ("cancelled",):

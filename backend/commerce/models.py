@@ -78,6 +78,7 @@ class Address(models.Model):
 
 class Order(models.Model):
     class Status(models.TextChoices):
+        AWAITING_PAYMENT = "awaiting_payment"
         PENDING = "pending"
         CONFIRMED = "confirmed"
         PREPARING = "preparing"
@@ -228,6 +229,21 @@ class Payment(models.Model):
     class Meta:
         verbose_name = "دفعة"
         verbose_name_plural = "المدفوعات"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reference"],
+                condition=models.Q(method="paymob_card", kind="payment") & ~models.Q(reference=""),
+                name="unique_paymob_transaction",
+            ),
+        ]
+
+
+class PaymobCheckout(models.Model):
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="paymob_checkout")
+    provider_order_id = models.PositiveBigIntegerField(unique=True)
+    client_secret = models.TextField(editable=False)
+    integration_ids = models.JSONField()
+    expires_at = models.DateTimeField(db_index=True)
 
 
 
@@ -243,3 +259,31 @@ class SavedBag(models.Model):
     class Meta:
         verbose_name = "سلة محفوظة"
         verbose_name_plural = "السلال المحفوظة"
+
+
+class EmailCode(models.Model):
+    """A one-time 6-digit code sent to a customer's email.
+
+    "verify" proves a new account's email before it can sign in; "reset" lets
+    a customer who forgot their password choose a new one. Only a keyed hash
+    of the code is stored. A new code replaces the customer's earlier ones of
+    the same purpose; each code expires and allows a few wrong attempts.
+    """
+
+    class Purpose(models.TextChoices):
+        VERIFY = "verify", "Email verification"
+        RESET = "reset", "Password reset"
+
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="email_codes")
+    purpose = models.CharField(max_length=10, choices=Purpose.choices)
+    code_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "رمز بريد"
+        verbose_name_plural = "رموز البريد"
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["customer", "purpose", "created_at"])]
