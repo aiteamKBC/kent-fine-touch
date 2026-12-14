@@ -13,6 +13,10 @@
   --ink: #171717;
   --muted: #67645e;
   --line: #e5e0d9;
+  --button-primary: #884705;
+  --button-primary-hover: #a66325;
+  --button-selected: #f3e3d0;
+  --button-selected-hover: #ebd3b4;
   --font: var(--font-kent), Arial, sans-serif;
 }
 * {
@@ -171,9 +175,9 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: var(--button-fill, var(--ink));
+  background: var(--button-fill, var(--button-primary));
   color: white;
-  border: 1px solid var(--button-fill, var(--ink));
+  border: 1px solid var(--button-fill, var(--button-primary));
   border-radius: 4px;
   min-height: 48px;
   padding: 11px 25px;
@@ -181,13 +185,14 @@ svg {
   font-weight: 500;
 }
 .button:hover {
-  background: var(--button-fill, #333);
+  --button-fill: var(--button-primary-hover);
+  background: var(--button-fill);
   transform: translateY(-1px);
 }
 .button.secondary {
-  background: white;
-  color: var(--ink);
-  border-color: var(--line);
+  background: #fffcf8;
+  color: var(--button-primary);
+  border-color: #e6d9cb;
 }
 .button.secondary:hover {
   background: var(--cream);
@@ -1059,13 +1064,7 @@ small {
   inline-size: min(100%, calc(100vw - 2 * var(--checkout-gutter)));
   margin-block-start: 14px;
   margin-inline: auto;
-  border-color: var(--cart-accent);
   border-radius: 8px;
-  background: var(--cart-accent);
-}
-.summary .button[aria-disabled="false"]:hover {
-  border-color: #863807;
-  background: #863807;
 }
 .summary small {
   display: block;
@@ -3028,13 +3027,7 @@ small {
   min-height: 42px;
   min-width: 130px;
   padding-block: 8px;
-  border-color: #b4652d;
   border-radius: 10px;
-  background: #b4652d;
-}
-.contact-form-actions .button:hover:not(:disabled) {
-  border-color: #934f20;
-  background: #934f20;
 }
 .contact-form-error {
   margin: 0;

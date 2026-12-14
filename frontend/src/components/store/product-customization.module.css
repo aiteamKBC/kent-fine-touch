@@ -73,7 +73,7 @@
 .pick {
   flex: none;
   border-radius: 999px;
-  background: #3a2414;
+  background: var(--button-primary);
   color: #fff;
   font-weight: 700;
 }
@@ -81,8 +81,9 @@
   padding: 10px 20px;
   font-size: 0.9rem;
 }
-.open:hover {
-  background: #24160c;
+.open:hover:not(:disabled),
+.save:hover:not(:disabled) {
+  background: var(--button-primary-hover);
 }
 .summaryActions {
   display: flex;
@@ -182,11 +183,7 @@
 .save {
   padding: 12px 26px;
   border-radius: 12px;
-  background: #b8520c;
   font-size: 1rem;
-}
-.save:hover {
-  background: #a84106;
 }
 
 /* Fields */

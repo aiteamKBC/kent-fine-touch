@@ -192,12 +192,8 @@
   margin-block-start: 4px;
   border-radius: 10px;
   border-color: transparent;
-  background: var(--bronze);
   font-size: 1rem;
   font-weight: 700;
-}
-.accessCard .authForm > :global(.button):hover {
-  background: #663e20;
 }
 .accessCard .authForm > :global(.button):disabled {
   opacity: 0.82;
@@ -1101,9 +1097,15 @@
   flex: 1 1 220px;
   color: #4a3b2e;
 }
-.removeConfirmButton.removeConfirmButton {
+.removeConfirmButton.removeConfirmButton,
+.cancelOrder.cancelOrder {
   background: #8f3a26;
   border-color: #8f3a26;
+}
+.removeConfirmButton:hover:not(:disabled),
+.cancelOrder:hover:not(:disabled) {
+  background: #7f2217;
+  border-color: #7f2217;
 }
 .itemPhoto {
   display: grid;
@@ -1400,23 +1402,6 @@
   outline: 2px solid var(--or-accent);
   outline-offset: 2px;
 }
-.primaryAction.primaryAction {
-  border-color: var(--or-accent);
-  background: var(--or-accent);
-  color: #fff;
-}
-.primaryAction.primaryAction:hover {
-  border-color: #8f5322;
-  background: #8f5322;
-}
-.outlineAction.outlineAction {
-  border-color: #dccbb7;
-  background: #fff;
-  color: var(--or-ink);
-}
-.outlineAction.outlineAction:hover {
-  background: var(--or-tint);
-}
 .cancelAction {
   min-block-size: 44px;
   margin-inline-start: auto;
@@ -1632,9 +1617,15 @@
   min-block-size: 36px;
 }
 .orderPickerCategories button[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
+  background: var(--button-selected);
+  border-color: var(--button-selected);
+  color: var(--button-primary);
+}
+@media (hover: hover) {
+  .orderPickerCategories button[aria-pressed="true"]:hover {
+    background: var(--button-selected-hover);
+    border-color: var(--button-selected-hover);
+  }
 }
 .orderPickerGrid {
   display: grid;
@@ -2201,16 +2192,9 @@
 .placeOrder.placeOrder {
   inline-size: 100%;
   min-block-size: 44px;
-  border-color: var(--co-accent);
   border-radius: 12px;
-  background: var(--co-accent);
-  color: #fff;
   font-size: 0.94rem;
   font-weight: 700;
-}
-.placeOrder.placeOrder:hover:not(:disabled) {
-  border-color: #8f5322;
-  background: #8f5322;
 }
 .assure {
   display: grid;

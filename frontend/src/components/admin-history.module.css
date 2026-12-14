@@ -31,11 +31,6 @@
   font-size: 0.82rem;
   font-weight: 600;
 }
-.period .on {
-  border-color: #1c1916;
-  background: #1c1916;
-  color: #fff;
-}
 .custom {
   display: inline-flex;
   flex-wrap: wrap;
@@ -261,14 +256,19 @@
   background: #fffdfa;
   color: #3b2a1e;
 }
-.surface .period > button:hover {
+.surface .period > button:not(.on):hover {
   background: #f8eee2;
 }
-.surface .period .on,
-.surface .period .on:hover {
-  border-color: var(--admin-espresso);
-  background: var(--admin-espresso);
-  color: #fff;
+.surface .period .on {
+  border-color: var(--button-selected);
+  background: var(--button-selected);
+  color: var(--button-primary);
+}
+@media (hover: hover) {
+  .surface .period .on:hover {
+    border-color: var(--button-selected-hover);
+    background: var(--button-selected-hover);
+  }
 }
 .surface .cards div {
   border-color: var(--admin-border-soft);

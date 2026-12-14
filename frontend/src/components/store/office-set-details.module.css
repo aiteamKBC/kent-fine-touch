@@ -132,12 +132,12 @@
   padding-inline: 14px;
   min-width: max-content;
   white-space: nowrap;
-  background: var(--detail-orange);
+  background: var(--button-primary);
   color: white;
   font-weight: 700;
 }
 .add:hover:enabled {
-  background: #a84106;
+  background: var(--button-primary-hover);
 }
 .add:disabled {
   opacity: 0.5;

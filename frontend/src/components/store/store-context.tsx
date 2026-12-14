@@ -101,10 +101,11 @@ export function StoreProvider({
     bag.current = { cart, wishlist };
   }, [cart, wishlist]);
   const syncAccount = useCallback(async () => {
-    const r = await fetch("/api/account/bag", { cache: "no-store" }).catch(
-      () => null,
-    );
-    if (!r?.ok) {
+    const r = await fetch("/api/account/bag", {
+      cache: "no-store",
+      headers: { "X-Kent-Guest-Ok": "1" },
+    }).catch(() => null);
+    if (!r?.ok || r.status === 204) {
       setMode("guest");
       return;
     }

@@ -6,9 +6,9 @@
   --admin-muted: #695344;
   --admin-bronze: #a66b32;
   --admin-bronze-deep: #8f4f13;
-  --admin-action: #884705;
-  --admin-action-hover: #a66325;
-  --admin-champagne: #f3e3d0;
+  --admin-action: var(--button-primary);
+  --admin-action-hover: var(--button-primary-hover);
+  --admin-champagne: var(--button-selected);
   --admin-border: #e6d9cb;
   --admin-border-soft: #eee2d5;
   --admin-shadow: 0 10px 26px #6b45201a, 0 2px 5px #6b45200d;
@@ -21,13 +21,6 @@
   --admin-gutter: clamp(18px, 2.3vw, 38px);
   --admin-sidebar-width: clamp(236px, 15.5vw, 260px);
   --admin-header-height: 76px;
-}
-
-.workspace :global(.button):not(:global(.secondary)) {
-  --button-fill: var(--admin-action);
-}
-.workspace :global(.button):not(:global(.secondary)):hover:not(:disabled) {
-  --button-fill: var(--admin-action-hover);
 }
 
 .topbar {

@@ -218,6 +218,7 @@
   background: #9b2c1f;
 }
 .dangerButton:hover:enabled {
+  border-color: #7f2217;
   background: #7f2217;
 }
 

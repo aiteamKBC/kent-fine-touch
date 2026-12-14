@@ -712,9 +712,15 @@
   font-weight: 700;
 }
 .storefront .catalog-categories a[aria-current="page"] {
-  border-color: var(--kft-dark);
-  background: var(--kft-dark);
-  color: white;
+  border-color: var(--button-selected);
+  background: var(--button-selected);
+  color: var(--button-primary);
+}
+@media (hover: hover) {
+  .storefront .catalog-categories a[aria-current="page"]:hover {
+    border-color: var(--button-selected-hover);
+    background: var(--button-selected-hover);
+  }
 }
 .storefront .catalog-categories a:not([aria-current]):hover,
 .storefront .catalog-filter-toggle:hover,

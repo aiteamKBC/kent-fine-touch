@@ -122,7 +122,7 @@ test("staff configure WhatsApp and storefront pages share the floating link", as
     await store.goto(`${base}/ar/products`);
     await expect(widget).toBeInViewport();
     const mobilePosition = await widget.boundingBox();
-    expect(mobilePosition).toMatchObject({ x: 24, y: 844 - 28 - 46 });
+    expect(mobilePosition).toMatchObject({ x: 14, y: 844 - 16 - 40 });
     await store.locator(".storefront").evaluate((element) => {
       element.setAttribute("dir", "ltr");
     });
