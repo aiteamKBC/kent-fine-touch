@@ -27,6 +27,18 @@ export async function GET(
   const isPublic = await publicUploadReferenced(url);
   if (!isPublic && !can(await staffAccess(), "products:read"))
     return notFound();
+  // Live site: the browser loads the file straight from Supabase Storage.
+  const direct = mediaStorage().publicUrl(name);
+  if (direct)
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: direct,
+        "Cache-Control": isPublic
+          ? "public, max-age=86400"
+          : "private, no-store",
+      },
+    });
   const bytes = await mediaStorage().get(name);
   if (!bytes) return notFound();
   return new Response(new Uint8Array(bytes), {

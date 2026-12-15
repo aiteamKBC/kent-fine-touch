@@ -1,21 +1,15 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import path from "node:path";
 import sharp, { type OutputInfo } from "sharp";
 import { sniff } from "./sniff";
-import { contentTypes, LocalMediaStorage, type MediaStorage } from "./storage";
+import { contentTypes, storageFor, type MediaStorage } from "./storage";
 
 // Files customers attach to an order (a company logo for personalization).
-// Kept apart from product media: never public, never swept by the product
-// upload cleanup, readable by staff only (app/order-files/[name]).
-let instance: MediaStorage | undefined;
+// Kept apart from product media: never public (private Supabase bucket
+// order-files on the live site), never swept by the product upload cleanup,
+// readable by staff only (app/order-files/[name]).
 export function orderFiles(): MediaStorage {
-  if (instance) return instance;
-  const dataRoot = process.env.KENT_DATA_DIR
-    ? path.resolve(process.env.KENT_DATA_DIR)
-    : path.join(process.cwd(), "../database/local");
-  instance = new LocalMediaStorage(path.join(dataRoot, "order-files"));
-  return instance;
+  return storageFor("orders");
 }
 export const maxLogoBytes = 1024 * 1024;
 

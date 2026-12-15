@@ -53,6 +53,44 @@ test("staff upload, replace and delete the home page video", async ({
     buffer: Buffer.from("mov"),
   });
   await expect(panel.getByRole("alert")).toContainText("حوّل الفيديو إلى MP4");
+  // The conversion guide opens by itself, and again from the error.
+  const guide = page.getByRole("dialog", {
+    name: "تحويل الفيديو إلى صيغة مناسبة",
+  });
+  await expect(guide).toBeVisible();
+  await expect(guide.getByRole("link", { name: "handbrake.fr" })).toHaveAttribute(
+    "href",
+    "https://handbrake.fr",
+  );
+  await guide.getByRole("button", { name: "حسنًا" }).click();
+  await expect(guide).toBeHidden();
+  await panel.getByRole("button", { name: "طريقة التحويل" }).click();
+  await expect(guide).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(guide).toBeHidden();
+
+  // H.265 (HEVC) MP4: refused by the server (many browsers cannot play it),
+  // with the same guide. A minimal MP4 whose movie box names an hvc1 track.
+  const box = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(8 + body.length);
+    head.write(type, 4, "latin1");
+    return Buffer.concat([head, body]);
+  };
+  const hevc = Buffer.concat([
+    box("ftyp", Buffer.from("isom\0\0\x02\0isomiso2", "latin1")),
+    box("mdat", Buffer.alloc(64)),
+    box("moov", box("trak", box("stsd", Buffer.from("\0\0\0\0\0\0\0\x01\0\0\0\x10hvc1\0\0\0\0", "latin1")))),
+  ]);
+  await panel.getByLabel("رفع فيديو").setInputFiles({
+    name: "render.mp4",
+    mimeType: "video/mp4",
+    buffer: hevc,
+  });
+  await expect(panel.getByRole("alert")).toContainText("H.265 (HEVC)");
+  await expect(guide).toBeVisible();
+  await guide.getByRole("button", { name: "إغلاق" }).click();
+  await expect(guide).toBeHidden();
   await panel.getByLabel("عنوان فوق الفيديو (اختياري)").fill("طقم مكتب ليلك");
   await panel.getByLabel("رفع فيديو").setInputFiles({
     name: "set.webm",

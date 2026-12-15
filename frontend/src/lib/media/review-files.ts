@@ -1,21 +1,14 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import path from "node:path";
 import sharp from "sharp";
 import { sniff } from "./sniff";
-import { contentTypes, LocalMediaStorage, type MediaStorage } from "./storage";
+import { contentTypes, storageFor, type MediaStorage } from "./storage";
 
 // Screenshots of genuine customer reviews, uploaded by staff and shown on the
 // storefront (app/review-images/[name]). Kept apart from product media and
-// customer order files.
-let instance: MediaStorage | undefined;
+// customer order files (Supabase bucket review-images on the live site).
 export function reviewFiles(): MediaStorage {
-  if (instance) return instance;
-  const dataRoot = process.env.KENT_DATA_DIR
-    ? path.resolve(process.env.KENT_DATA_DIR)
-    : path.join(process.cwd(), "../database/local");
-  instance = new LocalMediaStorage(path.join(dataRoot, "review-files"));
-  return instance;
+  return storageFor("reviews");
 }
 export const maxReviewBytes = 5 * 1024 * 1024;
 export const reviewImageName = /^[a-f0-9]{64}\.webp$/;

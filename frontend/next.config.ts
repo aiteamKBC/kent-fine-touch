@@ -16,7 +16,29 @@ if (existsSync(sharedEnv)) {
   }
 }
 
+// Live site (KENT_MEDIA_STORAGE=supabase, never in tests): product photos
+// imported from Shopify are not deployed with the site but kept in Supabase
+// Storage, so /media/<file> sends the browser there. Mirrors
+// supabaseConfig() in src/lib/media/storage.ts; read when the site is built.
+const supabaseMedia =
+  process.env.KENT_MEDIA_STORAGE === "supabase" &&
+  !process.env.KENT_DATA_DIR &&
+  process.env.KENT_SUPABASE_URL
+    ? `${process.env.KENT_SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/public/product-images/media`
+    : null;
+
 const config: NextConfig = {
+  async redirects() {
+    return supabaseMedia
+      ? [
+          {
+            source: "/media/:file([a-f0-9]+\\.(?:jpg|png|webp|gif|avif))",
+            destination: `${supabaseMedia}/:file`,
+            permanent: false,
+          },
+        ]
+      : [];
+  },
   poweredByHeader: false,
   serverExternalPackages: ["sanitize-html", "cheerio"],
   devIndicators: false,

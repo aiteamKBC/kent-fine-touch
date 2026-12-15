@@ -1,6 +1,7 @@
 import {
   readVideo,
   videoName,
+  videoPublicUrl,
   videoSize,
   videoTypes,
 } from "@/lib/media/home-videos";
@@ -18,6 +19,14 @@ export async function GET(
   const match = videoName.exec(name);
   const missing = new Response("Not found", { status: 404 });
   if (!match) return missing;
+  // Live site: the player streams straight from Supabase (which serves byte
+  // ranges itself).
+  const direct = videoPublicUrl(name);
+  if (direct)
+    return new Response(null, {
+      status: 302,
+      headers: { Location: direct, "Cache-Control": "public, max-age=86400" },
+    });
   const size = await videoSize(name);
   if (size === null) return missing;
   const headers = {

@@ -13,7 +13,12 @@ import type { AuditAction } from "./audit";
 import { backend, BackendError, revalidatingCache } from "./backend";
 import { withKinds } from "./media/classification";
 import { mainImage, thumbnailUrl, uploadPattern } from "./media/images";
-import { mediaStorage } from "./media/storage";
+import {
+  deliveryUrl,
+  importedMedia,
+  mediaStorage,
+  supabaseConfig,
+} from "./media/storage";
 import { officeContents, officePublicCopy } from "./office-sets/server";
 import {
   collectionKeys,
@@ -92,10 +97,7 @@ export async function adminCatalog(): Promise<AdminProduct[]> {
     });
 }
 export async function publicCatalog(): Promise<PublicProduct[]> {
-  const media = await cachedJson<Record<string, string>>(
-    "media.json",
-    () => ({}),
-  ).catch(() => ({}) as Record<string, string>);
+  const media = await mediaMap();
   return (await allProducts())
     .filter(isPublic)
     .map(publicProduct)
@@ -104,11 +106,11 @@ export async function publicCatalog(): Promise<PublicProduct[]> {
       // Kinds resolve from the source URL, before the local copy is swapped in.
       images: withKinds(p.images).map((i) => ({
         ...i,
-        url: media[i.url] || i.url,
+        url: deliveryUrl(media[i.url] || i.url),
       })),
       variants: p.variants.map((v) => ({
         ...v,
-        image: media[v.image] || v.image,
+        image: deliveryUrl(media[v.image] || v.image),
       })),
     }));
 }
@@ -165,10 +167,44 @@ let writeQueue: Promise<void> = Promise.resolve();
 export async function collectionOrders(): Promise<CollectionOrders> {
   return (await collectionsCache.get()).orders;
 }
+// Index of product photos imported from Shopify: source URL -> /media/<file>.
+// Locally it is database/local/media.json; on the live site the same index is
+// read from Supabase (media/index.json) and refreshed every ten minutes. When
+// it cannot be read, the last good copy is kept (or none: images then load
+// from their source URL).
+const mediaIndexTtl = 10 * 60 * 1000;
+let remoteMediaIndex:
+  | { at: number; value: Promise<Record<string, string>> }
+  | undefined;
+let lastGoodMediaIndex: Record<string, string> = {};
 async function mediaMap(): Promise<Record<string, string>> {
-  return cachedJson<Record<string, string>>("media.json", () => ({})).catch(
-    () => ({}) as Record<string, string>,
-  );
+  const config = supabaseConfig();
+  if (!config)
+    return cachedJson<Record<string, string>>("media.json", () => ({})).catch(
+      () => ({}) as Record<string, string>,
+    );
+  if (remoteMediaIndex && Date.now() - remoteMediaIndex.at < mediaIndexTtl)
+    return remoteMediaIndex.value;
+  const value = fetch(
+    `${config.url}/storage/v1/object/${importedMedia.bucket}/${importedMedia.prefix}index.json`,
+    {
+      headers: { apikey: config.key, Authorization: `Bearer ${config.key}` },
+      cache: "no-store",
+    },
+  )
+    .then(async (res) => {
+      if (!res.ok) throw new Error(`media index ${res.status}`);
+      lastGoodMediaIndex = (await res.json()) as Record<string, string>;
+      return lastGoodMediaIndex;
+    })
+    .catch((e) => {
+      console.error("Could not read the media index from Supabase", e);
+      // Try again on the next request rather than after ten minutes.
+      remoteMediaIndex = undefined;
+      return lastGoodMediaIndex;
+    });
+  remoteMediaIndex = { at: Date.now(), value };
+  return value;
 }
 export type AdminCollectionItem = {
   id: string;

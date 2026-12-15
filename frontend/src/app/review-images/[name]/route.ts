@@ -10,6 +10,13 @@ export async function GET(
   const { name } = await params;
   const missing = new Response("Not found", { status: 404 });
   if (!reviewImageName.test(name)) return missing;
+  // Live site: the browser loads the screenshot straight from Supabase.
+  const direct = reviewFiles().publicUrl(name);
+  if (direct)
+    return new Response(null, {
+      status: 302,
+      headers: { Location: direct, "Cache-Control": "public, max-age=86400" },
+    });
   const bytes = await reviewFiles().get(name);
   if (!bytes) return missing;
   return new Response(new Uint8Array(bytes), {

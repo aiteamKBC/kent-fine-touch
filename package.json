@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.tools.json && npm run typecheck --workspace frontend",
     "import:products": "tsx migration/shopify/import.ts",
     "media:download": "tsx migration/shopify/download-media.ts",
+    "media:sync-supabase": "tsx migration/supabase/sync-media.ts",
     "test": "tsx --test tests/*.test.ts tests/seo/*.test.ts tests/localization/*.test.ts tests/localization-review/*.test.ts",
     "test:browser": "playwright test",
     "backend:migrate": "cd backend && .venv\\Scripts\\python.exe manage.py migrate",

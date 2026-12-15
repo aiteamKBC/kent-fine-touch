@@ -210,3 +210,105 @@
   justify-self: start;
   margin-block-end: 0;
 }
+
+/* How to convert an unsupported video (opens after an HEVC or MOV refusal).
+   Same look as the review editor dialog. */
+.helpLink {
+  margin-inline-start: 8px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.dialog {
+  inline-size: min(520px, calc(100% - 32px));
+  max-inline-size: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: #fffaf4;
+  color: inherit;
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 40%);
+}
+.dialog::backdrop {
+  background: rgb(28 20 14 / 45%);
+}
+.dialog > header,
+.dialog > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+}
+.dialog > header {
+  border-block-end: 1px solid #eadccb;
+}
+.dialog > header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.dialog > footer {
+  justify-content: flex-end;
+  border-block-start: 1px solid #eadccb;
+  background: #f6ebdf;
+}
+.close {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+}
+.close:hover {
+  background: #f3e6d7;
+}
+.helpBody {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  line-height: 1.8;
+}
+.helpBody p {
+  margin: 0;
+  color: #5e544a;
+}
+.helpBody ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 22px;
+  list-style: decimal;
+}
+.helpBody li {
+  display: list-item;
+  padding-inline-start: 4px;
+}
+.helpBody li::marker {
+  color: var(--admin-action);
+  font-weight: 700;
+}
+.helpBody a {
+  color: var(--admin-action);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.helpBody kbd {
+  padding: 1px 6px;
+  border: 1px solid #eadccb;
+  border-radius: 6px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.88em;
+  white-space: nowrap;
+}
+.ok {
+  padding: 10px 26px;
+  border-radius: 12px;
+  background: var(--admin-action);
+  color: #fff;
+  font-weight: 700;
+}
+.ok:hover {
+  background: var(--admin-action-hover);
+}

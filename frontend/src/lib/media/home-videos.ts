@@ -3,13 +3,41 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, stat, unlink } from "node:fs/promises";
 import { open } from "node:fs/promises";
 import path from "node:path";
+import {
+  homeVideoArea,
+  SupabaseMediaStorage,
+  supabaseConfig,
+} from "./storage";
 
 // The home page video, uploaded by staff and served publicly at
 // /home-videos/<name> (with range requests, so players can seek).
 // Videos are stored as uploaded: they are checked by content, not re-encoded.
-export const maxVideoBytes = 200 * 1024 * 1024;
+// On the live site (KENT_MEDIA_STORAGE=supabase) the file is kept in
+// Supabase Storage and /home-videos/<name> redirects there; otherwise, and in
+// tests, it stays on disk under home-videos.
+export const maxVideoBytes = 100 * 1024 * 1024;
 export const videoName = /^[a-f0-9]{64}\.(mp4|webm)$/;
 export const videoTypes = { mp4: "video/mp4", webm: "video/webm" } as const;
+
+let remoteStorage: SupabaseMediaStorage | null | undefined;
+function remote() {
+  if (remoteStorage !== undefined) return remoteStorage;
+  const config = supabaseConfig();
+  remoteStorage = config
+    ? new SupabaseMediaStorage(
+        config,
+        homeVideoArea.bucket,
+        homeVideoArea.prefix,
+        true,
+        videoName,
+      )
+    : null;
+  return remoteStorage;
+}
+// Direct Supabase address on the live site, null when served from disk.
+export function videoPublicUrl(name: string) {
+  return remote()?.publicUrl(name) ?? null;
+}
 
 function root() {
   const dataRoot = process.env.KENT_DATA_DIR
@@ -36,7 +64,39 @@ function sniffVideo(bytes: Buffer): "mp4" | "webm" | null {
   return null;
 }
 
+// H.265 (HEVC) MP4s do not play in many browsers. Looks for the HEVC sample
+// entry ("hvc1"/"hev1") in the file's "moov" box, wherever it is placed.
+async function isHevc(file: string) {
+  const handle = await open(file, "r");
+  try {
+    const { size } = await handle.stat();
+    const header = Buffer.alloc(16);
+    for (let at = 0; at + 8 <= size; ) {
+      await handle.read(header, 0, 16, at);
+      let length = header.readUInt32BE(0);
+      const type = header.subarray(4, 8).toString("latin1");
+      let skip = 8;
+      if (length === 1) {
+        length = Number(header.readBigUInt64BE(8));
+        skip = 16;
+      } else if (length === 0) length = size - at;
+      if (length < skip) return false;
+      if (type === "moov") {
+        const box = Buffer.alloc(Math.min(length - skip, 64 * 1024 * 1024));
+        await handle.read(box, 0, box.length, at + skip);
+        return box.includes("hvc1", 0, "latin1") || box.includes("hev1", 0, "latin1");
+      }
+      at += length;
+    }
+    return false;
+  } finally {
+    await handle.close();
+  }
+}
+
 export async function removeVideo(name: string) {
+  const storage = remote();
+  if (storage) return storage.remove(name);
   try {
     await unlink(file(name));
   } catch (e) {
@@ -97,7 +157,17 @@ export async function storeVideoStream(body: ReadableStream<Uint8Array>) {
     if (!size) throw new VideoFileError("size");
     const format = sniffVideo(head);
     if (!format) throw new VideoFileError("type");
+    if (format === "mp4" && (await isHevc(temp)))
+      throw new VideoFileError("codec");
     const name = `${hash.digest("hex")}.${format}`;
+    const storage = remote();
+    if (storage) {
+      // Live site: the checked file goes to Supabase; the temporary copy is
+      // removed below.
+      if (!(await storage.exists(name)))
+        await storage.putFile(name, temp, videoTypes[format]);
+      return name;
+    }
     try {
       await stat(file(name));
     } catch {
