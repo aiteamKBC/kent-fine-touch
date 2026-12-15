@@ -31,13 +31,6 @@
     transform 250ms ease;
 }
 
-/* Out of the way while the page scrolls. */
-.away {
-  opacity: 0;
-  transform: translateY(12px) scale(0.9);
-  pointer-events: none;
-}
-
 .button > img {
   inline-size: calc(var(--whatsapp-size) / 2);
   block-size: auto;
@@ -81,8 +74,5 @@
 @media (prefers-reduced-motion: reduce) {
   .button {
     transition: none;
-  }
-  .away {
-    transform: none;
   }
 }
