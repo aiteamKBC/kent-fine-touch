@@ -1,7 +1,6 @@
-"use client";
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "@/lib/navigation";
+import { useRouter, useSearchParams } from "@/lib/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -606,6 +605,7 @@ export function AuthForm({
   // A new (or not yet confirmed) email: the emailed-code step.
   const [pending, setPending] = useState<{
     email: string;
+    password: string;
     wait: number;
   } | null>(null);
   const emailId = useId();
@@ -635,6 +635,7 @@ export function AuthForm({
         <VerifyEmail
           locale={locale}
           email={pending.email}
+          password={pending.password}
           wait={pending.wait}
           onBack={() => setPending(null)}
           onDone={async () => {
@@ -706,7 +707,7 @@ export function AuthForm({
           ) {
             setShowPassword(false);
             setBusy(false);
-            setPending(result.data.verification);
+            setPending({ ...result.data.verification, password });
             return;
           }
           if (!result.ok) {

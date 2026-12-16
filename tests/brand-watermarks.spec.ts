@@ -166,6 +166,8 @@ test("staff Arabic and English use the same physical corners and delegate to the
   await page.goto(`${base}/kent_admin`);
   const dashboard = page.locator('[data-brand-watermarks="admin-dashboard"]');
   await expect(dashboard).toBeVisible();
+  // The figures load after the page appears; measure once they are in.
+  await expect(page.getByText("جارٍ التحميل…")).toHaveCount(0);
   expect(
     (await pair(page.locator(".admin-main"))).every(
       (p) => p.content === "none",
@@ -174,7 +176,14 @@ test("staff Arabic and English use the same physical corners and delegate to the
   const arabic = await pair(dashboard);
   await page.getByRole("button", { name: "English", exact: true }).click();
   await expect(page.locator(".admin-app")).toHaveAttribute("dir", "ltr");
-  expect(await pair(dashboard)).toEqual(arabic);
+  // The anchored corners (top/right of the first bird, bottom/left of the
+  // second) must match; the opposite offsets follow the dashboard's height,
+  // which changes when English text wraps differently.
+  const anchored = (birds: Awaited<ReturnType<typeof pair>>) =>
+    birds.map(({ top, bottom, ...rest }, i) =>
+      i === 0 ? { ...rest, top } : { ...rest, bottom },
+    );
+  expect(anchored(await pair(dashboard))).toEqual(anchored(arabic));
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: test.info().outputPath("admin-english.png") });
 });

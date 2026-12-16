@@ -2,18 +2,21 @@ import json
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from catalog.models import AuditEntry, Product, Variant
+from kent import browser_session as sessions
 
 from .models import StaffProfile
 
 PASSWORD = "Kent-Staff-Pass-2026"
+SITE = "http://testserver"
 
 
 def signed_in(user):
-    """Headers the frontend server sends for a signed-in staff account."""
-    return {"X-Kent-Staff-Id": str(user.pk), "X-Kent-Staff-Session": user.get_session_auth_hash()}
+    """The signed staff cookie a browser holds once `user` has signed in
+    (with the account's current session key)."""
+    return sessions.staff_cookie_value(user)
 
 
 def staff(username, role, active=True):
@@ -24,62 +27,94 @@ def staff(username, role, active=True):
 
 
 class Api(TestCase):
-    def call(self, method, path, body=None, **headers):
-        extra = {"HTTP_AUTHORIZATION": f"Service {settings.KENT_SERVICE_TOKEN}"}
-        extra.update({f"HTTP_{k.upper().replace('-', '_')}": v for k, v in headers.items()})
+    def call(self, method, path, body=None, session=None, origin=SITE, **headers):
+        """A browser request: only the staff cookie given (none by default),
+        and this site's Origin on changes."""
+        self.client.cookies.clear()
+        if session:
+            self.client.cookies[sessions.STAFF_COOKIE] = session
+        extra = {f"HTTP_{k.upper().replace('-', '_')}": v for k, v in headers.items()}
+        if origin and method not in ("get", "head", "options"):
+            extra["HTTP_ORIGIN"] = origin
         return getattr(self.client, method)(
             path, data=json.dumps(body) if body is not None else None,
             content_type="application/json", **extra,
         )
+
+    def as_preview(self, role, method, path, body=None):
+        """The development role preview (DEBUG, on localhost): a role with no
+        staff account."""
+        local = {"HTTP_HOST": "localhost", "HTTP_ORIGIN": "http://localhost"}
+        with override_settings(DEBUG=True, ALLOWED_HOSTS=["localhost", "testserver"]):
+            self.client.cookies.clear()
+            started = self.client.post("/api/preview-session", data=json.dumps({"role": role}),
+                                       content_type="application/json", **local)
+            self.assertEqual(started.status_code, 200, started.content)
+            return getattr(self.client, method)(
+                path, data=json.dumps(body) if body is not None else None,
+                content_type="application/json", **local,
+            )
 
 
 class StaffLoginTests(Api):
     def test_login_by_username_or_email_and_lockout(self):
         ahmed = staff("ahmed", "SUPER_ADMIN")
         staff("old", "ADMIN", active=False)
-        ok = self.call("post", "/api/v1/staff/login", {"username": "AHMED", "password": PASSWORD})
-        self.assertEqual(ok.json()["session"], ahmed.get_session_auth_hash())
+        ok = self.call("post", "/api/staff/login", {"username": "AHMED", "password": PASSWORD})
+        # The sign-in is the signed cookie, never a value in the reply.
+        self.assertEqual(set(ok.json()), {"staff"})
+        self.assertEqual(self.client.get("/api/staff/me").json()["staff"]["id"], ahmed.pk)
         signed_in = ok.json()["staff"]
         self.assertIn("staff:write", signed_in.pop("permissions"))
         self.assertEqual(signed_in, {
             "id": ahmed.pk, "username": "ahmed", "name": "ahmed", "email": "ahmed@kent.test", "role": "SUPER_ADMIN",
         })
         self.assertEqual(
-            self.call("post", "/api/v1/staff/login", {"username": "ahmed@kent.test", "password": PASSWORD}).status_code, 200
+            self.call("post", "/api/staff/login", {"username": "ahmed@kent.test", "password": PASSWORD}).status_code, 200
         )
         # Deactivated accounts and unknown users get the same answer as a wrong password.
         for body in ({"username": "old", "password": PASSWORD}, {"username": "nobody", "password": "x"}):
-            r = self.call("post", "/api/v1/staff/login", body)
+            r = self.call("post", "/api/staff/login", body)
             self.assertEqual((r.status_code, r.json()["code"]), (401, "credentials"))
         for _ in range(5):
-            self.call("post", "/api/v1/staff/login", {"username": "ahmed", "password": "wrong"})
+            self.call("post", "/api/staff/login", {"username": "ahmed", "password": "wrong"})
         self.assertEqual(
-            self.call("post", "/api/v1/staff/login", {"username": "ahmed", "password": PASSWORD}).status_code, 429
+            self.call("post", "/api/staff/login", {"username": "ahmed", "password": PASSWORD}).status_code, 429
         )
-        # Customers' service calls cannot reach it without the service token.
-        self.assertEqual(self.client.post("/api/v1/staff/login", {}).status_code, 401)
+        # A POST that does not come from this site is refused.
+        self.assertEqual(self.call("post", "/api/staff/login", {}, origin=None).status_code, 403)
+        self.assertEqual(self.call("post", "/api/staff/login", {"username": "ahmed", "password": PASSWORD},
+                                   origin="https://evil.example").status_code, 403)
 
-    def test_role_comes_from_the_account_not_the_header(self):
+    def test_role_comes_from_the_account(self):
         sara = staff("sara", "ADMIN")
-        me = self.call("get", "/api/v1/staff/me", **signed_in(sara), **{"X-Kent-Staff-Role": "SUPER_ADMIN"})
+        # Old identity headers mean nothing; the role is the stored one.
+        me = self.call("get", "/api/staff/me", session=signed_in(sara), **{"X-Kent-Staff-Role": "SUPER_ADMIN"})
         self.assertEqual(me.json()["staff"]["role"], "ADMIN")
-        # Admin-only actions still follow the stored role.
-        self.assertEqual(self.call("get", "/api/v1/orders", **signed_in(sara)).status_code, 200)
+        self.assertEqual(self.call("get", "/api/admin/staff", session=signed_in(sara),
+                                   **{"X-Kent-Staff-Role": "SUPER_ADMIN"}).status_code, 403)
+        self.assertEqual(self.call("get", "/api/admin/orders", session=signed_in(sara)).status_code, 200)
         # A deactivated account loses access immediately.
         sara.is_active = False
         sara.save()
-        self.assertEqual(self.call("get", "/api/v1/orders", **signed_in(sara)).status_code, 401)
-        self.assertEqual(self.call("get", "/api/v1/staff/me", **{"X-Kent-Staff-Id": "999"}).status_code, 401)
+        self.assertEqual(self.call("get", "/api/admin/orders", session=signed_in(sara)).status_code, 403)
+        self.assertEqual(self.call("get", "/api/staff/me", session=signed_in(sara)).status_code, 401)
+        # The cookie of an account that no longer exists is worthless.
+        gone = staff("gone", "SUPER_ADMIN")
+        gone_cookie = signed_in(gone)
+        gone.delete()
+        self.assertEqual(self.call("get", "/api/staff/me", session=gone_cookie).status_code, 401)
         # A session from before a password change no longer works.
         sara.is_active = True
         sara.save()
         old = signed_in(sara)
         sara.set_password("Another-Staff-Pass-2026")
         sara.save()
-        self.assertEqual(self.call("get", "/api/v1/staff/me", **old).status_code, 401)
-        self.assertEqual(self.call("get", "/api/v1/staff/me", **signed_in(sara)).status_code, 200)
-        missing = {"X-Kent-Staff-Id": str(sara.pk)}
-        self.assertEqual(self.call("get", "/api/v1/staff/me", **missing).status_code, 401)
+        self.assertEqual(self.call("get", "/api/staff/me", session=old).status_code, 401)
+        self.assertEqual(self.call("get", "/api/staff/me", session=signed_in(sara)).status_code, 200)
+        # An unsigned cookie naming the account is ignored.
+        forged = json.dumps({"id": sara.pk, "session": sara.get_session_auth_hash()})
+        self.assertEqual(self.call("get", "/api/staff/me", session=forged).status_code, 401)
 
     def test_audit_names_the_person(self):
         sara = staff("sara", "ADMIN")
@@ -89,13 +124,7 @@ class StaffLoginTests(Api):
                            "limit": 40, "charge": 0, "preparation": {"ar": "", "en": ""}},
         )
         Variant.objects.create(id="v1", product=product, price=100)
-        from catalog.api import products_queryset
-        from catalog.records import to_record
-
-        record = to_record(products_queryset().get(pk="p1"), source="none")
-        record["title"]["ar"] = "طقم معدل"
-        r = self.call("put", "/api/v1/products/p1", {"action": "update", "product": record},
-                      **signed_in(sara))
+        r = self.call("post", "/api/admin/products", {"id": "p1", "action": "delete"}, session=signed_in(sara))
         self.assertEqual(r.status_code, 200, r.content)
         entry = AuditEntry.objects.get()
         self.assertEqual((entry.actor, entry.role), ("staff:sara", "ADMIN"))
@@ -145,21 +174,21 @@ class StaffManagementTests(Api):
 
     def as_(self, user, method, path, body=None):
         user.refresh_from_db()
-        return self.call(method, path, body, **signed_in(user))
+        return self.call(method, path, body, session=signed_in(user))
 
     def invite(self, email="new@kent.test", role="ADMIN", by=None):
-        return self.as_(by or self.ahmed, "post", "/api/v1/staff/invitations", {"email": email, "role": role})
+        return self.as_(by or self.ahmed, "post", "/api/admin/staff", {"email": email, "role": role})
 
     def test_only_super_admins_manage_staff(self):
         for method, path, body in (
-            ("get", "/api/v1/staff", None),
-            ("post", "/api/v1/staff/invitations", {"email": "x@kent.test", "role": "ADMIN"}),
-            ("post", f"/api/v1/staff/members/{self.ahmed.pk}", {"action": "deactivate"}),
+            ("get", "/api/admin/staff", None),
+            ("post", "/api/admin/staff", {"email": "x@kent.test", "role": "ADMIN"}),
+            ("post", f"/api/admin/staff/members/{self.ahmed.pk}", {"action": "deactivate"}),
         ):
             self.assertEqual(self.as_(self.sara, method, path, body).status_code, 403, path)
         # The development preview Admin is refused too.
-        self.assertEqual(self.call("get", "/api/v1/staff", **{"X-Kent-Staff-Role": "ADMIN"}).status_code, 403)
-        listed = self.as_(self.ahmed, "get", "/api/v1/staff").json()
+        self.assertEqual(self.as_preview("ADMIN", "get", "/api/admin/staff").status_code, 403)
+        listed = self.as_(self.ahmed, "get", "/api/admin/staff").json()
         self.assertEqual([m["username"] for m in listed["members"]], ["ahmed", "sara"])
         self.assertTrue(listed["members"][0]["self"])
         self.assertNotIn("password", json.dumps(listed))
@@ -180,36 +209,41 @@ class StaffManagementTests(Api):
         self.assertEqual(self.invite("not-an-email").status_code, 400)
         self.assertEqual(self.invite(role="EDITOR").status_code, 400)
 
-        shown = self.call("get", f"/api/v1/staff/invite/{token}").json()["invitation"]
+        shown = self.call("get", f"/api/staff/invite/{token}").json()["invitation"]
         self.assertEqual(shown, {"email": "mona@kent.test", "role": "SUPER_ADMIN", "invitedBy": "ahmed"})
         for bad in ("1.abc", f"{invitation['id']}.{'0' * 64}", "x", f"{token}0"):
-            self.assertEqual(self.call("get", f"/api/v1/staff/invite/{bad}").json()["code"], "invalid", bad)
+            self.assertEqual(self.call("get", f"/api/staff/invite/{bad}").json()["code"], "invalid", bad)
 
-        weak = self.call("post", f"/api/v1/staff/invite/{token}/accept", {"firstName": "", "password": "123"})
+        weak = self.call("post", f"/api/staff/invite/{token}", {"firstName": "", "password": "123"})
         self.assertEqual(set(weak.json()["fields"]), {"firstName", "password"})
-        accepted = self.call("post", f"/api/v1/staff/invite/{token}/accept",
+        accepted = self.call("post", f"/api/staff/invite/{token}",
                              {"firstName": "Mona", "lastName": "Ali", "password": "Kent-Mona-Pass-2026"})
         self.assertEqual(accepted.status_code, 201, accepted.content)
         mona = get_user_model().objects.get(email="mona@kent.test")
-        self.assertEqual(accepted.json()["session"], mona.get_session_auth_hash())
+        # The reply signs her in with the cookie (no session value in the reply).
+        self.assertEqual(set(accepted.json()), {"staff"})
+        self.assertIn(sessions.STAFF_COOKIE, accepted.cookies)
+        self.assertEqual(self.client.get("/api/staff/me").json()["staff"]["username"], "mona@kent.test")
         self.assertEqual((mona.staff.role, mona.get_full_name(), mona.is_superuser), ("SUPER_ADMIN", "Mona Ali", True))
         # Used once: the link now says so, and cannot make a second account.
-        again = self.call("post", f"/api/v1/staff/invite/{token}/accept",
+        again = self.call("post", f"/api/staff/invite/{token}",
                           {"firstName": "X", "password": "Kent-Mona-Pass-2026"})
         self.assertEqual((again.status_code, again.json()["code"]), (410, "used"))
         self.assertEqual(get_user_model().objects.filter(email__iexact="mona@kent.test").count(), 1)
         # She signs in with her email.
-        self.assertEqual(self.call("post", "/api/v1/staff/login",
+        self.assertEqual(self.call("post", "/api/staff/login",
                                    {"username": "mona@kent.test", "password": "Kent-Mona-Pass-2026"}).status_code, 200)
-        self.assertEqual(self.as_(self.ahmed, "get", "/api/v1/staff").json()["invitations"], [])
+        self.assertEqual(self.as_(self.ahmed, "get", "/api/admin/staff").json()["invitations"], [])
         actions = list(AuditEntry.objects.filter(entity="staff").values_list("action", "actor"))
         self.assertEqual(actions, [("invite", "staff:ahmed"), ("invite_accepted", "staff:mona@kent.test")])
 
     def test_a_cancelled_invitation_stops_working(self):
         invitation = self.invite().json()["invitation"]
-        self.assertEqual(self.as_(self.ahmed, "post", f"/api/v1/staff/invitations/{invitation['id']}/revoke").status_code, 200)
-        self.assertEqual(self.as_(self.ahmed, "post", f"/api/v1/staff/invitations/{invitation['id']}/revoke").status_code, 409)
-        gone = self.call("post", f"/api/v1/staff/invite/{invitation['token']}/accept",
+        self.assertEqual(self.as_(self.ahmed, "post", f"/api/admin/staff/invitations/{invitation['id']}",
+                                  {"action": "revoke"}).status_code, 200)
+        self.assertEqual(self.as_(self.ahmed, "post", f"/api/admin/staff/invitations/{invitation['id']}",
+                                  {"action": "revoke"}).status_code, 409)
+        gone = self.call("post", f"/api/staff/invite/{invitation['token']}",
                          {"firstName": "New", "password": "Kent-New-Pass-2026"})
         self.assertEqual((gone.status_code, gone.json()["code"]), (410, "revoked"))
         self.assertFalse(get_user_model().objects.filter(email="new@kent.test").exists())
@@ -217,7 +251,7 @@ class StaffManagementTests(Api):
         self.assertEqual(self.invite().status_code, 201)
 
     def test_roles_deactivation_unlock_and_password_reset(self):
-        path = f"/api/v1/staff/members/{self.sara.pk}"
+        path = f"/api/admin/staff/members/{self.sara.pk}"
         promoted = self.as_(self.ahmed, "post", path, {"action": "role", "role": "SUPER_ADMIN"})
         self.assertEqual(promoted.json()["member"]["role"], "SUPER_ADMIN")
         self.sara.refresh_from_db()
@@ -226,25 +260,25 @@ class StaffManagementTests(Api):
         # Deactivated: signed out at once, cannot sign in; reactivated: can.
         old_session = signed_in(self.sara)
         self.assertFalse(self.as_(self.ahmed, "post", path, {"action": "deactivate"}).json()["member"]["active"])
-        self.assertEqual(self.call("get", "/api/v1/orders", **old_session).status_code, 401)
+        self.assertEqual(self.call("get", "/api/staff/me", session=old_session).status_code, 401)
         login = {"username": "sara", "password": PASSWORD}
-        self.assertEqual(self.call("post", "/api/v1/staff/login", login).status_code, 401)
+        self.assertEqual(self.call("post", "/api/staff/login", login).status_code, 401)
         self.as_(self.ahmed, "post", path, {"action": "activate"})
-        self.assertEqual(self.call("post", "/api/v1/staff/login", login).status_code, 200)
+        self.assertEqual(self.call("post", "/api/staff/login", login).status_code, 200)
         # Locked after five wrong passwords; the Super Admin unlocks.
         for _ in range(5):
-            self.call("post", "/api/v1/staff/login", {"username": "sara", "password": "wrong"})
-        self.assertTrue(self.as_(self.ahmed, "get", "/api/v1/staff").json()["members"][1]["locked"])
-        self.assertEqual(self.call("post", "/api/v1/staff/login", login).status_code, 429)
+            self.call("post", "/api/staff/login", {"username": "sara", "password": "wrong"})
+        self.assertTrue(self.as_(self.ahmed, "get", "/api/admin/staff").json()["members"][1]["locked"])
+        self.assertEqual(self.call("post", "/api/staff/login", login).status_code, 429)
         self.assertFalse(self.as_(self.ahmed, "post", path, {"action": "unlock"}).json()["member"]["locked"])
-        self.assertEqual(self.call("post", "/api/v1/staff/login", login).status_code, 200)
+        self.assertEqual(self.call("post", "/api/staff/login", login).status_code, 200)
         # A new password: weak ones refused; it ends her open sessions.
         session = signed_in(self.sara)
         self.assertEqual(self.as_(self.ahmed, "post", path, {"action": "password", "password": "short"}).status_code, 400)
         self.assertEqual(self.as_(self.ahmed, "post", path,
                                   {"action": "password", "password": "Kent-Sara-New-2026"}).status_code, 200)
-        self.assertEqual(self.call("get", "/api/v1/orders", **session).status_code, 401)
-        self.assertEqual(self.call("post", "/api/v1/staff/login",
+        self.assertEqual(self.call("get", "/api/staff/me", session=session).status_code, 401)
+        self.assertEqual(self.call("post", "/api/staff/login",
                                    {"username": "sara", "password": "Kent-Sara-New-2026"}).status_code, 200)
         entries = AuditEntry.objects.filter(entity="staff")
         self.assertEqual(list(entries.values_list("action", flat=True)),
@@ -252,22 +286,23 @@ class StaffManagementTests(Api):
         self.assertNotIn("Kent-Sara-New-2026", json.dumps([e.payload for e in entries]))
 
     def test_no_self_lockout_and_always_one_super_admin(self):
-        mine = f"/api/v1/staff/members/{self.ahmed.pk}"
+        mine = f"/api/admin/staff/members/{self.ahmed.pk}"
         for body in ({"action": "deactivate"}, {"action": "role", "role": "ADMIN"},
                      {"action": "password", "password": "Kent-Ahmed-New-2026"}):
             self.assertEqual(self.as_(self.ahmed, "post", mine, body).json()["code"], "self")
-        # Even another Super Admin cannot remove the last active one.
-        self.assertEqual(self.call("post", mine, {"action": "deactivate"},
-                                   **{"X-Kent-Staff-Role": "SUPER_ADMIN"}).json()["code"], "last_super_admin")
-        self.assertEqual(self.call("post", mine, {"action": "role", "role": "ADMIN"},
-                                   **{"X-Kent-Staff-Role": "SUPER_ADMIN"}).json()["code"], "last_super_admin")
+        # Even someone else with the Super Admin role (here the development
+        # preview, which has no account) cannot remove the last active one.
+        self.assertEqual(self.as_preview("SUPER_ADMIN", "post", mine, {"action": "deactivate"}).json()["code"],
+                         "last_super_admin")
+        self.assertEqual(self.as_preview("SUPER_ADMIN", "post", mine,
+                                         {"action": "role", "role": "ADMIN"}).json()["code"], "last_super_admin")
         mona = staff("mona", "SUPER_ADMIN")
         self.assertEqual(self.as_(mona, "post", mine, {"action": "deactivate"}).status_code, 200)
         self.ahmed.refresh_from_db()
         self.assertFalse(self.ahmed.is_active)
 
     def test_staff_change_their_own_password(self):
-        path = "/api/v1/staff/me/password"
+        path = "/api/staff/password"
         wrong = self.as_(self.sara, "post", path, {"current": "nope", "new": "Kent-Sara-Own-2026"})
         self.assertEqual(wrong.json()["code"], "current")
         weak = self.as_(self.sara, "post", path, {"current": PASSWORD, "new": "12345678"})
@@ -275,12 +310,12 @@ class StaffManagementTests(Api):
         old = signed_in(self.sara)
         done = self.as_(self.sara, "post", path, {"current": PASSWORD, "new": "Kent-Sara-Own-2026"})
         self.assertEqual(done.status_code, 200)
-        self.sara.refresh_from_db()
-        self.assertEqual(done.json()["session"], self.sara.get_session_auth_hash())
-        self.assertEqual(self.call("get", "/api/v1/staff/me", **old).status_code, 401)
+        self.assertEqual(set(done.json()), {"staff"})
+        # This browser gets a fresh cookie and stays signed in; the old one ends.
+        self.assertEqual(self.client.get("/api/staff/me").status_code, 200)
+        self.assertEqual(self.call("get", "/api/staff/me", session=old).status_code, 401)
         # Without a staff account (development preview) there is nothing to change.
-        self.assertEqual(self.call("post", path, {"current": "x", "new": "y"},
-                                   **{"X-Kent-Staff-Role": "ADMIN"}).status_code, 401)
+        self.assertEqual(self.as_preview("ADMIN", "post", path, {"current": "x", "new": "y"}).status_code, 401)
 
 
 class SectionAccessTests(Api):
@@ -290,9 +325,9 @@ class SectionAccessTests(Api):
     as_ = StaffManagementTests.as_
 
     def test_an_admin_opens_only_the_granted_sections(self):
-        path = f"/api/v1/staff/members/{self.sara.pk}"
+        path = f"/api/admin/staff/members/{self.sara.pk}"
         # Existing Admins keep every section.
-        self.assertEqual(self.as_(self.ahmed, "get", "/api/v1/staff").json()["members"][1]["sections"],
+        self.assertEqual(self.as_(self.ahmed, "get", "/api/admin/staff").json()["members"][1]["sections"],
                          ["orders", "orders_status", "orders_payment", "customers", "products", "design", "reports"])
         none = self.as_(self.ahmed, "post", path, {"action": "role", "role": "ADMIN", "sections": []})
         self.assertEqual((none.status_code, none.json()["code"]), (400, "no_sections"))
@@ -300,13 +335,14 @@ class SectionAccessTests(Api):
         # order actions bring Orders with them.
         done = self.as_(self.ahmed, "post", path, {"action": "role", "role": "ADMIN", "sections": ["orders", "junk"]})
         self.assertEqual(done.json()["member"]["sections"], ["orders"])
-        me = self.as_(self.sara, "get", "/api/v1/staff/me").json()["staff"]
+        me = self.as_(self.sara, "get", "/api/staff/me").json()["staff"]
         self.assertEqual(me["permissions"], ["orders:read"])
-        self.assertEqual(self.as_(self.sara, "get", "/api/v1/orders").status_code, 200)
-        for method, route in (("get", "/api/v1/customers"), ("get", "/api/v1/history/transactions"),
-                              ("post", "/api/v1/orders/1/status"), ("post", "/api/v1/orders/1/paid")):
-            self.assertEqual(self.as_(self.sara, method, route, {} if method == "post" else None).status_code,
-                             403, route)
+        self.assertEqual(self.as_(self.sara, "get", "/api/admin/orders").status_code, 200)
+        for method, route, data in (("get", "/api/admin/customers", None),
+                                    ("get", "/api/admin/history/transactions", None),
+                                    ("post", "/api/admin/orders/1", {"action": "status", "status": "confirmed"}),
+                                    ("post", "/api/admin/orders/1", {"action": "paid"})):
+            self.assertEqual(self.as_(self.sara, method, route, data).status_code, 403, (route, data))
         with_actions = self.as_(self.ahmed, "post", path,
                                 {"action": "role", "role": "ADMIN", "sections": ["orders_payment"]})
         self.assertEqual(with_actions.json()["member"]["sections"], ["orders", "orders_payment"])
@@ -319,18 +355,18 @@ class SectionAccessTests(Api):
         self.assertEqual(actions, ["sections", "sections", "role"])
 
     def test_invited_admins_get_the_ticked_sections(self):
-        empty = self.as_(self.ahmed, "post", "/api/v1/staff/invitations",
+        empty = self.as_(self.ahmed, "post", "/api/admin/staff",
                          {"email": "new@kent.test", "role": "ADMIN", "sections": []})
         self.assertEqual(empty.json()["code"], "no_sections")
-        made = self.as_(self.ahmed, "post", "/api/v1/staff/invitations",
+        made = self.as_(self.ahmed, "post", "/api/admin/staff",
                         {"email": "new@kent.test", "role": "ADMIN", "sections": ["products", "reports"]})
         invitation = made.json()["invitation"]
         self.assertEqual(invitation["sections"], ["products", "reports"])
-        self.call("post", f"/api/v1/staff/invite/{invitation['token']}/accept",
+        self.call("post", f"/api/staff/invite/{invitation['token']}",
                   {"firstName": "New", "password": "Kent-New-Pass-2026"})
         new = get_user_model().objects.get(email="new@kent.test")
         self.assertEqual(new.staff.sections, ["products", "reports"])
-        self.assertEqual(self.as_(new, "get", "/api/v1/orders").status_code, 403)
+        self.assertEqual(self.as_(new, "get", "/api/admin/orders").status_code, 403)
 
 
 class DjangoAdministrationStaffTests(TestCase):
@@ -371,7 +407,7 @@ class DjangoAdministrationStaffTests(TestCase):
         # She signs in to the store administration with her email.
         api = Api()
         api.client = self.client_class()
-        r = api.call("post", "/api/v1/staff/login", {"username": "mona@kent.test", "password": "Kent-Mona-Pass-2026"})
+        r = api.call("post", "/api/staff/login", {"username": "mona@kent.test", "password": "Kent-Mona-Pass-2026"})
         self.assertEqual(r.json()["staff"]["permissions"],
                          ["customers:password", "customers:read", "orders:read"])
         # An email already used cannot make a second account.
@@ -413,9 +449,9 @@ class DjangoAdministrationStaffTests(TestCase):
         api = Api()
         api.client = self.client_class()
         for _ in range(2):
-            api.call("post", "/api/v1/staff/login", {"username": "sara", "password": "wrong"})
+            api.call("post", "/api/staff/login", {"username": "sara", "password": "wrong"})
         # Five wrong attempts across both doors lock the account at both.
-        self.assertEqual(api.call("post", "/api/v1/staff/login",
+        self.assertEqual(api.call("post", "/api/staff/login",
                                   {"username": "sara", "password": PASSWORD}).status_code, 429)
         promoted = self.sara.staff
         promoted.role = "SUPER_ADMIN"
@@ -428,7 +464,7 @@ class DjangoAdministrationStaffTests(TestCase):
                              {"password1": "Kent-Sara-New-2026", "password2": "Kent-Sara-New-2026",
                               "usable_password": "true"})
         self.assertEqual(r.status_code, 302)
-        self.assertEqual(api.call("get", "/api/v1/staff/me", **old).status_code, 401)
+        self.assertEqual(api.call("get", "/api/staff/me", session=old).status_code, 401)
         self.client.logout()
         self.assertTrue(self.client.login(username="sara", password="Kent-Sara-New-2026"))
         self.assertEqual(AuditEntry.objects.filter(entity="staff").get().action, "password_reset")

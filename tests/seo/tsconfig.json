@@ -11,5 +11,5 @@
     "incremental": false,
     "types": ["node"]
   },
-  "include": ["../../frontend/src/lib/seo/**/*.ts", "./*.test.ts"]
+  "include": ["../../frontend/src/lib/localization/**/*.ts", "../../frontend/src/lib/model.ts", "./*.test.ts"]
 }

@@ -175,7 +175,7 @@ test("uploads are validated, de-duplicated, cleaned of metadata and permission-c
     "/uploads/..%2F..%2Fpackage.json",
     `/uploads/${"0".repeat(64)}.png`,
   ]) {
-    // Next.js may refuse malformed paths itself (400); nothing is ever served.
+    // The server may refuse malformed paths itself (400); nothing is ever served.
     const status = (await request.get(`${base}${probe}`)).status();
     expect([400, 404], probe).toContain(status);
   }
@@ -266,8 +266,9 @@ test("saving enforces stored uploads, shares files safely and keeps dimension im
     expect((await anonymous.get(`${base}${photo}`)).status()).toBe(200);
     expect((await anonymous.get(`${base}${hidden}`)).status()).toBe(404);
     expect((await request.get(`${base}${hidden}`)).status()).toBe(200);
+    // The category page shows it (its data comes from the storefront catalog).
     const page = await (
-      await anonymous.get(`${base}/ar/category/accessories`)
+      await anonymous.get(`${base}/api/storefront/catalog`)
     ).text();
     expect(page).toContain(photo);
 

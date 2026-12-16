@@ -66,20 +66,21 @@ test("valid routes render and unnecessary trailing segments return 404", async (
 
 test("pages carry only the products they render", async ({ request }) => {
   const { active, hidden } = await fixture();
-  const home = await (await request.get(`${base}/ar`)).text();
+  // Each page's data comes from its own Django address (frontend/src/routes.tsx).
+  const text = async (url: string) => (await request.get(base + url)).text();
+  const home = await text("/api/storefront/home");
   expect(ids(home).size).toBeLessThanOrEqual(8);
   const product = active.find((p) => p.category === "office-sets")!;
-  const detail = await (
-    await request.get(
-      `${base}/ar/product/${encodeURIComponent(product.handle)}`,
-    )
-  ).text();
+  const detail = await text(
+    `/api/storefront/products/${encodeURIComponent(product.handle)}`,
+  );
   expect(ids(detail).size).toBeLessThanOrEqual(5); // the product + 4 related
   expect(ids(detail).has(product.id)).toBeTruthy();
-  for (const url of ["/ar/about", "/ar/cart", "/ar/login"])
-    expect(ids(await (await request.get(base + url)).text()).size, url).toBe(0);
+  // The page addresses themselves carry no product data.
+  for (const url of ["/ar", "/ar/about", "/ar/cart", "/ar/login"])
+    expect(ids(await text(url)).size, url).toBe(0);
   // Catalog pages send lightweight cards: no product descriptions.
-  const catalog = await (await request.get(`${base}/ar/products`)).text();
+  const catalog = await text("/api/storefront/catalog");
   expect(ids(catalog).size).toBe(active.length);
   const description = active
     .map((p) => p.description.ar.replace(/<[^>]+>/g, "").trim())

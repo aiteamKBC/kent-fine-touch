@@ -1,21 +1,16 @@
-from django.conf import settings
 from django.test import TestCase
-from rest_framework.test import APIClient
+
+from kent.testing import staff_client
 
 from .models import AuditEntry, SocialLinks
 
 
 class SocialLinksTests(TestCase):
-    public = "/api/v1/storefront/social-links"
-    admin = "/api/v1/social-links/settings"
+    public = "/api/storefront/social-links"
+    admin = "/api/admin/social-links"
 
     def staff(self, role):
-        client = APIClient()
-        client.credentials(
-            HTTP_AUTHORIZATION=f"Service {settings.KENT_SERVICE_TOKEN}",
-            HTTP_X_KENT_STAFF_ROLE=role,
-        )
-        return client
+        return staff_client(role)
 
     def test_defaults_permissions_and_saved_links(self):
         self.assertEqual(self.client.get(self.public).json(), {

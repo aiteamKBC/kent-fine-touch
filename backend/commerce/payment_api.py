@@ -1,6 +1,7 @@
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from catalog.records import iso, number
@@ -13,6 +14,7 @@ from .paymob_gateway import CARD_METHOD, configuration, signed_transaction
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def paymob_webhook(request):
     if isinstance(request.data, dict) and request.data.get("type") == "TOKEN":
         # The shop does not use saved cards.

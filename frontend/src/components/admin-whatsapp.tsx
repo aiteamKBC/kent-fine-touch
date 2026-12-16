@@ -1,4 +1,3 @@
-"use client";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Phone } from "lucide-react";

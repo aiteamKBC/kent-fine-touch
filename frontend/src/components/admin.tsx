@@ -1,4 +1,3 @@
-"use client";
 import {
   useCallback,
   useRef,
@@ -9,8 +8,8 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/navigation";
+import { useRouter } from "@/lib/navigation";
 import {
   Search,
   Plus,

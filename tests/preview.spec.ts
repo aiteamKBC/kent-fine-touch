@@ -34,6 +34,7 @@ test("public routes and API exclude hidden products; anonymous admin cannot read
   expect(await admin.text()).not.toContain(hidden.title.ar);
 });
 test("Admin mutations persist, default Active, enforce stock and hide direct public access", async ({
+  page,
   request,
 }) => {
   expect(
@@ -90,7 +91,9 @@ test("Admin mutations persist, default Active, enforce stock and hide direct pub
     expect(p.variants[0].price).toBe(1250);
     const visible = await request.get(`${base}/ar/product/${handle}`);
     expect(visible.status()).toBe(200);
-    expect(await visible.text()).toContain("نفد المخزون");
+    // The page renders in the browser, so look at it there.
+    await page.goto(`${base}/ar/product/${handle}`);
+    await expect(page.getByText("نفد المخزون").first()).toBeVisible();
     p = {
       ...p,
       status: "Hidden",

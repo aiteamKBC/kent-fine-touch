@@ -1,6 +1,4 @@
 node_modules/
-.next/
-out/
 dist/
 *.tsbuildinfo
 .env*
@@ -9,7 +7,7 @@ products_export*.csv
 migration/shopify/*.csv
 database/local/
 migration/shopify/reports/
-frontend/public/media/
+database/media/
 playwright-report/
 test-results/
 *.log

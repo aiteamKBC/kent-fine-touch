@@ -12,17 +12,17 @@ Each entry of `product.images` is:
 
 - `kind` is written only when staff overrode the reviewed classification in Admin › Products › edit › media. Absent means "use the review".
 - The array is stored product photos first, then dimension images, in staff order (`position` from 1).
-- Uploaded files use `/uploads/<sha256>.<jpg|png|webp>` (served by `app/uploads/[name]/route.ts`). They have no entry in the review files.
+- Uploaded files use `/uploads/<sha256>.<jpg|png|webp>` (served by Django, `backend/files/`). They have no entry in the review files.
 
 ## Resolution order
 
-`resolveImageKind(image)` in `frontend/src/lib/media/classification.ts` (server only):
+`resolve_kind(image)` in `backend/catalog/presentation.py`:
 
 1. `image.kind` when present (staff decision);
-2. the reviewed classification, from `lib/office-sets/image-classifications.json` or `lib/product-detail/media-review.json` (same key as today: the hash in a `/media/` name, otherwise SHA-256 of the URL);
+2. the reviewed classification, from `backend/catalog/data/image-classifications.json` or `backend/catalog/data/media-review.json` (same key as today: the hash in a `/media/` name, otherwise SHA-256 of the URL);
 3. otherwise `"product"`.
 
-The public catalog (`publicCatalog()` in `lib/data.ts`) already returns every image with its resolved `kind`, so page code can read `image.kind` directly.
+The public catalog (`GET /api/storefront/catalog`) already returns every image with its resolved `kind`, so page code can read `image.kind` directly.
 
 ## Current state of the product detail pages
 

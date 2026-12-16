@@ -6,20 +6,16 @@ import {
   type Page,
 } from "@playwright/test";
 import { base } from "./support/isolated";
-import { auditEntries, backendGet, backendSend } from "./support/backend";
+import { auditEntries, resetCollections, storedCollections } from "./support/backend";
 
 // Collection orders live in the isolated test backend. Every collection is
 // reset to its default order before and after this file.
 const headers = { Origin: base };
-const reset = async () => {
-  for (const key of ["office-sets", "accessories", "crystal"])
-    expect((await backendSend(`collections/${key}`, "DELETE")).ok).toBeTruthy();
-};
 type StoredOrders = {
   orders: Record<string, { ids: string[]; updatedBy: string }>;
 };
-test.beforeAll(reset);
-test.afterAll(reset);
+test.beforeAll(resetCollections);
+test.afterAll(resetCollections);
 
 type AdminCollection = {
   key: string;
@@ -48,8 +44,10 @@ const saveOrder = (request: APIRequestContext, data: unknown) =>
 async function openCollection(page: Page, name: string) {
   await page.goto(`${base}/kent_admin`);
   const menu = page.locator(".admin-menu");
+  const sections = page.getByRole("button", { name: "إظهار أقسام المنتجات" });
+  await expect(menu.or(sections).filter({ visible: true }).first()).toBeVisible();
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole("button", { name: "إظهار أقسام المنتجات" }).click();
+  await sections.click();
   await page.getByRole("button", { name: "المجموعات", exact: true }).click();
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(page.locator("li[data-id]").first()).toBeVisible();
@@ -157,7 +155,7 @@ test("Admin reorders a collection by dragging; the storefront follows", async ({
   await expect(page.getByText(/آخر حفظ/)).toBeVisible();
 
   // Persisted server-side by stable IDs, with an audit entry.
-  const stored = await backendGet<StoredOrders>("collections");
+  const stored = await storedCollections<StoredOrders>();
   const audit = (await auditEntries("collection", "office-sets")).filter(
     (e) => e.action === "reorder",
   );
@@ -260,6 +258,11 @@ test("touch: a long press picks a card up and dragging moves it", async ({
   await signIn(page.request);
   await openCollection(page, "ستاندات كريستال");
   const original = await ids(page);
+  // Keep both cards clear of the 80 px edges where dragging auto-scrolls.
+  await page
+    .locator("li[data-id]")
+    .first()
+    .evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 120));
   const from = (await page.locator("li[data-id]").nth(2).boundingBox())!;
   const to = (await page.locator("li[data-id]").first().boundingBox())!;
   const cdp = await context.newCDPSession(page);
@@ -450,8 +453,9 @@ test("a product added after saving is appended to the collection", async ({
     // price.
     expect(sets.saved).not.toBeNull();
     expect(sets.items.at(-1)!.id).toBe(id);
+    // The category page lists it (its data comes from the storefront catalog).
     const page = await (
-      await request.get(`${base}/ar/category/office-sets`)
+      await request.get(`${base}/api/storefront/catalog`)
     ).text();
     const position = page.indexOf("طقم اختبار ترتيب المجموعة");
     expect(position).toBeGreaterThan(-1);

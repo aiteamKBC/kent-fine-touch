@@ -1,4 +1,3 @@
-"use client";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Clock, ImageUp, PenLine, RefreshCw, X } from "lucide-react";

@@ -54,7 +54,7 @@ def tracked(variant: Variant) -> bool:
 
 
 def limited(variant: Variant) -> bool:
-    """Stock limits the quantity (frontend `maxQuantity`)."""
+    """Stock limits the quantity (the interface's `maxQuantity`)."""
     return bool(variant.tracker) and variant.policy != "continue"
 
 
@@ -105,7 +105,8 @@ def clean_personalization(product: Product, raw) -> dict:
         if key not in PERSONAL_FIELDS or not config.get(key):
             raise CheckoutError("personalization", f"Personalization field not offered: {key}")
         if key == "logo":
-            # The frontend server stores the logo and sends its private name.
+            # Checkout stores the logo first (store_logos) and passes its
+            # private name; a browser can never name a stored file itself.
             if not value.startswith("/order-files/"):
                 raise CheckoutError("personalization", "Invalid logo")
         elif len(value) > limit:

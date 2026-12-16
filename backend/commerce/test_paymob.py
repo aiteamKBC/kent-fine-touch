@@ -60,15 +60,15 @@ class PaymobCheckoutTests(Api):
         )
         encoded = "".join(json.dumps(v) if type(v) is bool else str(v) for v in values)
         signature = signature or hmac.new(b"example-callback-secret", encoded.encode(), hashlib.sha512).hexdigest()
-        return self.call("post", "/api/v1/paymob/webhook?" + urlencode({"hmac": signature}), {
+        return self.call("post", "/api/paymob/webhook?" + urlencode({"hmac": signature}), {
             "type": "TRANSACTION", "obj": obj,
         })
 
     def test_checkout_option_and_idempotent_reservation(self):
-        options = self.call("get", "/api/v1/checkout/options").json()
+        options = self.call("get", "/api/checkout/options").json()
         self.assertEqual(options["paymentMethods"], ["cod", "paymob_card"])
         with override_settings(PAYMOB_SECRET_KEY=""):
-            self.assertEqual(self.call("get", "/api/v1/checkout/options").json()["paymentMethods"], ["cod"])
+            self.assertEqual(self.call("get", "/api/checkout/options").json()["paymentMethods"], ["cod"])
             self.assertEqual(self.card_order().status_code, 400)
 
         with patch("commerce.paymob_gateway.create_intention", return_value=(50002, "test-intention")) as create:
@@ -82,7 +82,7 @@ class PaymobCheckoutTests(Api):
         self.assertIn("https://eg.checkout.paymob.com/", response.json()["checkoutUrl"])
         self.assertEqual(response.json()["checkoutUrl"], again.json()["checkoutUrl"])
         self.assertEqual(response.json()["order"]["status"], "awaiting_payment")
-        self.assertEqual(self.call("get", "/api/v1/orders/summary", role="ADMIN").json()["pending"], 0)
+        self.assertEqual(self.call("get", "/api/admin/orders/summary", role="ADMIN").json()["pending"], 0)
         self.brown.refresh_from_db()
         self.assertEqual(self.brown.inventory, 2)
 
@@ -98,7 +98,7 @@ class PaymobCheckoutTests(Api):
     def test_cash_checkout_and_payments_list_do_not_query_the_paymob_table(self):
         with CaptureQueriesContext(connection) as queries:
             placed = self.order(self.customer.id, self.items)
-            response = self.call("get", "/api/v1/payments", role="SUPER_ADMIN")
+            response = self.call("get", "/api/admin/payments", role="SUPER_ADMIN")
         self.assertEqual(placed.status_code, 201)
         self.assertEqual(response.status_code, 200)
         row = response.json()["payments"][0]
@@ -118,18 +118,21 @@ class PaymobCheckoutTests(Api):
         self.assertEqual(order.payment_status, "unpaid")
         self.assertEqual(order.payments.get().status, "failed")
         for action, body in (("paid", {}), ("status", {"status": "confirmed"}), ("delete", {"confirm": True})):
-            self.assertEqual(self.call("post", f"/api/v1/orders/{order.number}/{action}", body, role="SUPER_ADMIN").status_code, 409)
+            self.assertEqual(self.call("post", f"/api/admin/orders/{order.number}", {"action": action, **body}, role="SUPER_ADMIN").status_code, 409)
         self.assertEqual(self.notify().status_code, 200)
         self.assertEqual(self.notify().status_code, 200)
         order.refresh_from_db()
         self.assertEqual((order.status, order.payment_status), ("pending", "paid"))
         self.assertEqual((order.payments.count(), order.payments.get().reference), (1, "50003"))
-        alerts = self.call("get", "/api/v1/payments?alerts=1", role="SUPER_ADMIN").json()["alerts"]
+        alerts = self.call("get", "/api/admin/payments?alerts=1", role="SUPER_ADMIN").json()["alerts"]
         self.assertEqual([(a["number"], a["review"]) for a in alerts], [(order.number, False)])
-        rows = self.call("get", f"/api/v1/payments?q={order.number}", role="SUPER_ADMIN").json()["payments"]
+        rows = self.call("get", f"/api/admin/payments?q={order.number}", role="SUPER_ADMIN").json()["payments"]
         self.assertEqual([(p["number"], p["status"]) for p in rows], [(order.number, "succeeded")])
-        self.assertEqual(self.call("get", "/api/v1/payments", customer=self.customer.id).status_code, 403)
-        self.assertEqual(self.call("get", f"/api/v1/paymob/resume/{order.number}", customer=self.customer.id).json()["checkoutUrl"], None)
+        self.assertEqual(self.call("get", "/api/admin/payments", customer=self.customer.id).status_code, 403)
+        # Paid: "Complete payment" leads back to the order page, not to Paymob.
+        resumed = self.call("get", f"/api/paymob/resume/{order.number}", customer=self.customer.id)
+        self.assertEqual((resumed.status_code, resumed["Location"]),
+                         (303, f"/ar/order-confirmation?number={order.number}"))
 
     def test_expired_stock_and_late_payment_are_reconciled_separately(self):
         order = self.start()
@@ -142,7 +145,7 @@ class PaymobCheckoutTests(Api):
         order.refresh_from_db()
         self.assertEqual((order.status, order.payment_status), ("cancelled", "paid"))
         self.assertEqual(order.payments.get().status, Payment.Status.SUCCEEDED)
-        alerts = self.call("get", "/api/v1/payments?alerts=1", role="SUPER_ADMIN").json()["alerts"]
+        alerts = self.call("get", "/api/admin/payments?alerts=1", role="SUPER_ADMIN").json()["alerts"]
         self.assertTrue(alerts[0]["review"])
 
     def test_an_expired_link_does_not_block_a_new_card_checkout(self):

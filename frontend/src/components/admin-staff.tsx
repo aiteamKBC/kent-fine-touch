@@ -1,4 +1,3 @@
-"use client";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   Check,

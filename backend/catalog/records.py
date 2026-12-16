@@ -173,7 +173,7 @@ def record_audit(entity: str, entity_id: str, entry: dict) -> bool:
     return created
 
 
-# ---------- Field-level audit (port of frontend/src/lib/audit.ts) ----------
+# ---------- Field-level audit ----------
 IGNORED = {"source"}
 NESTED = {"title", "description", "customization", "attributes"}
 

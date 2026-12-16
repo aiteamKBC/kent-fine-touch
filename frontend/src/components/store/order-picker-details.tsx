@@ -1,4 +1,3 @@
-"use client";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { officeDetails } from "@/lib/localization/office-details";

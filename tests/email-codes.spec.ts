@@ -24,13 +24,19 @@ async function latestCode(email: string, after = "") {
         const mine = messages.filter((m) =>
           m.toLowerCase().includes(`to: ${email}`),
         );
-        const body = mine
-          .at(-1)
-          ?.split(/\r?\n\r?\n/)
-          .slice(1)
-          .join("\n");
-        found = body?.match(/(?<!\d)\d{6}(?!\d)/)?.[0] ?? "";
-        return found && found !== after ? found : "";
+        // File names order messages only to the second, so two codes sent
+        // in the same second can be listed either way: take the newest one
+        // that is not the code already used.
+        const codes = mine.map(
+          (m) =>
+            m
+              .split(/\r?\n\r?\n/)
+              .slice(1)
+              .join("\n")
+              .match(/(?<!\d)\d{6}(?!\d)/)?.[0] ?? "",
+        );
+        found = codes.filter((c) => c && c !== after).at(-1) ?? "";
+        return found;
       },
       { timeout: 15_000 },
     )
@@ -119,7 +125,7 @@ test("a forgotten password is replaced with the emailed code", async ({
   const first = await latestCode(email);
   const verify = await page.request.post(`${base}/api/account/verify`, {
     headers: { Origin: base },
-    data: { email, code: first },
+    data: { email, code: first, password },
   });
   expect(verify.status()).toBe(200);
   await page.context().clearCookies();

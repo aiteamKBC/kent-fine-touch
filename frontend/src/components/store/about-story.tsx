@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/navigation";
 import type { Locale } from "@/lib/model";
 
 type Chapter = { label: string; title: string; body: string[] };

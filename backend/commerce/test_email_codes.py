@@ -15,12 +15,12 @@ PASSWORD = "Kent-Strong-Pass-2026"
 
 class EmailCodeTests(Api):
     def sign_up(self, email="sara@example.org", **extra):
-        return self.call("post", "/api/v1/customers/register", {
+        return self.call("post", "/api/account/register", {
             "email": email, "password": PASSWORD, "firstName": "سارة", **extra,
         })
 
     def login(self, email="sara@example.org", password=PASSWORD):
-        return self.call("post", "/api/v1/customers/login", {"email": email, "password": password})
+        return self.call("post", "/api/account/login", {"email": email, "password": password})
 
     def test_a_new_account_signs_in_only_after_the_emailed_code(self):
         r = self.sign_up()
@@ -41,15 +41,15 @@ class EmailCodeTests(Api):
         self.assertEqual(self.login(password="wrong-pass-123").status_code, 401)
 
         wrong = "000000" if code != "000000" else "111111"
-        r = self.call("post", "/api/v1/customers/verify", {"email": "sara@example.org", "code": wrong})
+        r = self.call("post", "/api/account/verify", {"email": "sara@example.org", "code": wrong, "password": PASSWORD})
         self.assertEqual((r.status_code, r.json()["code"]), (400, "invalid"))
         # Arabic-Indic digits from an Arabic keyboard are accepted.
         arabic = code.translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
-        r = self.call("post", "/api/v1/customers/verify", {"email": "Sara@Example.org", "code": arabic})
+        r = self.call("post", "/api/account/verify", {"email": "Sara@Example.org", "code": arabic, "password": PASSWORD})
         self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(r.json()["customer"]["emailVerified"])
         # The code works once; the account now signs in normally.
-        r = self.call("post", "/api/v1/customers/verify", {"email": "sara@example.org", "code": code})
+        r = self.call("post", "/api/account/verify", {"email": "sara@example.org", "code": code, "password": PASSWORD})
         self.assertEqual(r.json()["code"], "verified")
         self.assertEqual(self.login().status_code, 200)
 
@@ -58,27 +58,27 @@ class EmailCodeTests(Api):
         code = self.emailed_code("sara@example.org")
         wrong = "000000" if code != "000000" else "111111"
         for _ in range(4):
-            self.call("post", "/api/v1/customers/verify", {"email": "sara@example.org", "code": wrong})
-        r = self.call("post", "/api/v1/customers/verify", {"email": "sara@example.org", "code": wrong})
+            self.call("post", "/api/account/verify", {"email": "sara@example.org", "code": wrong, "password": PASSWORD})
+        r = self.call("post", "/api/account/verify", {"email": "sara@example.org", "code": wrong, "password": PASSWORD})
         self.assertEqual(r.json()["code"], "attempts")
-        r = self.call("post", "/api/v1/customers/verify", {"email": "sara@example.org", "code": code})
+        r = self.call("post", "/api/account/verify", {"email": "sara@example.org", "code": code, "password": PASSWORD})
         self.assertEqual(r.json()["code"], "attempts")
 
         # A new code (after the one-minute wait) replaces the old one.
         EmailCode.objects.update(created_at=timezone.now() - timedelta(minutes=2))
-        r = self.call("post", "/api/v1/customers/verify/resend", {"email": "sara@example.org"})
+        r = self.call("post", "/api/account/verify/resend", {"email": "sara@example.org"})
         self.assertEqual(r.status_code, 200, r.content)
         fresh = self.emailed_code("sara@example.org")
         EmailCode.objects.filter(used_at__isnull=True).update(expires_at=timezone.now() - timedelta(seconds=1))
-        r = self.call("post", "/api/v1/customers/verify", {"email": "sara@example.org", "code": fresh})
+        r = self.call("post", "/api/account/verify", {"email": "sara@example.org", "code": fresh, "password": PASSWORD})
         self.assertEqual(r.json()["code"], "expired")
 
     def test_resending_waits_a_minute_and_hides_unknown_accounts(self):
         self.sign_up()
-        r = self.call("post", "/api/v1/customers/verify/resend", {"email": "sara@example.org"})
+        r = self.call("post", "/api/account/verify/resend", {"email": "sara@example.org"})
         self.assertEqual(r.status_code, 429)
         self.assertGreater(r.json()["wait"], 0)
-        r = self.call("post", "/api/v1/customers/verify/resend", {"email": "nobody@example.org"})
+        r = self.call("post", "/api/account/verify/resend", {"email": "nobody@example.org"})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
 
@@ -91,6 +91,28 @@ class EmailCodeTests(Api):
         customer = Customer.objects.get()
         self.assertEqual(customer.first_name, "سارة")
         self.assertEqual(self.login().status_code, 401)  # the first password is gone
+
+    def test_the_inbox_owner_keeps_their_own_password(self):
+        self.sign_up(password="Owner-Pass-2026x")
+        # A stranger registers the same address before it is confirmed.
+        self.sign_up(password="Stranger-Pass-2026", phone="01099999999")
+        code = self.emailed_code("sara@example.org")
+        # The code alone is not enough, and it is not used up.
+        r = self.call("post", "/api/account/verify", {"email": "sara@example.org", "code": code})
+        self.assertEqual(r.status_code, 400)
+        r = self.call("post", "/api/account/verify",
+                      {"email": "sara@example.org", "code": code, "password": "Owner-Pass-2026x"})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(Customer.objects.get().phone, "")
+        self.assertEqual(self.login(password="Stranger-Pass-2026").status_code, 401)
+        self.assertEqual(self.login(password="Owner-Pass-2026x").status_code, 200)
+
+    def test_registering_again_does_not_send_email_after_email(self):
+        for _ in range(3):
+            r = self.sign_up()
+            self.assertEqual(r.status_code, 202)
+            self.assertGreater(r.json()["verification"]["wait"], 0)
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_disposable_addresses_are_refused(self):
         for email in ("x@mailinator.com", "x@sub.yopmail.com", "x@temp-mail.org"):
@@ -109,25 +131,25 @@ class EmailCodeTests(Api):
         cid = self.register("hala@example.org")
         mail.outbox.clear()
         # Unknown addresses get the same answer and no email.
-        r = self.call("post", "/api/v1/customers/password/forgot", {"email": "nobody@example.org"})
+        r = self.call("post", "/api/account/password/forgot", {"email": "nobody@example.org"})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(mail.outbox), 0)
-        r = self.call("post", "/api/v1/customers/password/forgot", {"email": "Hala@example.org", "locale": "en"})
+        r = self.call("post", "/api/account/password/forgot", {"email": "Hala@example.org", "locale": "en"})
         self.assertEqual(r.status_code, 200)
         self.assertIn("password reset", mail.outbox[0].subject)
         code = self.emailed_code("hala@example.org")
 
-        weak = self.call("post", "/api/v1/customers/password/reset",
+        weak = self.call("post", "/api/account/password/reset",
                          {"email": "hala@example.org", "code": code, "password": "123"})
         self.assertEqual(weak.json()["code"], "invalid")
-        r = self.call("post", "/api/v1/customers/password/reset",
+        r = self.call("post", "/api/account/password/reset",
                       {"email": "hala@example.org", "code": code, "password": "Brand-New-Pass-2026"})
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.json()["customer"]["id"], cid)
         self.assertEqual(self.login("hala@example.org").status_code, 401)
         self.assertEqual(self.login("hala@example.org", "Brand-New-Pass-2026").status_code, 200)
         # The code was used up.
-        again = self.call("post", "/api/v1/customers/password/reset",
+        again = self.call("post", "/api/account/password/reset",
                           {"email": "hala@example.org", "code": code, "password": "Other-New-Pass-2026"})
         self.assertEqual(again.json()["code"], "expired")
 
@@ -141,7 +163,7 @@ class EmailCodeTests(Api):
 
     @override_settings(KENT_EMAIL_CODES=False)
     def test_without_an_email_account_customers_sign_in_straight_away(self):
-        r = self.call("get", "/api/v1/customers/codes")
+        r = self.call("get", "/api/account/codes")
         self.assertEqual(r.json(), {"enabled": False})
         r = self.sign_up("noor@gmail.com")
         self.assertEqual(r.status_code, 201, r.content)
@@ -156,7 +178,7 @@ class EmailCodeTests(Api):
             ("password/forgot", {"email": "noor@gmail.com"}),
             ("password/reset", {"email": "noor@gmail.com", "code": "123456", "password": PASSWORD}),
         ):
-            r = self.call("post", f"/api/v1/customers/{path}", body)
+            r = self.call("post", f"/api/account/{path}", body)
             self.assertEqual((r.status_code, r.json()["code"]), (503, "unavailable"), path)
         self.assertEqual(len(mail.outbox), 0)
 

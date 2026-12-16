@@ -1,7 +1,5 @@
-import { redirect } from "next/navigation";
 import type { Locale } from "@/lib/model";
-import { accountData } from "@/lib/account-data";
-import { AccountArea } from "./account";
+import { AccountArea, type Address, type Customer, type Order } from "./account";
 import styles from "./account.module.css";
 
 const titles: Record<string, [string, string]> = {
@@ -109,19 +107,23 @@ export function AccountShell({
   );
 }
 
-// Signed-in account area; signed-out visitors go to the sign-in page.
-export async function AccountPage({
+export type AccountData = {
+  customer: Customer;
+  addresses: Address[];
+  orders: Order[];
+};
+
+// Signed-in account area (the page's loader sends signed-out visitors to
+// the sign-in page).
+export function AccountPage({
   locale,
   tab,
+  data,
 }: {
   locale: Locale;
   tab: "profile" | "addresses" | "orders";
+  data: AccountData;
 }) {
-  const data = await accountData();
-  if (!data)
-    redirect(
-      `/${locale}/login?next=${tab === "orders" ? "account/orders" : "account"}`,
-    );
   return (
     <AccountShell
       locale={locale}

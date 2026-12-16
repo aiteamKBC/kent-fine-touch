@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/navigation";
 
 // The store's terms and conditions, written for the new site and approved
 // by the owner on 12 December 2026 (the Shopify store had none).

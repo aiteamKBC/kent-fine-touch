@@ -10,11 +10,9 @@ import {
   available,
   isPublic,
   publicProduct,
-  defaultCustomization,
   type Product,
 } from "../frontend/src/lib/model";
 import { can } from "../frontend/src/lib/permissions";
-import { productInput, resolveStatus } from "../frontend/src/lib/validation";
 test("supplied export reconciles, remains UTF-8 and has stable rerun identities", async () => {
   const csv = await readFile("migration/shopify/products_export_1.csv", "utf8");
   const a = parseCatalog(csv);
@@ -119,30 +117,4 @@ test("Admin roles keep scoped permissions; the removed Editor role has no access
   assert.ok(can("SUPER_ADMIN", "technical:write"));
   assert.equal(can(null, "products:read"), false);
 });
-test("new product status defaults to Active and negative source stock remains valid", () => {
-  const p = productInput.parse({
-    title: { ar: "منتج جديد", en: "" },
-    description: { ar: "", en: "" },
-    handle: "test-product",
-    category: "accessories",
-    images: [],
-    attributes: {},
-    variants: [
-      {
-        id: "v",
-        sku: "",
-        options: [],
-        price: 100,
-        inventory: -2,
-        tracker: "",
-        policy: "deny",
-        image: "",
-        incomplete: false,
-      },
-    ],
-    customization: defaultCustomization(),
-  });
-  assert.equal(p.status, undefined);
-  assert.equal(resolveStatus(p.status, undefined), "Active");
-  assert.equal(p.variants[0].inventory, -2);
-});
+// Product form validation (status, negative stock) moved to Django: backend/catalog/test_rules.py.

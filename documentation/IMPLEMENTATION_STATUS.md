@@ -1,8 +1,31 @@
 # Implementation status — 5 December 2026
 
+## Architecture now: React + Django — 16 December 2026
+
+The Next.js app is retired and deleted (owner decision, 15 December 2026; `documentation/REACT_MIGRATION.md`). The React app was built in `web/` and then took over the folder name `frontend/`:
+
+- **Interface:** `frontend/`, React 19 with Vite and React Router. It has no API, secret or server code. Each page loads its data from Django.
+- **Server:** Django in `backend/` owns every API, with one table in `backend/kent/api_routes.py` and all addresses under `/api/...`.
+  - Sign-in: its own signed cookies.
+  - Permissions: a view that names none is closed.
+  - Files: uploads and file addresses.
+  - Pages: each page address answers with the build's `index.html` and that page's title, description, image and JSON-LD.
+  - Search engines: `robots.txt` and the sitemap, with indexing switched off in code until launch.
+- **Removed:** the Next server's private path into Django, meaning the service token, the identity headers and `/api/v1`.
+- **Database:** Neon.
+- **Downloaded product photos:** in `database/media/`.
+- **Live site:** OpenLiteSpeed serves the React build, plus Django with no Node process (`documentation/DEPLOY_OPENLITESPEED.md`).
+- **Tests:**
+  - The browser suite runs on its own Django on port 3100, which serves a fresh React build. It passes in full.
+  - The Django tests call the API with cookies, as a browser does.
+  - The TypeScript unit tests import `frontend/src/lib`.
+- **Development:** `npm run dev` starts Django on port 8000 and the React app on port 3000.
+
+The dated sections below record how each feature was built. Where they name Next.js routes, server components or server-side files under `frontend/src/`, they mean the deleted Next.js app: the same behavior now lives in the React app in `frontend/` for the interface and in Django for the data, checks and pages.
+
 ## Working locally
 
-- Next.js **16.5.0** App Router, React **19.3.1**, TypeScript, Tailwind CSS **4.3.5**, npm workspaces and root lockfile. Per the owner's font preference, self-hosted **Tajawal** serves Arabic and Latin text throughout the storefront and administration, with local 400/500/700 font files and OFL license; original logo variants preserved in `assets/brand/` and original export preserved privately in `migration/shopify/`.
+- React **19.3.1** (Next.js App Router until 16 December 2026, now Vite and React Router), TypeScript, Tailwind CSS **4.3.5**, npm workspaces and root lockfile. Per the owner's font preference, self-hosted **Tajawal** serves Arabic and Latin text throughout the storefront and administration, with local 400/500/700 font files and OFL license; original logo variants preserved in `assets/brand/` and original export preserved privately in `migration/shopify/`.
 - The customer storefront is Arabic-only and RTL. Old English URLs redirect to the matching Arabic page with their query parameters. The staff language switch and stored bilingual content remain available, and public SEO advertises Arabic URLs only.
 - Homepage in approved order: hero, categories, products, story, customer reviews (only when staff have uploaded visible genuine reviews), why choose us; header/footer. No prohibited merchandising sections, metrics or fabricated promises.
 - All-product/category/detail routes, ordered image galleries, real options/variants, source HTML sanitized before display, source materials/color and source-provided dimensions/components in the description. Same-category related items only for known categories. Search, category/material/color/availability filters and price sorting.
@@ -91,17 +114,18 @@ While completing this step, an actual temporary Windows `EPERM` rename failure e
 
 ## Pending production scope
 
-NestJS, PostgreSQL, Prisma and S3-compatible media; real customer/staff sessions, email/password/Google, recovery/verification, order/inventory reservation logic, media upload validation/storage, approved CMS/policy copy, real reviews and English translation review. No essential logo or product-export asset is missing.
+Updated 16 December 2026. Already built: Django on Neon, staff and customer sign-in (password, Google, email codes), orders with stock, uploads with checks, Supabase Storage, Paymob cards, reviews and the home video. Still open before launch:
 
-All approved payments (COD, Visa/Mastercard, wallets/Vodafone Cash, InstaPay, installments) and shipping (fixed/region rates, integrations, estimates, free thresholds, tracking, unsupported zones, returns/exchanges) remain unconfigured. Further customer/address/order/collection/location/transaction/refund/shipment/review/content migration requires actual source data. No password/card transfer is assumed.
-
-The file adapter is a single-process local preview, not a production commerce database. Editorial overrides take precedence as complete product records; upstream changes to an edited product need deliberate reconciliation. Production concurrency, transactional money/stock, backups, secure identity and payment/shipping integrations must replace preview behavior before launch.
+- Deployment on Hostinger (OpenLiteSpeed, `documentation/DEPLOY_OPENLITESPEED.md`), with its own `backend/.env`, and `manage.py expire_paymob_checkouts` scheduled.
+- A mail account for email codes (they stay off until `EMAIL_HOST` is set).
+- Paymob: a sandbox card payment on the public test storefront before live mode. Wallets, InstaPay and installments are not set up; refunds and voids are reconciled by hand.
+- Shipping integrations and tracking (the store has no shipping fees).
+- Search-engine indexing stays off in code until the owner approves launch and the final domain.
+- English translation review, and migration of further Shopify data only where real source data exists.
 
 ## Run
 
-From project root: `npm.cmd run dev`. Store: http://127.0.0.1:3000/ar. Administration: http://127.0.0.1:3000/kent_admin.
-
-Official implementation references: https://nextjs.org/docs/app/getting-started/installation and https://tailwindcss.com/docs/installation/framework-guides/nextjs; installed-version Next.js guides were also read under `node_modules/next/dist/docs/` for cookies, route handlers, fonts and Proxy.
+From the project root: `npm run dev` (Django on port 8000, the React app on port 3000). Store: http://127.0.0.1:3000/ar. Administration: http://127.0.0.1:3000/kent_admin.
 
 ## SEO/localization integration — 2026-12-05
 
@@ -435,7 +459,7 @@ Design and content has a "فيديو الصفحة الرئيسية" card. Staff 
 - Returns page (`/returns` and `/policies/returns`): the owner's warranty terms (one year against manufacturing defects from purchase; repair or replacement by the company only; void if repaired elsewhere) replace the old order-lookup form.
 - Privacy policy (`/policies/privacy`, `privacy-policy.tsx`): the store's published Shopify privacy policy (Arabic, 12 December 2026) as supplied by the owner, with only the sentences about Shopify hosting and processing data removed, and the contact line pointing to the contact page.
 - Terms and conditions (`/policies/terms`, `terms-policy.tsx`): written for the new site (none existed on Shopify) and approved by the owner on 12 December 2026.
-- `backend/.env` (ignored by Git) holds the local settings and secrets; Django and Next.js both load it at startup, and real environment variables win. `backend/.env.example` lists every setting with no values. Production gets its own `backend/.env` on the server.
+- `backend/.env` (ignored by Git) holds the local settings and secrets; Django loads it at startup, and real environment variables win. `backend/.env.example` lists every setting with no values. Production gets its own `backend/.env` on the server.
 - Admin collections: opening or leaving a collection starts at the top of the page (phones previously opened the editor scrolled past its cards).
 - Tests: the Admin sidebar test checks that only granted sections show and none is locked; the checkout sign-up test waits for the form to be interactive before submitting.
 - Full suite run: 90 of 98 passed at first; the failures were the obsolete locked-item test, the collections scroll bug, a sign-up test timing issue and load-related flakes, all fixed or passing alone, except `tests/seo-localization.spec.ts` (`/ar/wishlist` now redirects and carries a canonical link), which belongs to the SEO work and was not changed.
@@ -463,7 +487,8 @@ Design and content has a "فيديو الصفحة الرئيسية" card. Staff 
 - **Switched off until an email account is set.** The codes are on only when `EMAIL_HOST` is filled in `backend/.env` (or `KENT_EMAIL_CODES=true/false` forces it). While off: registering signs the customer in straight away (the account stays "not confirmed"), an existing password account cannot be registered again (409), the code endpoints answer 503 `unavailable`, and `/forgot-password` points the customer to WhatsApp. `GET customers/codes` tells the storefront which state it is in.
 - **Known email providers only:** a password account must use gmail.com, yahoo.com, hotmail.com, outlook.com or icloud.com (`KENT_EMAIL_DOMAINS`); any other address is refused with `fields.email = "provider"`. Google sign-in still accepts any address Google has verified. Tests add example.com/example.org through `KENT_EXTRA_EMAIL_DOMAINS`, refused when `KENT_DEBUG` is off.
 - Once codes are switched on, accounts that were never confirmed are asked for a code at their next sign-in.
-- Tests: `backend/commerce/test_email_codes.py` (10) and `tests/email-codes.spec.ts` (4).
+- Changed 16 December 2026: `POST /api/account/verify` takes the password with the code, and that password is the one kept, so nobody can take over an address by registering it again before its owner confirms. Registering again within the code limits sends no new email. The customer cookie is tied to the password and to an active account: changing or resetting the password signs out every other browser.
+- Tests: `backend/commerce/test_email_codes.py` (12) and `tests/email-codes.spec.ts` (4).
 
 ## Paymob card checkout
 
@@ -475,8 +500,8 @@ Design and content has a "فيديو الصفحة الرئيسية" card. Staff 
 
 ## Media in Supabase Storage
 
-- With `KENT_MEDIA_STORAGE=supabase` (live site) staff uploads, review screenshots and customer order files are stored in Supabase Storage through `lib/media/storage.ts` (`SupabaseMediaStorage`); without it, and always in automated tests (`KENT_DATA_DIR`), they stay on disk as before. Buckets: `product-images` (public; `uploads/` and imported `media/`), `review-images` (public), `order-files` (private, served to staff with orders:read by `/order-files/`).
-- Neon is unchanged: image records keep their Shopify source URLs and `/uploads/` paths. The imported-photo index (`media.json`) is read from `product-images/media/index.json` on the live site. Storefront product images load straight from Supabase; `/uploads/` and `/review-images/` answer with a redirect to Supabase after the same visibility checks; `/media/` redirects to Supabase (set at build time).
+- With `KENT_MEDIA_STORAGE=supabase` (live site) staff uploads, review screenshots and customer order files are stored in Supabase Storage through `backend/files/storage.py` (`SupabaseStorage`); without it, and always in automated tests (`KENT_DATA_DIR`), they stay on disk as before. Buckets: `product-images` (public; `uploads/` and imported `media/`), `review-images` (public), `order-files` (private, served to staff with orders:read by `/order-files/`).
+- Neon is unchanged: image records keep their Shopify source URLs and `/uploads/` paths. The imported-photo index (`media.json`) is read from `product-images/media/index.json` on the live site. Storefront product images load straight from Supabase; `/uploads/` and `/review-images/` answer with a redirect to Supabase after the same visibility checks; `/media/` redirects to Supabase too (Django, `backend/files/views.py`).
 - `npm run media:sync-supabase` copies local files and the index to Supabase (skips files already stored) and checks that every indexed file is present; `-- --check` only verifies. Run it after `media:download` and before switching the live site to Supabase.
 - Home page video: on the live site an uploaded video goes to `product-images/videos/` and `/home-videos/<name>` redirects there (Supabase serves byte ranges). H.265/HEVC MP4 uploads are refused with a message to convert to H.264, because many browsers cannot play them. The bucket file limit follows the Supabase project global upload limit (Storage settings), now 100 MB; the admin screen and server accept videos up to 100 MB to match. The original 1440p HEVC video (40 MB) was converted to 1440p H.264 with fast start (23 MB, same resolution) and the home video record now names it; the original file stays in `database/local/home-videos`.
 - Hidden products' 1,049 Shopify source photos without a local copy still load from the Shopify CDN.

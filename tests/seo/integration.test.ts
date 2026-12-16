@@ -1,7 +1,7 @@
+// Launch lock, private page heads and the other search-engine rules moved to
+// Django: backend/web/test_seo_rules.py (and backend/web/tests.py).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runtimeSeoConfig } from "../../frontend/src/lib/seo/runtime-policy";
-import { privatePageMetadata } from "../../frontend/src/lib/seo/route-metadata";
 import { dictionaries, translate } from "../../frontend/src/lib/localization/dictionaries";
 import { storeDictionaries } from "../../frontend/src/lib/localization/store-dictionaries";
 import { productLabel } from "../../frontend/src/lib/localization/labels";
@@ -9,29 +9,6 @@ import { reviewedPublicCopy } from "../../frontend/src/lib/localization/public-c
 import { parseCatalog } from "../../migration/shopify/parser";
 import { readFile } from "node:fs/promises";
 import { cardProduct, publicProduct } from "../../frontend/src/lib/model";
-
-test("runtime launch lock rejects indexing and offers opt-ins, without inferring a domain", () => {
-  assert.deepEqual(runtimeSeoConfig({ KENT_SEO_INDEXING: "true", KENT_SEO_OFFERS_ENABLED: "true" }), {
-    siteUrl: null, locales: ["ar"], indexingEnabled: false, offersEnabled: false,
-  });
-  assert.deepEqual(runtimeSeoConfig({ KENT_SITE_URL: "https://seo.example.test", KENT_SEO_INDEXING: "true", KENT_SEO_OFFERS_ENABLED: "true" }), {
-    siteUrl: "https://seo.example.test", locales: ["ar"], indexingEnabled: false, offersEnabled: false,
-  });
-  assert.throws(() => runtimeSeoConfig({ KENT_SITE_URL: "http://localhost:3000" }));
-});
-
-test("private pages never inherit canonical, alternate links or public sharing data", () => {
-  for (const locale of ["ar", "en"] as const) {
-    for (const page of ["cart", "wishlist", "search", "account", "login", "checkout", "policies", "__proto__"]) {
-      const value = privatePageMetadata(locale, page);
-      assert.deepEqual(value.robots, { index: false, follow: false });
-      assert.equal(value.alternates, null);
-      assert.equal(value.openGraph, null);
-      assert.equal(value.twitter, null);
-      assert.ok(JSON.stringify(value.title).includes("Kent Fine Touch"));
-    }
-  }
-});
 
 test("storefront dictionaries reuse bilingual interface keys and preserve complete key parity", () => {
   assert.deepEqual(Object.keys(storeDictionaries.ar).sort(), Object.keys(storeDictionaries.en).sort());

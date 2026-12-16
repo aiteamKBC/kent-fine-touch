@@ -1,8 +1,6 @@
-"use client";
 
 import { useState, type FormEvent } from "react";
-import Image from "next/image";
-import Link from "next/link";
+import Link from "@/lib/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -74,14 +72,13 @@ export function AdminSignIn({
 
       <div className={styles.content}>
         <div className={styles.intro}>
-          <Image
+          <img
             className={styles.logo}
             src="/brand/logo-dark.png"
             alt="Kent Fine Touch"
             width={800}
             height={800}
             loading="eager"
-            unoptimized
           />
           <h1>{t.title}</h1>
           <p>{t.subtitle}</p>

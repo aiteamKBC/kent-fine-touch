@@ -1,13 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
-import {
-  isRole,
-  roles,
-  sessionLifetimeMs,
-  signRole,
-  verifyRole,
-} from "../frontend/src/lib/session-token";
 import {
   can,
   isOperation,
@@ -21,42 +13,13 @@ import {
 import { readFileSync } from "node:fs";
 import type { Role } from "../frontend/src/lib/model";
 
-const secret = "unit-test-secret";
-// A token exactly as the previous implementation issued it for EDITOR.
-const legacyToken = (
-  role: string,
-  expires = Date.now() + sessionLifetimeMs,
-) => {
-  const value = `${role}.${expires}`;
-  return `${value}.${createHmac("sha256", secret).update(value).digest("hex")}`;
-};
+// Session tokens (signing, expiry, tampering, EDITOR sessions) moved to Django:
+// backend/accounts/test_rules.py. The interface's permission table stays here.
 
-test("only SUPER_ADMIN and ADMIN are active roles", () => {
-  assert.deepEqual([...roles], ["SUPER_ADMIN", "ADMIN"]);
+test("only SUPER_ADMIN and ADMIN have permissions; EDITOR has none", () => {
   assert.deepEqual(Object.keys(permissions).sort(), ["ADMIN", "SUPER_ADMIN"]);
-  assert.equal(isRole("EDITOR"), false);
-  assert.equal(isRole("SUPER_ADMIN"), true);
-  assert.equal(isRole("ADMIN"), true);
-});
-
-test("existing EDITOR sessions are rejected, not promoted", () => {
-  // Validly signed with the server secret, unexpired, but naming EDITOR.
-  assert.equal(verifyRole(legacyToken("EDITOR"), secret), null);
-  // Tampering the role label to an active role breaks the signature.
-  const [, expires, sig] = legacyToken("EDITOR").split(".");
-  assert.equal(verifyRole(`ADMIN.${expires}.${sig}`, secret), null);
-  assert.equal(verifyRole(`SUPER_ADMIN.${expires}.${sig}`, secret), null);
   assert.equal(can("EDITOR" as Role, "products:read"), false);
   assert.equal(can("EDITOR" as Role, "products:write"), false);
-});
-
-test("active role sessions still sign and verify; expiry and tampering fail", () => {
-  for (const role of roles)
-    assert.equal(verifyRole(signRole(role, secret), secret), role);
-  assert.equal(verifyRole(signRole("ADMIN", secret), "other-secret"), null);
-  assert.equal(verifyRole(legacyToken("ADMIN", Date.now() - 1), secret), null);
-  assert.equal(verifyRole(`${signRole("ADMIN", secret)}.extra`, secret), null);
-  assert.equal(verifyRole("", secret), null);
 });
 
 test("SUPER_ADMIN and ADMIN permissions are unchanged", () => {

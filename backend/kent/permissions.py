@@ -4,6 +4,7 @@ Roles are exactly SUPER_ADMIN and ADMIN. The removed EDITOR role is never
 accepted (historical audit entries that name it are kept unchanged).
 """
 
+from rest_framework.exceptions import NotAuthenticated
 from rest_framework.permissions import BasePermission
 
 ROLES = ("SUPER_ADMIN", "ADMIN")
@@ -45,7 +46,7 @@ PERMISSIONS = {
 
 # Sections a Super Admin grants to each Admin (Admin › Staff or Django
 # Administration). Ticking every section gives exactly the Admin set above.
-# Super Admins always have everything. Mirrors frontend/src/lib/permissions.ts.
+# Super Admins always have everything. frontend/src/lib/permissions.ts mirrors it.
 SECTIONS = {
     "orders": ("orders:read",),
     "orders_status": ("orders:write",),
@@ -84,27 +85,44 @@ def can(role, permission):
     return role in PERMISSIONS and permission in PERMISSIONS[role]
 
 
-def require(permission):
+def require(permission, sign_in_first=False):
     """DRF permission class requiring a staff member with `permission` (their
-    role, and for an Admin the sections a Super Admin granted)."""
+    role, and for an Admin the sections a Super Admin granted). With
+    sign_in_first, a request with no staff member at all is answered 401
+    (sign in) rather than 403 (not allowed)."""
 
     class Required(BasePermission):
         def has_permission(self, request, view):
             principal = request.user
+            role = getattr(principal, "role", None)
+            if sign_in_first and not role:
+                raise SignedOut()
             granted = getattr(principal, "staff_permissions", None)
-            return bool(
-                principal
-                and getattr(principal, "role", None)
-                and granted is not None
-                and permission in granted
-            )
+            return bool(principal and role and granted is not None and permission in granted)
 
     Required.__name__ = f"Require[{permission}]"
     return Required
 
 
-class IsCustomer(BasePermission):
-    """A signed-in store customer (identity verified by the frontend server)."""
+class Closed(BasePermission):
+    """The default for views that declare no permission: nobody. Every view
+    says who may call it (AllowAny, IsCustomer or require(...)), so nothing
+    becomes public by accident."""
 
     def has_permission(self, request, view):
-        return bool(request.user and getattr(request.user, "customer_id", None))
+        return False
+
+
+class SignedOut(NotAuthenticated):
+    default_detail = "Sign in first / سجّل الدخول أولًا"
+    default_code = "signed_out"
+
+
+class IsCustomer(BasePermission):
+    """A signed-in store customer (from the signed customer cookie). Without
+    one the reply is 401 "signed_out", so the interface can ask to sign in."""
+
+    def has_permission(self, request, view):
+        if request.user and getattr(request.user, "customer_id", None):
+            return True
+        raise SignedOut()
