@@ -1,6 +1,5 @@
-"use client";
 import { useState, ViewTransition } from "react";
-import Link from "next/link";
+import Link from "@/lib/navigation";
 import { Package, ShoppingBag } from "lucide-react";
 import {
   available,

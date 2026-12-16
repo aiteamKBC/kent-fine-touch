@@ -1,23 +1,23 @@
-import { catalogCards, collectionOrders } from "@/lib/data";
-import type { Locale } from "@/lib/model";
+import type { CardProduct, Locale } from "@/lib/model";
 import { Catalog } from "./catalog";
 import type { StoreCategory } from "./routing";
 
-export async function CatalogListing({
+// All products, or one category in its saved collection order.
+export function CatalogListing({
   locale,
   category,
+  products: cards,
+  collections,
 }: {
   locale: Locale;
   category?: StoreCategory;
+  products: CardProduct[];
+  collections: Partial<Record<StoreCategory, string[]>>;
 }) {
-  const [cards, orders] = await Promise.all([
-    catalogCards(),
-    category ? collectionOrders() : undefined,
-  ]);
   const products = category
     ? cards.filter((card) => card.category === category)
     : cards;
-  const savedIds = category ? orders?.[category]?.ids : undefined;
+  const savedIds = category ? collections[category] : undefined;
   const publicIds = new Set(products.map((product) => product.id));
 
   return (

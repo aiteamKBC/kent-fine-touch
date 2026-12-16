@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/lib/navigation";
 
 // The store's privacy policy, as published on the Shopify store
 // (kentwnl.com/policies/privacy-policy, 12 December 2026). Only the

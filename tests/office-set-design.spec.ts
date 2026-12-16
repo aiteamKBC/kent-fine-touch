@@ -153,6 +153,7 @@ test("The dimensions track displays four, two and one cards and scrolls both way
   await page.goto(url("ar", sets[0]));
   const region = page.getByRole("region", { name: t.dimensions });
   const cards = region.locator("button:has(img)");
+  await expect(cards.first()).toBeVisible();
   for (const [width, expected] of [
     [1440, 4],
     [850, 2],

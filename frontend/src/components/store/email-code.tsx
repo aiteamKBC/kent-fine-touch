@@ -1,7 +1,6 @@
-"use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/navigation";
+import { useRouter } from "@/lib/navigation";
 import { useEffect, useId, useState } from "react";
 import type { Locale } from "@/lib/model";
 import { useStore } from "./store-context";
@@ -182,12 +181,15 @@ function ResendButton({
 export function VerifyEmail({
   locale,
   email,
+  password,
   wait,
   onDone,
   onBack,
 }: {
   locale: Locale;
   email: string;
+  // Sent with the code: it becomes the password of the confirmed account.
+  password: string;
   wait: number;
   onDone: () => Promise<void>;
   onBack: () => void;
@@ -208,7 +210,11 @@ export function VerifyEmail({
         if (code.length !== 6) return setError(t.errors.code);
         setBusy(true);
         setError("");
-        const r = await post("/api/account/verify", { email, code });
+        const r = await post("/api/account/verify", {
+          email,
+          code,
+          password,
+        });
         if (r.ok) return onDone();
         setBusy(false);
         setError(t.errors[r.data.code || ""] || t.errors.generic);

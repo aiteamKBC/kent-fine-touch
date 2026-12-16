@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { Locale } from "@/lib/model";
 import styles from "./whatsapp-contact.module.css";
 
@@ -20,12 +19,11 @@ export function FloatingWhatsApp({
           locale === "ar" ? "تواصل معنا عبر واتساب" : "Contact us on WhatsApp"
         }
       >
-        <Image
+        <img
           src="/brand/whatsapp-glyph.svg"
           width={26}
           height={26}
           alt=""
-          unoptimized
         />
       </a>
     </div>

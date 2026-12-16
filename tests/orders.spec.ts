@@ -313,10 +313,13 @@ test("a customer registers at checkout, orders, and staff process the order", as
     // counts it. Deleting is for the Super Admin only.
     await staffPage.goto(`${base}/kent_admin`);
     const menu = staffPage.locator(".admin-menu");
-    if (await menu.isVisible()) await menu.click();
     const ordersNav = staffPage
       .getByRole("navigation", { name: "مساحة الإدارة" })
       .getByRole("button", { name: /^الطلبات(?:\s|$)/ });
+    await expect(
+      menu.or(ordersNav).filter({ visible: true }).first(),
+    ).toBeVisible();
+    if (await menu.isVisible()) await menu.click();
     await expect(ordersNav).toBeVisible();
     await ordersNav.click();
     const orderNumberButton = staffPage.getByRole("button", {

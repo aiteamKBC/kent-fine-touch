@@ -1,7 +1,6 @@
-"use client";
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/navigation";
+import { useRouter } from "@/lib/navigation";
 import { ShieldCheck } from "lucide-react";
 import styles from "./admin-staff.module.css";
 import { PasswordField } from "./staff-password-field";

@@ -1,9 +1,10 @@
-"""Saved bag and wishlist for signed-in customers (API v1)."""
+"""Saved bag and wishlist for signed-in customers."""
 
 import json
 
 from django.db.models import Max
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from catalog.records import iso
@@ -53,8 +54,13 @@ def clean_wishlist(raw):
 
 
 @api_view(["GET", "PUT"])
-@permission_classes([IsCustomer])
+@permission_classes([AllowAny])
 def saved_bag(request):
+    if not getattr(request.user, "customer_id", None) and request.method == "GET" and request.headers.get("X-Kent-Guest-Ok") == "1":
+        # A visitor who is not signed in: nothing saved (the bag stays in
+        # their browser). Asked on every page, so not an error.
+        return Response(status=204)
+    IsCustomer().has_permission(request, None)
     customer = Customer.objects.filter(pk=request.user.customer_id, is_active=True).first()
     if not customer:
         return Response({"error": "Signed out / تم تسجيل الخروج", "code": "signed_out"}, status=401)

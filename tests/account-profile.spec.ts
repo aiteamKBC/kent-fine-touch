@@ -123,10 +123,16 @@ test("security disclosure supports keyboard use, safe cancellation and password 
   await expect(replacement).toHaveAttribute("minlength", "8");
   await expect(current).toHaveAttribute("autocomplete", "current-password");
   await expect(replacement).toHaveAttribute("autocomplete", "new-password");
-  const currentBounds = await current.boundingBox();
-  const replacementBounds = await replacement.boundingBox();
-  expect(currentBounds).not.toBeNull();
-  expect(replacementBounds).not.toBeNull();
+  // Focusing the field starts a smooth scroll, so read both boxes at the same
+  // moment (two separate reads can fall on different scroll positions).
+  const [currentBounds, replacementBounds] = await current.evaluate(
+    (el, other) =>
+      [el, other!].map((node) => {
+        const r = node.getBoundingClientRect();
+        return { x: r.x, y: r.y, height: r.height };
+      }),
+    await replacement.elementHandle(),
+  );
   expect(replacementBounds!.y).toBeGreaterThanOrEqual(
     currentBounds!.y + currentBounds!.height,
   );

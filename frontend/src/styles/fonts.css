@@ -1,0 +1,14 @@
+/* Tajawal, served with the build from /fonts: the same files and settings
+   Next.js used with next/font (swap, no unicode-range, preloaded in
+   index.html). The variables keep the names globals.css already uses. */
+@font-face { font-family: "Tajawal Arabic"; src: url("/fonts/tajawal-arabic-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Tajawal Arabic"; src: url("/fonts/tajawal-arabic-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Tajawal Arabic"; src: url("/fonts/tajawal-arabic-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Tajawal Latin"; src: url("/fonts/tajawal-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Tajawal Latin"; src: url("/fonts/tajawal-latin-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Tajawal Latin"; src: url("/fonts/tajawal-latin-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --font-tajawal-arabic: "Tajawal Arabic";
+  --font-tajawal-latin: "Tajawal Latin";
+}

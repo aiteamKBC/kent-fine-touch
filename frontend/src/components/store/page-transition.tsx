@@ -1,6 +1,5 @@
-"use client";
 import { ViewTransition } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 
 // Soft fade between storefront pages. Keyed on the path, so moving to
 // another page fades the old content out and the new one in, while

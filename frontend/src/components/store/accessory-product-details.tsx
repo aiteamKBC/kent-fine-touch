@@ -1,7 +1,6 @@
-"use client";
 
 import { useState, type KeyboardEvent } from "react";
-import Link from "next/link";
+import Link from "@/lib/navigation";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
 import { accessoryDetails } from "@/lib/localization/accessory-details";
 import { productLabel } from "@/lib/localization/labels";

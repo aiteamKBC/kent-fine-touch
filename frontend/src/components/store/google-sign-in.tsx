@@ -1,6 +1,5 @@
-"use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/navigation";
 import type { Locale } from "@/lib/model";
 import styles from "./google-sign-in.module.css";
 import accountStyles from "./account.module.css";

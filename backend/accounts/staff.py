@@ -1,4 +1,4 @@
-"""Staff management for the Super Admin (API v1), called by the frontend server.
+"""Staff management for the Super Admin.
 
 - Members: list, change role, deactivate or reactivate, unlock, set a new
   password. Accounts are never deleted, so the history keeps every name.
@@ -24,12 +24,14 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from catalog.records import iso, record_audit
+from kent import browser_session as sessions
 from kent.permissions import require
 
-from .api import session_key, staff_dto
+from .api import staff_dto
 from .models import StaffInvitation, StaffProfile
 from .rules import StaffRuleError, admin_sections, check_change, effective_sections, write_audit
 
@@ -297,6 +299,7 @@ def member(request, pk):
 
 # ---------- The signed-in staff member ----------
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def my_password(request):
     me = request.user.user
     if me is None:
@@ -313,7 +316,7 @@ def my_password(request):
     me.save(update_fields=["password"])
     audit(request, "password_changed", me.pk, username=me.get_username())
     # The new session key keeps this browser signed in; other sessions end.
-    return Response({"staff": staff_dto(me), "session": session_key(me)})
+    return sessions.sign_in_staff(Response({"staff": staff_dto(me)}), me)
 
 
 # ---------- Accepting an invitation (no staff session) ----------
@@ -328,6 +331,7 @@ def invitation_state(invitation):
 
 
 @api_view(["GET"])
+@permission_classes([AllowAny])
 def invitation(request, token):
     found = find_invitation(token)
     if problem := invitation_state(found):
@@ -340,6 +344,7 @@ def invitation(request, token):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def accept(request, token):
     data = body(request)
     first = str(data.get("firstName") or "").strip()
@@ -388,4 +393,4 @@ def accept(request, token):
             "invitedBy": found.invited_by_actor,
         })
         user = User.objects.select_related("staff").get(pk=user.pk)
-    return Response({"staff": staff_dto(user), "session": session_key(user)}, status=201)
+    return sessions.sign_in_staff(Response({"staff": staff_dto(user)}, status=201), user)

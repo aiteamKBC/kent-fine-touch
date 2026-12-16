@@ -1,21 +1,16 @@
-from django.conf import settings
 from django.test import TestCase
-from rest_framework.test import APIClient
+
+from kent.testing import staff_client
 
 from .models import AuditEntry, CustomerServiceSettings, WhatsAppSettings
 
 
 class CustomerServiceTests(TestCase):
-    public = "/api/v1/storefront/customer-service"
-    admin = "/api/v1/customer-service/settings"
+    public = "/api/storefront/customer-service"
+    admin = "/api/admin/customer-service"
 
     def staff(self, role):
-        client = APIClient()
-        client.credentials(
-            HTTP_AUTHORIZATION=f"Service {settings.KENT_SERVICE_TOKEN}",
-            HTTP_X_KENT_STAFF_ROLE=role,
-        )
-        return client
+        return staff_client(role)
 
     def test_defaults_permissions_and_persisted_public_links(self):
         defaults = self.client.get(self.public).json()

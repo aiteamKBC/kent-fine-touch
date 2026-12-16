@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Product } from "../../frontend/src/lib/model";
 import { createJsonCheckpoint } from "./checkpoint";
 const root = process.cwd();
-const dir = path.join(root, "frontend/public/media");
+const dir = path.join(root, "database/media");
 await mkdir(dir, { recursive: true });
 const { products } = JSON.parse(
   await readFile(path.join(root, "database/local/imported.json"), "utf8"),
@@ -39,7 +39,7 @@ async function worker() {
     if (manifest[url]) {
       try {
         await sharp(
-          path.join(root, "frontend/public", manifest[url]),
+          path.join(root, "database", manifest[url]),
         ).metadata();
         verifiedExisting++;
         continue;

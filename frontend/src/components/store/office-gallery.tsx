@@ -1,4 +1,3 @@
-"use client";
 
 import { useRef, useState, ViewTransition, type KeyboardEvent } from "react";
 import {

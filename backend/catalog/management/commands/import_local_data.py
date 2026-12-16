@@ -1,6 +1,6 @@
 """Imports the current local JSON data into the database.
 
-Reads (never writes) the data directory used by the Next.js preview:
+Reads (never writes) the local data directory (database/local):
   imported.json    – Shopify catalog snapshot
   editorial.json   – staff edits (overrides) and the product audit history
   collections.json – manual collection orders and their audit history

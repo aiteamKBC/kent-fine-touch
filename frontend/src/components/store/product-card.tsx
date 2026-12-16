@@ -1,7 +1,6 @@
-"use client";
 import { ViewTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/lib/navigation";
+import { useRouter } from "@/lib/navigation";
 import { Package, ShoppingCart } from "lucide-react";
 import {
   available,

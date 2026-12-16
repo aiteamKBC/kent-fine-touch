@@ -104,10 +104,9 @@ def identity(code, verifier, redirect_uri, nonce):
     }
 
 
-# Signed with the service secret (stable across restarts, unlike the generated
-# development SECRET_KEY), salted for this use only.
+# Signed with SECRET_KEY, salted for this use only.
 def _key():
-    return settings.KENT_SERVICE_TOKEN or settings.SECRET_KEY
+    return settings.SECRET_KEY
 
 
 def pending_token(person, customer_id=None):

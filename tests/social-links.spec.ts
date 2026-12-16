@@ -56,6 +56,8 @@ test("staff set the Instagram and Facebook links shown across the store", async 
       const links = store.locator(
         'a[href="https://instagram.com/kent.test.store"]',
       );
+      // The page renders in the browser: wait for it before counting.
+      await expect(store.locator("footer")).toBeVisible();
       expect(await links.count()).toBeGreaterThanOrEqual(least);
       await expect(store.locator('a[href*="facebook.com"]')).toHaveCount(0);
     }

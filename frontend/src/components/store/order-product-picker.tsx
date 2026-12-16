@@ -1,4 +1,3 @@
-"use client";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { LayoutGrid, Package, X } from "lucide-react";

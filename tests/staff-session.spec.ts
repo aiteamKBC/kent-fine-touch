@@ -27,7 +27,8 @@ const expiry = async (page: import("@playwright/test").Page) => {
   const cookie = (await page.context().cookies()).find(
     (c) => c.name === "kent-staff",
   );
-  return cookie ? Number(cookie.value.split(".")[2]) : null;
+  // When the browser will drop the cookie (Django sets it for 8 hours).
+  return cookie ? cookie.expires : null;
 };
 
 test("using the dashboard renews the staff session", async ({

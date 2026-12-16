@@ -3,11 +3,15 @@ import tempfile
 from io import StringIO
 from pathlib import Path
 
-from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase
 
+from accounts.models import StaffProfile
+from kent.testing import ApiCalls, role_user
+
+from .api import products_queryset
 from .models import AuditEntry, CollectionOrder, Product
+from .records import save_record, to_record
 
 PRODUCT = {
     "id": "prd_test_1",
@@ -53,17 +57,31 @@ PRODUCT = {
 }
 
 
-class Api(TestCase):
-    def call(self, method, path, body=None, role="ADMIN", token=None):
-        headers = {"HTTP_AUTHORIZATION": f"Service {token or settings.KENT_SERVICE_TOKEN}"}
-        if role:
-            headers["HTTP_X_KENT_STAFF_ROLE"] = role
-        if token == "":
-            headers = {}
-        return getattr(self.client, method)(
-            path, data=json.dumps(body) if body is not None else None,
-            content_type="application/json", **headers,
-        )
+class Api(ApiCalls, TestCase):
+    """Calls as staff with `role` (ADMIN unless given; None: signed out)."""
+
+    def call(self, method, path, body=None, role="ADMIN", **kwargs):
+        return super().call(method, path, body, role=role, **kwargs)
+
+
+def add_product(record=None, **changes):
+    """Stores a whole product record directly (test setup: the admin save
+    gives new products generated IDs)."""
+    record = {**{k: v for k, v in (record or PRODUCT).items() if k != "source"}, **changes}
+    return save_record(record, edited=True)
+
+
+def form(record=None, **changes):
+    """A product as the admin editor sends it to POST /api/admin/products."""
+    record = record or PRODUCT
+    keys = ("title", "description", "handle", "category", "status", "images", "variants", "customization",
+            "attributes", "officeSetCopy")
+    return {**{k: record[k] for k in keys if k in record}, **changes}
+
+
+def stored(product_id):
+    return to_record(products_queryset().get(pk=product_id), source="none")
+
 
 
 class ImportTests(TestCase):
@@ -113,69 +131,85 @@ class ImportTests(TestCase):
         self.assertTrue(second.edited)
         self.assertEqual(second.source["rows"], [{"Cost": "9000"}])
 
-        from .api import products_queryset
-        from .records import to_record
-
         record = to_record(products_queryset().get(pk="prd_test_1"), source="full")
         self.assertEqual(json.dumps(record, sort_keys=True), json.dumps(PRODUCT, sort_keys=True))
 
 
 class AuthTests(Api):
-    def test_service_token_and_roles(self):
-        self.assertEqual(self.call("get", "/api/v1/products", token="").status_code, 401)
-        self.assertEqual(self.call("get", "/api/v1/products", token="x" * 64).status_code, 401)
-        # The removed EDITOR role is never accepted.
-        self.assertEqual(self.call("get", "/api/v1/products", role="EDITOR").status_code, 401)
-        self.assertEqual(self.call("get", "/api/v1/products", role=None).status_code, 200)
-        self.assertEqual(self.call("get", "/api/v1/health", token="").status_code, 200)
-        # A storefront call without a staff role cannot write or read audit.
-        record = {k: v for k, v in PRODUCT.items() if k != "source"}
-        self.assertEqual(
-            self.call("put", "/api/v1/products/prd_test_1", {"action": "create", "product": record}, role=None).status_code,
-            403,
-        )
-        self.assertEqual(self.call("get", "/api/v1/audit", role=None).status_code, 403)
+    def test_sign_in_and_roles(self):
+        self.assertEqual(self.call("get", "/api/health", role=None).status_code, 200)
+        # Signed out: sign in first. Staff without the Products section: refused.
+        self.assertEqual(self.call("get", "/api/admin/products", role=None).status_code, 401)
+        self.assertEqual(self.call("get", "/api/admin/collections", role=None).status_code, 401)
+        self.assertEqual(self.call("get", "/api/admin/products").status_code, 200)
+        StaffProfile.objects.filter(user=role_user("ADMIN")).update(sections=["orders"])
+        self.assertEqual(self.call("get", "/api/admin/products").status_code, 403)
+        self.assertEqual(self.call("get", "/api/admin/collections").status_code, 403)
+        self.assertEqual(self.call("post", "/api/admin/products", form()).status_code, 403)
+        # The removed EDITOR role is never accepted: such an account is signed out.
+        self.assertEqual(self.call("get", "/api/admin/products", role="EDITOR").status_code, 401)
+        self.assertEqual(self.call("post", "/api/admin/products", form(), role="EDITOR").status_code, 403)
+        # A shopper without a staff role cannot write.
+        self.assertIn(self.call("post", "/api/admin/products", form(), role=None).status_code, (401, 403))
+        self.assertFalse(Product.objects.exists())
 
     def test_private_source_rows_never_leave(self):
-        call = self.call("put", "/api/v1/products/prd_test_1", {"action": "create", "product": PRODUCT})
-        self.assertEqual(call.status_code, 200)
-        listed = self.call("get", "/api/v1/products").json()["products"][0]
+        call = self.call("post", "/api/admin/products", form(source=PRODUCT["source"]))
+        self.assertEqual(call.status_code, 200, call.content)
         # Provenance is server-owned: a client cannot set it.
-        self.assertNotIn("source", listed)
+        self.assertFalse(Product.objects.get(pk=call.json()["id"]).source)
+        add_product(PRODUCT, id="prd_imported", handle="imported",
+                    variants=[{**PRODUCT["variants"][0], "id": "var_imported"}], source=PRODUCT["source"])
+        Product.objects.filter(pk="prd_imported").update(source=PRODUCT["source"])
+        listed = self.call("get", "/api/admin/products").json()["products"]
+        self.assertEqual(len(listed), 2)
+        for product in listed:
+            self.assertNotIn("source", product)
         self.assertNotIn("9000", json.dumps(listed))
 
 
 class ProductTests(Api):
     def create(self):
-        record = {k: v for k, v in PRODUCT.items() if k != "source"}
-        self.assertEqual(
-            self.call("put", "/api/v1/products/prd_test_1", {"action": "create", "product": record}).status_code, 200
-        )
-        return record
+        response = self.call("post", "/api/admin/products", form())
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()["id"]
 
     def test_update_records_field_level_audit(self):
-        record = self.create()
-        changed = {**record, "title": {**record["title"], "ar": "طقم جديد"},
-                   "variants": [{**record["variants"][0], "price": 17000}]}
-        response = self.call("put", "/api/v1/products/prd_test_1", {"action": "update", "product": changed})
-        self.assertEqual(response.json(), {"ok": True, "changes": 2})
+        product_id = self.create()
+        changed = form(id=product_id, title={**PRODUCT["title"], "ar": "طقم جديد"},
+                       variants=[{**PRODUCT["variants"][0], "price": 17000}])
+        changed.pop("officeSetCopy")
+        response = self.call("post", "/api/admin/products", changed)
+        self.assertEqual(response.json(), {"ok": True, "id": product_id})
         entry = AuditEntry.objects.filter(entity="product").last().payload
         self.assertEqual(entry["version"], 2)
         self.assertEqual(entry["role"], "ADMIN")
+        self.assertEqual(entry["actor"], "staff:test-admin")
         self.assertEqual(
             [c["field"] for c in entry["changes"]], ["title.ar", "variants[var_1].price"]
         )
         # A save without changes writes no audit entry.
         count = AuditEntry.objects.count()
-        self.call("put", "/api/v1/products/prd_test_1", {"action": "update", "product": changed})
+        self.assertEqual(self.call("post", "/api/admin/products", changed).status_code, 200)
         self.assertEqual(AuditEntry.objects.count(), count)
-        # Fields the backend does not model (office set copy) are kept.
-        stored = self.call("get", "/api/v1/products/prd_test_1").json()["product"]
-        self.assertEqual(stored["officeSetCopy"], {"descriptionAr": "نص محرر"})
-        self.assertEqual(stored["variants"][0]["price"], 17000)
+        # Fields the form leaves out (office set copy) are kept.
+        record = stored(product_id)
+        self.assertEqual(record["officeSetCopy"], {"descriptionAr": "نص محرر"})
+        self.assertEqual(record["variants"][0]["price"], 17000)
+
+    def test_display_only_fields_are_never_stored(self):
+        product_id = self.create()
+        shown = self.call("get", "/api/admin/products").json()["products"][0]
+        # The editor sends back what it was shown, display-only fields included.
+        response = self.call("post", "/api/admin/products", {**shown, "officeSetCopy": {"descriptionAr": "نص"}})
+        self.assertEqual(response.status_code, 200, response.content)
+        record = stored(product_id)
+        for key in ("previews", "origin", "officeSetFields", "source"):
+            self.assertNotIn(key, record)
 
     def test_validation_and_conflicts(self):
-        record = self.create()
+        product_id = self.create()
+        record = form(id=product_id)
         for bad in [
             {**record, "title": {"ar": "  ", "en": ""}},
             {**record, "status": "Draft"},
@@ -185,55 +219,57 @@ class ProductTests(Api):
             {**record, "variants": [record["variants"][0], record["variants"][0]]},
             {**record, "variants": []},
         ]:
-            self.assertEqual(
-                self.call("put", "/api/v1/products/prd_test_1", {"action": "update", "product": bad}).status_code,
-                400,
-                bad,
-            )
+            self.assertEqual(self.call("post", "/api/admin/products", bad).status_code, 400, bad)
         # Same handle as another product, or a variant ID of another product.
-        other = {**record, "id": "prd_test_9", "variants": [{**record["variants"][0], "id": "var_9"}]}
-        self.assertEqual(
-            self.call("put", "/api/v1/products/prd_test_9", {"action": "create", "product": other}).status_code, 409
-        )
-        stolen = {**record, "id": "prd_test_9", "handle": "other"}
-        self.assertEqual(
-            self.call("put", "/api/v1/products/prd_test_9", {"action": "create", "product": stolen}).status_code, 409
-        )
+        self.assertEqual(self.call("post", "/api/admin/products", form()).status_code, 409)
+        other = self.call("post", "/api/admin/products", form(handle="other")).json()["id"]
+        stolen = form(id=other, handle="other")
+        self.assertEqual(self.call("post", "/api/admin/products", stolen).status_code, 409)
+        self.assertEqual(self.call("post", "/api/admin/products", form(id="prd_missing")).status_code, 404)
 
     def test_soft_delete_keeps_the_record_and_blocks_edits(self):
-        record = self.create()
+        product_id = self.create()
         self.assertEqual(
-            self.call("put", "/api/v1/products/prd_test_1", {"action": "delete", "product": {"id": "prd_test_1"}}).status_code,
-            200,
+            self.call("post", "/api/admin/products", {"id": product_id, "action": "delete"}).status_code, 200
         )
-        product = Product.objects.get(pk="prd_test_1")
+        product = Product.objects.get(pk=product_id)
         self.assertIsNotNone(product.deleted_at)
         self.assertFalse(product.is_public)
-        public = self.call("get", "/api/v1/products?visible=public", role=None).json()["products"]
-        self.assertEqual(public, [])
+        self.assertEqual(self.call("get", "/api/storefront/catalog", role=None).json()["products"], [])
+        self.assertEqual(self.call("get", "/api/admin/products").json()["products"], [])
         self.assertEqual(
-            self.call("put", "/api/v1/products/prd_test_1", {"action": "update", "product": record}).status_code, 409
+            self.call("post", "/api/admin/products", form(id=product_id)).status_code, 409
         )
+        delete = AuditEntry.objects.filter(entity="product", entity_id=product_id).last().payload
+        self.assertEqual(delete["action"], "delete")
 
 
 class CollectionTests(Api):
+    path = "/api/admin/collections"
+
     def setUp(self):
         for n in (1, 2):
             Product.objects.create(id=f"p{n}", handle=f"p{n}", title_ar="x", status="Active", category="crystal")
 
+    def save(self, ids, expected=None, collection="crystal", **kwargs):
+        return self.call("post", self.path, {"collection": collection, "ids": ids, "expected": expected}, **kwargs)
+
     def test_reorder_with_membership_and_revision_checks(self):
-        path = "/api/v1/collections/crystal"
-        self.assertEqual(self.call("put", path, {"ids": ["p1", "p2"], "expected": None}, role=None).status_code, 403)
-        self.assertEqual(self.call("put", path, {"ids": ["p1"], "expected": None}).status_code, 409)
-        self.assertEqual(self.call("put", path, {"ids": ["p1", "p1"], "expected": None}).status_code, 400)
-        self.assertEqual(self.call("put", "/api/v1/collections/review", {"ids": [], "expected": None}).status_code, 404)
-        saved = self.call("put", path, {"ids": ["p2", "p1"], "expected": None})
+        self.assertIn(self.save(["p1", "p2"], role=None).status_code, (401, 403))
+        self.assertEqual(self.save(["p1"]).status_code, 409)
+        self.assertEqual(self.save(["p1", "p1"]).status_code, 400)
+        # The review category is not a storefront collection.
+        self.assertEqual(self.save([], collection="review").status_code, 400)
+        saved = self.save(["p2", "p1"])
         self.assertEqual(saved.status_code, 200)
         stamp = saved.json()["updatedAt"]
         # A stale editor is refused.
-        self.assertEqual(self.call("put", path, {"ids": ["p1", "p2"], "expected": None}).status_code, 409)
-        self.assertEqual(self.call("put", path, {"ids": ["p1", "p2"], "expected": stamp}, role="SUPER_ADMIN").status_code, 200)
-        orders = self.call("get", "/api/v1/collections").json()["orders"]
-        self.assertEqual(orders["crystal"]["ids"], ["p1", "p2"])
-        self.assertEqual(orders["crystal"]["updatedBy"], "SUPER_ADMIN")
+        self.assertEqual(self.save(["p1", "p2"]).status_code, 409)
+        self.assertEqual(self.save(["p1", "p2"], stamp, role="SUPER_ADMIN").status_code, 200)
+        order = CollectionOrder.objects.get(key="crystal")
+        self.assertEqual(order.product_ids, ["p1", "p2"])
+        self.assertEqual(order.updated_by, "SUPER_ADMIN")
+        crystal = {c["key"]: c for c in self.call("get", self.path).json()["collections"]}["crystal"]
+        self.assertEqual([i["id"] for i in crystal["items"]], ["p1", "p2"])
+        self.assertEqual(crystal["saved"]["updatedBy"], "SUPER_ADMIN")
         self.assertEqual(AuditEntry.objects.filter(entity="collection").count(), 2)

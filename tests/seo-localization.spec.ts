@@ -3,7 +3,7 @@ import { load } from "cheerio";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Product, PublicProduct } from "../frontend/src/lib/model";
-import { plainSeoText } from "../frontend/src/lib/seo/text";
+import { plainSeoText } from "./support/seo-text";
 import { officeDescription } from "../frontend/src/lib/office-sets/presentation";
 import { base, dataDir } from "./support/isolated";
 
@@ -106,11 +106,15 @@ test("public Product JSON-LD uses actual content, preserves source values and om
     expect(data.description).toBe(officeDescription.ar);
     expect(data.url).toBe(origin + route);
     expect(data.brand).toEqual({ "@type": "Brand", name: "Kent Fine Touch" });
-    const galleryPhotos = $("button[aria-pressed] img")
-      .toArray()
-      .map((element) => $(element).attr("src"));
+    // The same photos as the product page's gallery (React renders it from
+    // this reply).
+    const page = (await (
+      await request.get(
+        `${base}/api/storefront/products/${encodeURIComponent(product.handle)}`,
+      )
+    ).json()) as { office: { gallery: { product: { url: string }[] } } };
     expect(data.image).toEqual(
-      galleryPhotos.map((src) => new URL(src!, origin).href),
+      page.office.gallery.product.map((photo) => new URL(photo.url, origin).href),
     );
     expect(data.image.length).toBeLessThan(product.images.length);
     for (const key of [

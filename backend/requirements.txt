@@ -3,3 +3,6 @@ djangorestframework>=3.16
 dj-database-url>=2.3
 phonenumberslite>=9.0,<10
 psycopg[binary]>=3.2
+Pillow>=11
+pillow-heif>=0.21
+nh3>=0.2

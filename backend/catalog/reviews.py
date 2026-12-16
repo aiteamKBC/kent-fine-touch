@@ -1,9 +1,9 @@
 """Customer reviews: screenshots of genuine customer opinions.
 
-Staff upload the image through the frontend (which validates, re-encodes and
-stores the file), then register it here with optional customer and product
-names. The storefront only receives visible reviews, and none while the
-section is switched off.
+Staff upload the screenshot here (multipart: image, customerName,
+productName); files/images.py checks, re-encodes and stores it. The
+storefront only receives visible reviews, and none while the section is
+switched off.
 """
 
 import re
@@ -12,7 +12,8 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 from rest_framework import serializers
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -75,28 +76,57 @@ def staff_payload():
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def storefront_reviews(request):
+    return Response({"reviews": storefront_payload()})
+
+
+def storefront_payload():
     if not current_settings().enabled:
-        return Response({"reviews": []})
-    reviews = CustomerReview.objects.filter(visible=True)
-    return Response({
-        "reviews": [
-            {
-                "id": review.id,
-                "image": f"/review-images/{review.image}",
-                "customerName": review.customer_name,
-                "productName": review.product_name,
-            }
-            for review in reviews
-        ]
-    })
+        return []
+    return [
+        {
+            "id": review.id,
+            "image": f"/review-images/{review.image}",
+            "customerName": review.customer_name,
+            "productName": review.product_name,
+        }
+        for review in CustomerReview.objects.filter(visible=True)
+    ]
+
+
+REVIEW_FILE_ERRORS = {
+    "size": ("The image must be 5 MB or less / يجب ألا يتجاوز حجم الصورة 5 ميجابايت", 413),
+    "type": ("Only JPG, PNG and WebP images are accepted / الصيغ المقبولة: JPG وPNG وWebP", 415),
+    "corrupt": ("The image could not be read / تعذرت قراءة الصورة", 415),
+    "dimensions": ("Image dimensions are too large / أبعاد الصورة كبيرة جدًا", 413),
+}
 
 
 @api_view(["GET", "POST"])
 @permission_classes([require("design:write")])
+@parser_classes([JSONParser, MultiPartParser])
 def reviews(request):
     if request.method == "GET":
         return Response(staff_payload())
-    incoming = ReviewSerializer(data=request.data)
+    from files.images import ImageFileError, store_review_image
+
+    data = request.data
+    upload = request.FILES.get("image")
+    if upload is None:
+        message, http = REVIEW_FILE_ERRORS["type"]
+        return Response({"error": "type", "code": "missing", "message": message}, status=400)
+    try:
+        name = store_review_image(upload.read())
+    except ImageFileError as e:
+        message, http = REVIEW_FILE_ERRORS[e.code]
+        # "error" is the short key the admin screen translates.
+        key = "read" if e.code in ("corrupt", "dimensions") else e.code
+        return Response({"error": key, "code": e.code, "message": message}, status=http)
+    data = {
+        "image": name,
+        "customerName": str(data.get("customerName") or "")[:150],
+        "productName": str(data.get("productName") or "")[:150],
+    }
+    incoming = ReviewSerializer(data=data)
     incoming.is_valid(raise_exception=True)
     with transaction.atomic():
         last = CustomerReview.objects.aggregate(top=Max("position"))["top"]
@@ -119,6 +149,8 @@ def review(request, pk):
             item.delete()
             audit(request, f"review:{pk}", "delete", before, None)
             in_use = CustomerReview.objects.filter(image=image).exists()
+            if not in_use:
+                transaction.on_commit(lambda: remove_review_image(image))
             return Response({**staff_payload(), "removedImage": None if in_use else image})
         incoming = ReviewSerializer(item, data=request.data, partial=True)
         incoming.is_valid(raise_exception=True)
@@ -130,6 +162,13 @@ def review(request, pk):
         if before != after:
             audit(request, f"review:{pk}", "update", before, after)
     return Response(staff_payload())
+
+
+def remove_review_image(name):
+    from files.storage import storage_for
+
+    if IMAGE_NAME.match(name or ""):
+        storage_for("reviews").remove(name)
 
 
 @api_view(["POST"])

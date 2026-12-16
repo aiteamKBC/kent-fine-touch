@@ -8,7 +8,7 @@ The immediate milestone is a polished functional local frontend, actual CSV impo
 
 ## Foundation
 
-Next.js App Router, React, TypeScript, Tailwind CSS, reusable accessible UI, npm and a tracked lockfile. App in `frontend/`; architecture contracts in `backend/` and `database/`; importer and private canonical CSV in `migration/shopify/`; brand assets in `assets/brand/`; documentation in `documentation/`. Root scripts: dev, build, lint, typecheck, import:products. Windows commands use npm.cmd/npx.cmd.
+React (Vite), TypeScript, reusable accessible UI, npm and a tracked lockfile for the interface in `frontend/`; Django (DRF) in `backend/` for every API, session, file, page and the Neon database (owner decision, 15 December 2026, replacing the original Next.js app); local data in `database/`; importer and private canonical CSV in `migration/shopify/`; brand assets in `assets/brand/`; documentation in `documentation/`. Root scripts: dev, build, lint, typecheck, import:products. Windows commands use npm.cmd/npx.cmd.
 
 Backend (owner decision, 6 December 2026): **Django + Django REST Framework** in `backend/`, owning the database and all APIs. The frontend remains React (the existing Next.js application), calling the Django API. Database: SQLite during development, **Neon (PostgreSQL)** as the target, selected with `DATABASE_URL`. S3-compatible media storage. No incomplete production service should block the UI milestone.
 

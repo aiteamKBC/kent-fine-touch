@@ -1,5 +1,4 @@
-"use client";
-import Link from "next/link";
+import Link from "@/lib/navigation";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import {
   available,

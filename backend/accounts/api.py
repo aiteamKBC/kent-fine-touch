@@ -1,4 +1,4 @@
-"""Staff sign-in for the store administration (called by the frontend server)."""
+"""Staff sign-in for the store administration."""
 
 from datetime import timedelta
 
@@ -6,9 +6,11 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.db.models import F, Q
 from django.utils import timezone
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from kent import browser_session as sessions
 from kent.permissions import permissions_for
 
 LOCK_AFTER = 5
@@ -23,13 +25,6 @@ def dummy_hash():
     if _dummy_hash is None:
         _dummy_hash = make_password("timing-equaliser")
     return _dummy_hash
-
-
-def session_key(user):
-    """Ties a staff session to the account's current password: changing the
-    password ends every other open session (the browser that changed it gets
-    the new key)."""
-    return user.get_session_auth_hash()
 
 
 def staff_dto(user):
@@ -86,6 +81,7 @@ def attempt_login(login_name, password):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def login(request):
     data = request.data if isinstance(request.data, dict) else {}
     user, problem = attempt_login(data.get("username"), data.get("password"))
@@ -99,13 +95,58 @@ def login(request):
             {"error": "Incorrect username or password / اسم المستخدم أو كلمة المرور غير صحيحة", "code": "credentials"},
             status=401,
         )
-    return Response({"staff": staff_dto(user), "session": session_key(user)})
+    return sessions.sign_in_staff(Response({"staff": staff_dto(user)}), user)
 
 
 @api_view(["GET"])
+@permission_classes([AllowAny])
 def me(request):
-    """The signed-in staff member (identified by X-Kent-Staff-Id)."""
+    """The signed-in staff member (from the kent-staff cookie)."""
     user = getattr(request.user, "user", None)
     if not user:
+        role = getattr(request.user, "role", None)
+        if role and sessions.preview_role(request) == role:
+            # Development role preview (DEBUG, localhost): no account.
+            return Response({"staff": None, "preview": {"role": role, "permissions": sorted(permissions_for(role))}})
+        if request.headers.get("X-Kent-Guest-Ok") == "1":
+            # The dashboard asks on every load: a quiet answer, not a 401.
+            return Response({"staff": None})
         return Response({"error": "Signed out / تم تسجيل الخروج", "code": "signed_out"}, status=401)
     return Response({"staff": staff_dto(user)})
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def logout(request):
+    """Signs this browser out of the dashboard (and ends a role preview)."""
+    return sessions.sign_out_staff(Response({"ok": True}))
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def renew_session(request):
+    """Keeps an open dashboard signed in: a fresh 8 hours, as long as the
+    account is still active and its password unchanged."""
+    user = getattr(request.user, "user", None)
+    if not user:
+        return Response({"renewed": False, "code": "signed_out"}, status=401)
+    return sessions.sign_in_staff(Response({"renewed": True}), user)
+
+
+@api_view(["POST", "DELETE"])
+@permission_classes([AllowAny])
+def preview(request):
+    """Development only (DEBUG, on localhost): view the dashboard as a role
+    without an account. Never available on the live site."""
+    from kent.permissions import ROLES
+
+    response = Response({"ok": True})
+    if request.method == "DELETE":
+        # Leaving the preview keeps a real staff sign-in.
+        return sessions.end_preview(response)
+    if not sessions.preview_allowed(request):
+        return Response({"error": "Unavailable"}, status=403)
+    role = request.data.get("role") if isinstance(request.data, dict) else None
+    if role not in ROLES:
+        return Response({"error": "Invalid role / دور غير صالح"}, status=400)
+    return sessions.set_preview(response, role)

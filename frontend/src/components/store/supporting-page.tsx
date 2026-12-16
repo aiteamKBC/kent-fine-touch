@@ -1,9 +1,8 @@
-"use client";
 import { AboutStory } from "./about-story";
 import { PrivacyPolicy } from "./privacy-policy";
 import { TermsPolicy } from "./terms-policy";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/navigation";
 import { Ban, MessageCircle, Package, ShieldCheck, Wrench } from "lucide-react";
 import type { CustomerServiceContact } from "@/lib/customer-service";
 import type { SocialLinks } from "@/lib/social-links";

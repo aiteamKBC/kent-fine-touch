@@ -7,7 +7,6 @@ import {
   uploadPattern,
   type ProductImage,
 } from "../frontend/src/lib/media/images";
-import { isHeic, sniff } from "../frontend/src/lib/media/sniff";
 
 const img = (url: string, kind?: ProductImage["kind"]): ProductImage => ({
   url,
@@ -55,33 +54,7 @@ test("only server-generated upload names are valid upload URLs", () => {
     assert.ok(!uploadPattern.test(bad), bad);
 });
 
-test("file type comes from the content, not the name", () => {
-  assert.equal(sniff(Buffer.from([0xff, 0xd8, 0xff, 0xe0])), "jpg");
-  assert.equal(
-    sniff(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
-    "png",
-  );
-  assert.equal(sniff(Buffer.from("RIFF\0\0\0\0WEBPVP8 ", "latin1")), "webp");
-  assert.equal(
-    sniff(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>")),
-    null,
-  );
-  assert.equal(sniff(Buffer.from("GIF89a")), null);
-  assert.equal(sniff(Buffer.alloc(0)), null);
-});
-
-test("iPhone HEIC photos are recognised by content; AVIF is not", () => {
-  const box = (brand: string) =>
-    Buffer.concat([
-      Buffer.from([0, 0, 0, 0x18]),
-      Buffer.from(`ftyp${brand}`, "latin1"),
-    ]);
-  for (const brand of ["heic", "heix", "mif1", "msf1", "hevc"])
-    assert.ok(isHeic(box(brand)), brand);
-  assert.ok(!isHeic(box("avif")));
-  assert.ok(!isHeic(Buffer.from([0xff, 0xd8, 0xff, 0xe0])));
-  assert.ok(!isHeic(Buffer.alloc(4)));
-});
+// Content sniffing and HEIC/AVIF detection moved to Django: backend/files/test_rules.py.
 
 test("staff thumbnails prefer local copies and resize CDN originals", () => {
   const cdn = "https://cdn.shopify.com/s/files/a.jpg?v=1";

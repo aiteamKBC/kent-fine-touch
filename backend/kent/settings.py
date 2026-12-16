@@ -54,7 +54,7 @@ DEBUG = os.environ.get("KENT_DEBUG", "true").lower() == "true"
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY and DEBUG:
-    if os.environ.get("KENT_SERVICE_TOKEN"):
+    if os.environ.get("KENT_DATA_DIR"):
         # Isolated test servers: a key for this run, never written anywhere.
         SECRET_KEY = secrets.token_urlsafe(50)
     else:
@@ -71,9 +71,44 @@ if not SECRET_KEY and DEBUG:
 if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY is required when KENT_DEBUG=false")
 
-# Shared secret for server-to-server calls from the storefront/admin server
-# (see kent/service_auth.py). Never sent to browsers.
-KENT_SERVICE_TOKEN = os.environ.get("KENT_SERVICE_TOKEN", "")
+# ---------- Files ----------
+# Product photos uploaded by staff, review screenshots, customer order files
+# and the home page video (see files/). On disk under KENT_DATA_DIR
+# (database/local; the isolated browser tests use their own), or in Supabase
+# Storage on the live site (KENT_MEDIA_STORAGE=supabase).
+if os.environ.get("KENT_DATA_DIR"):
+    KENT_DATA_DIR = Path(os.environ["KENT_DATA_DIR"]).resolve()
+elif _RUNNING_TESTS:
+    import tempfile
+
+    import atexit
+    import shutil
+
+    # `manage.py test`: a throwaway folder, never the real files.
+    KENT_DATA_DIR = Path(tempfile.mkdtemp(prefix="kent-test-files-"))
+    atexit.register(shutil.rmtree, KENT_DATA_DIR, True)
+else:
+    KENT_DATA_DIR = REPO_DIR / "database" / "local"
+KENT_UPLOADS_DIR = (
+    Path(os.environ["KENT_UPLOADS_DIR"]).resolve() if os.environ.get("KENT_UPLOADS_DIR") and not _RUNNING_TESTS
+    else KENT_DATA_DIR / "uploads"
+)
+# Product photos imported from Shopify (database/media in development, filled
+# by `npm run media:download`; Supabase product-images/media/ on the live site).
+KENT_IMPORTED_MEDIA_DIR = Path(
+    os.environ.get("KENT_IMPORTED_MEDIA_DIR") or REPO_DIR / "database" / "media"
+).resolve()
+KENT_MEDIA_STORAGE = os.environ.get("KENT_MEDIA_STORAGE", "").strip() or "local"
+if KENT_MEDIA_STORAGE not in ("local", "supabase"):
+    raise RuntimeError(f'Unknown KENT_MEDIA_STORAGE "{KENT_MEDIA_STORAGE}"')
+# Supabase is never used by tests (`manage.py test`, or KENT_DATA_DIR).
+KENT_SUPABASE = None
+if KENT_MEDIA_STORAGE == "supabase" and not _RUNNING_TESTS and not os.environ.get("KENT_DATA_DIR"):
+    _url = os.environ.get("KENT_SUPABASE_URL", "").strip().rstrip("/")
+    _key = os.environ.get("KENT_SUPABASE_SECRET_KEY", "").strip()
+    if not _url or not _key:
+        raise RuntimeError("KENT_MEDIA_STORAGE=supabase needs KENT_SUPABASE_URL and KENT_SUPABASE_SECRET_KEY")
+    KENT_SUPABASE = {"url": _url, "key": _key}
 
 # Sign in with Google (OAuth client from Google Cloud). Without both values
 # the storefront hides the Google button.
@@ -124,18 +159,6 @@ if KENT_TEST_AUTOVERIFY_DOMAIN and not DEBUG:
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured("KENT_TEST_AUTOVERIFY_DOMAIN is for development tests only.")
-if not KENT_SERVICE_TOKEN and DEBUG:
-    # Development: one token shared with the local Next.js server through an
-    # ignored file in the data directory, created on first start.
-    _token_file = REPO_DIR / "database" / "local" / ".service-token"
-    if _token_file.exists():
-        KENT_SERVICE_TOKEN = _token_file.read_text(encoding="utf-8").strip()
-    else:
-        _token_file.parent.mkdir(parents=True, exist_ok=True)
-        KENT_SERVICE_TOKEN = secrets.token_hex(32)
-        _token_file.write_text(KENT_SERVICE_TOKEN, encoding="utf-8")
-if len(KENT_SERVICE_TOKEN) < 32:
-    raise RuntimeError("KENT_SERVICE_TOKEN (32+ characters) is required")
 
 ALLOWED_HOSTS = [
     h.strip()
@@ -154,6 +177,8 @@ INSTALLED_APPS = [
     "accounts",
     "catalog",
     "commerce",
+    "files",
+    "web",
 ]
 
 MIDDLEWARE = [
@@ -170,6 +195,13 @@ MIDDLEWARE = [
 AUTHENTICATION_BACKENDS = ["accounts.backends.StaffBackend"]
 
 # Django Administration (Super Admins only) lives at an unguessable path.
+# The React build Django serves page addresses from (documentation/REACT_MIGRATION.md).
+KENT_WEB_INDEX = Path(os.environ.get("KENT_WEB_DIST") or REPO_DIR / "frontend" / "dist") / "index.html"
+# Development and browser tests: Django also serves the build's own files
+# (/assets, /brand, /fonts, /home). On the live server OpenLiteSpeed does.
+KENT_SERVE_WEB_BUILD = os.environ.get("KENT_SERVE_WEB_BUILD", "1" if DEBUG else "") == "1"
+# The approved HTTPS origin for canonical addresses; indexing stays off (web/seo.py).
+KENT_SITE_URL = os.environ.get("KENT_SITE_URL", "")
 KENT_ADMIN_PATH = os.environ.get("KENT_ADMIN_PATH", "kent-admin/").strip("/") + "/"
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
@@ -247,13 +279,23 @@ USE_I18N = True
 USE_TZ = True
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["kent.service_auth.ServiceAuthentication"],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    # Identity from Django's signed cookies (kent/auth.py). A view that names
+    # no permission is closed to everyone.
+    "DEFAULT_AUTHENTICATION_CLASSES": ["kent.auth.BrowserAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["kent.permissions.Closed"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "kent.errors.exception_handler",
 }
+
+# JSON bodies: a checkout carries customers' logos as data URLs (up to 1 MB
+# each). Uploaded files (multipart) are not counted here.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
+
+# POSTs from other servers, not browsers: no Origin check (Paymob signs its
+# webhook with HMAC, checked by the view).
+KENT_ORIGIN_EXEMPT = frozenset({"/api/paymob/webhook"})
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"

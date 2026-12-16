@@ -2,7 +2,7 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 import type { PublicProduct } from "../frontend/src/lib/model";
 import { base } from "./support/isolated";
 
-// Browser requests use only the isolated frontend and disposable backend data.
+// Browser requests use only the isolated test server and disposable data.
 const headers = { Origin: base };
 const password = "Kent-Reliability-2026!";
 const genericError = "تعذر إتمام العملية. حاول مرة أخرى.";

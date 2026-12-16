@@ -1,4 +1,3 @@
-"use client";
 import {
   useEffect,
   useLayoutEffect,
@@ -7,7 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import {
   ArrowDownWideNarrow,
   ChevronLeft,

@@ -6,8 +6,8 @@
 //   npm run media:sync-supabase -- --check verify only
 //
 // Needs KENT_SUPABASE_URL and KENT_SUPABASE_SECRET_KEY in backend/.env.
-// Destinations (see storageAreas in frontend/src/lib/media/storage.ts):
-//   frontend/public/media/*         -> product-images/media/
+// Destinations (see backend/files/storage.py):
+//   database/media/*                -> product-images/media/
 //   database/local/media.json       -> product-images/media/index.json
 //   database/local/uploads/*        -> product-images/uploads/
 //   database/local/review-files/*   -> review-images/
@@ -53,7 +53,7 @@ type Group = {
 const groups: Group[] = [
   {
     label: "Imported product photos",
-    dir: "frontend/public/media",
+    dir: "database/media",
     bucket: "product-images",
     prefix: "media/",
     pattern: /^[a-f0-9]+\.(jpg|png|webp|gif|avif)$/,

@@ -1,4 +1,3 @@
-"use client";
 
 import { localized, money, type Locale } from "@/lib/model";
 import type { OrderItem } from "./account";

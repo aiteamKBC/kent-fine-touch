@@ -1,24 +1,19 @@
 from urllib.parse import parse_qs, urlsplit
 
-from django.conf import settings
 from django.test import TestCase
-from rest_framework.test import APIClient
+
+from kent.testing import staff_client
 
 from .models import AuditEntry, WhatsAppSettings
 
 
 class WhatsAppTests(TestCase):
-    public = "/api/v1/storefront/whatsapp"
-    admin = "/api/v1/whatsapp/settings"
+    public = "/api/storefront/whatsapp"
+    admin = "/api/admin/whatsapp"
     messages = {"messageAr": "مرحبًا & أهلًا", "messageEn": "Hello & welcome"}
 
     def staff(self, role):
-        client = APIClient()
-        client.credentials(
-            HTTP_AUTHORIZATION=f"Service {settings.KENT_SERVICE_TOKEN}",
-            HTTP_X_KENT_STAFF_ROLE=role,
-        )
-        return client
+        return staff_client(role)
 
     def test_staff_only_settings_and_public_locale_specific_links(self):
         self.assertIn(self.client.get(self.admin).status_code, (401, 403))

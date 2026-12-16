@@ -150,7 +150,7 @@ test("a Super Admin invites a new staff member who joins with their own password
     ).toHaveCount(0);
   expect(
     (await joiner.request.get(`${base}/api/admin/products`)).status(),
-  ).toBe(401);
+  ).toBe(403);
   expect(
     (
       await joiner.request.get(`${base}/api/admin/history/transactions`)

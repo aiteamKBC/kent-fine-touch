@@ -1,4 +1,4 @@
-"""Customer accounts, checkout and staff order management (API v1)."""
+"""Customer accounts, checkout and staff order management."""
 
 from datetime import timedelta
 
@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from catalog.records import iso, number
+from kent import browser_session as sessions
 from kent.permissions import IsCustomer, require
 
 from django.conf import settings
@@ -136,6 +137,8 @@ def checkout_options(request):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
+@sessions.sets_customer_cookie
 def register(request):
     data = request.data if isinstance(request.data, dict) else {}
     email = registration_email(data.get("email"))
@@ -174,10 +177,15 @@ def register(request):
         customer.save()
         return Response({"customer": customer_dto(customer)}, status=201)
     customer.save()
+    if wait_seconds(customer, EmailCode.Purpose.VERIFY):
+        # Registered again within the limits: the code already sent still works.
+        return verification_needed(customer, status=202)
     return send_verification(customer, request_locale(data), status=202)
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
+@sessions.sets_customer_cookie
 def login(request):
     data = request.data if isinstance(request.data, dict) else {}
     email = text(data, "email", 254).lower()
@@ -232,6 +240,7 @@ def codes_off():
 
 
 @api_view(["GET"])
+@permission_classes([AllowAny])
 def email_codes_status(request):
     return Response({"enabled": settings.KENT_EMAIL_CODES})
 
@@ -288,8 +297,15 @@ def code_customer(data):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
+@sessions.sets_customer_cookie
 def verify_email(request):
-    """Check the emailed code; a confirmed account is signed in."""
+    """Check the emailed code; a confirmed account is signed in.
+
+    The password chosen when registering comes with the code. Anyone can
+    register an unconfirmed address again and replace its password, so the
+    one that counts is the one sent by whoever can read the inbox.
+    """
     if off := codes_off():
         return off
     data = request.data if isinstance(request.data, dict) else {}
@@ -298,15 +314,28 @@ def verify_email(request):
         return error(*CODE_ERRORS["expired"][:1], "expired", 400)
     if customer.email_verified:
         return error("This email is already confirmed. Sign in. / هذا البريد مؤكَّد بالفعل. سجّل الدخول.", "verified", 409)
+    password = data.get("password") if isinstance(data.get("password"), str) else ""
+    try:
+        validate_password(password, user=customer)
+    except DjangoValidationError as e:
+        return error("Choose a stronger password / اختر كلمة مرور أقوى", "invalid_password", 400,
+                     fields={"password": list(e.messages)})
     result = check_code(customer, EmailCode.Purpose.VERIFY, data.get("code", ""))
     if result != "ok":
         message, http = CODE_ERRORS[result]
         return error(message, result, http)
+    fields = ["email_verified", "failed_logins", "locked_until", "last_login_at"]
+    if not check_password(password, customer.password):
+        # Someone else registered this address in between: their password and
+        # phone number do not stay on the account.
+        customer.password = make_password(password)
+        customer.phone = ""
+        fields += ["password", "phone"]
     customer.email_verified = True
     customer.failed_logins = 0
     customer.locked_until = None
     customer.last_login_at = timezone.now()
-    customer.save(update_fields=["email_verified", "failed_logins", "locked_until", "last_login_at"])
+    customer.save(update_fields=fields)
     return Response({"customer": customer_dto(customer)})
 
 
@@ -318,6 +347,7 @@ def too_soon(wait):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def resend_verification(request):
     if off := codes_off():
         return off
@@ -335,6 +365,7 @@ def resend_verification(request):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def forgot_password(request):
     """Email a reset code. The answer never reveals whether the account exists."""
     if off := codes_off():
@@ -358,6 +389,8 @@ def forgot_password(request):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])
+@sessions.sets_customer_cookie
 def reset_password(request):
     """Check the reset code and set the new password; the customer is signed in."""
     if off := codes_off():
@@ -391,12 +424,16 @@ def reset_password(request):
 # case (a new customer, or an account whose email was never verified) ends in
 # a password step, so nobody can take over an account by registering an email
 # first. Customers imported from Shopify are not involved: none exist.
-def google_signed_in(customer, http=200):
+def mark_google_sign_in(customer):
     customer.failed_logins = 0
     customer.locked_until = None
     customer.last_login_at = timezone.now()
     customer.save()
-    return Response({"status": "signed_in", "customer": customer_dto(customer)}, status=http)
+    return customer
+
+
+def google_signed_in(customer, http=200):
+    return Response({"status": "signed_in", "customer": customer_dto(mark_google_sign_in(customer))}, status=http)
 
 
 def google_error(code):
@@ -413,56 +450,36 @@ def google_error(code):
 
 
 @api_view(["GET"])
+@permission_classes([AllowAny])
 def google_status(request):
     return Response({"configured": google.configured()})
 
 
-@api_view(["POST"])
-def google_start(request):
-    if not google.configured():
-        return google_error("not_configured")
-    data = request.data if isinstance(request.data, dict) else {}
-    values = [text(data, key, 512) for key in ("redirectUri", "state", "codeChallenge", "nonce")]
-    if not all(values) or not values[0].startswith(("https://", "http://")):
-        return error("Invalid request / طلب غير صحيح", "invalid", 400)
-    return Response({"url": google.authorization_url(*values)})
-
-
-@api_view(["POST"])
-def google_callback(request):
-    if not google.configured():
-        return google_error("not_configured")
-    data = request.data if isinstance(request.data, dict) else {}
+def google_identity_result(code, verifier, redirect_uri, nonce):
+    """After Google's redirect: ("signed_in", customer), ("password", pending
+    token) when a password must be chosen first, or ("error", code)."""
     try:
-        person = google.identity(
-            text(data, "code", 2048), text(data, "codeVerifier", 512),
-            text(data, "redirectUri", 512), text(data, "nonce", 512),
-        )
+        person = google.identity(code, verifier, redirect_uri, nonce)
     except google.GoogleError as e:
-        return google_error(e.code)
+        return "error", e.code
     linked = Customer.objects.filter(google_sub=person["sub"]).first()
     if linked:
-        return google_signed_in(linked) if linked.is_active else google_error("inactive")
+        return ("signed_in", mark_google_sign_in(linked)) if linked.is_active else ("error", "inactive")
     existing = Customer.objects.filter(email__iexact=person["email"]).first()
     if existing:
         if not existing.is_active:
-            return google_error("inactive")
+            return "error", "inactive"
         if existing.google_sub:
-            return google_error("linked_other")
+            return "error", "linked_other"
         if existing.password and existing.email_verified:
             existing.google_sub = person["sub"]
-            return google_signed_in(existing)
-    return Response({
-        "status": "password",
-        "pending": google.pending_token(person, str(existing.id) if existing else None),
-    })
+            return "signed_in", mark_google_sign_in(existing)
+    return "password", google.pending_token(person, str(existing.id) if existing else None)
 
 
-@api_view(["POST"])
-def google_pending(request):
-    data = request.data if isinstance(request.data, dict) else {}
+def google_pending_reply(token):
     try:
-        person = google.read_pending(data.get("pending", ""))
+        person = google.read_pending(token)
     except google.GoogleError as e:
         return google_error(e.code)
     return Response({
@@ -471,11 +488,9 @@ def google_pending(request):
     })
 
 
-@api_view(["POST"])
-def google_complete(request):
-    data = request.data if isinstance(request.data, dict) else {}
+def google_complete_reply(token, data):
     try:
-        person = google.read_pending(data.get("pending", ""))
+        person = google.read_pending(token)
     except google.GoogleError as e:
         return google_error(e.code)
     if Customer.objects.filter(google_sub=person["sub"]).exists():
@@ -545,7 +560,8 @@ def change_password(request):
         return error("Choose a stronger password / اختر كلمة مرور أقوى", "invalid", 400, fields={"new": e.messages})
     customer.password = make_password(str(data["new"]))
     customer.save(update_fields=["password", "updated_at"])
-    return Response({"ok": True})
+    # Other browsers are signed out; this one continues with the new password.
+    return sessions.sign_in_customer(Response({"ok": True}), customer.id)
 
 
 @api_view(["GET", "POST"])
@@ -600,6 +616,12 @@ def checkout(request):
     if not customer:
         return error("Signed out / تم تسجيل الخروج", "signed_out", 401)
     payload = request.data if isinstance(request.data, dict) else {}
+    # A logo arrives as the image itself (a data URL) and is stored here in
+    # the private order files.
+    try:
+        payload = {**payload, "items": store_logos(payload.get("items"))}
+    except CheckoutError as e:
+        return checkout_error(e)
     checkout_url = None
     try:
         paymob.expire_checkouts(limit=20)
@@ -647,6 +669,32 @@ def my_order(request, number):
 
 # ---------- Staff ----------
 PAGE = 50
+
+
+def store_logos(items):
+    """Replaces each line's personalization logo (a data URL from the cart)
+    with its stored /order-files/ address. A browser can never name a stored
+    file itself, so nobody can attach someone else's private file."""
+    from files.images import ImageFileError, store_logo
+
+    if not isinstance(items, list):
+        return items
+    result = []
+    for line in items:
+        if not isinstance(line, dict):
+            result.append(line)
+            continue
+        personal = line.get("personalization")
+        if isinstance(personal, dict) and isinstance(personal.get("logo"), str) and personal["logo"]:
+            if not personal["logo"].startswith("data:"):
+                raise CheckoutError("personalization", "Invalid logo")
+            try:
+                personal = {**personal, "logo": store_logo(personal["logo"])}
+            except ImageFileError:
+                raise CheckoutError("personalization", "The logo must be a PNG, JPG or WebP image under 1 MB")
+            line = {**line, "personalization": personal}
+        result.append(line)
+    return result
 
 
 @api_view(["GET"])

@@ -7,12 +7,6 @@ import {
   defaultCustomization,
   type Product,
 } from "../frontend/src/lib/model";
-import { auditEntry, diffProducts } from "../frontend/src/lib/audit";
-import {
-  deleteInput,
-  productInput,
-  resolveStatus,
-} from "../frontend/src/lib/validation";
 
 const product = (): Product => ({
   id: "p1",
@@ -48,36 +42,6 @@ const product = (): Product => ({
   },
 });
 
-test("status: new products default to Active; updates without status keep the stored value", () => {
-  assert.equal(resolveStatus(undefined, undefined), "Active");
-  assert.equal(resolveStatus("Hidden", undefined), "Hidden");
-  assert.equal(resolveStatus(undefined, { status: "Hidden" }), "Hidden");
-  assert.equal(resolveStatus(undefined, { status: "Active" }), "Active");
-  assert.equal(resolveStatus("Active", { status: "Hidden" }), "Active");
-  const { status: _s, source: _r, ...withoutStatus } = product();
-  assert.equal(productInput.parse(withoutStatus).status, undefined);
-  assert.equal(
-    productInput.safeParse({ ...withoutStatus, status: "Draft" }).success,
-    false,
-  );
-});
-
-test("delete requests must contain exactly a product ID and the delete action", () => {
-  assert.ok(deleteInput.safeParse({ id: "p1", action: "delete" }).success);
-  for (const bad of [
-    { action: "delete" },
-    { id: "", action: "delete" },
-    { id: 7, action: "delete" },
-    { id: "p1", action: "purge" },
-    { id: "p1", action: "delete", status: "Active" },
-  ])
-    assert.equal(
-      deleteInput.safeParse(bad).success,
-      false,
-      JSON.stringify(bad),
-    );
-});
-
 test("admin DTO excludes raw Shopify rows and internal costs but keeps provenance", async () => {
   const dto = adminProduct(product());
   const encoded = JSON.stringify(dto);
@@ -102,49 +66,4 @@ test("admin DTO excludes raw Shopify rows and internal costs but keeps provenanc
     assert.ok(!all.includes(column), column);
 });
 
-test("audit diff records only changed fields, never raw source rows", () => {
-  const before = product();
-  const after: Product = {
-    ...before,
-    title: { ...before.title, en: "Desk set" },
-    variants: [{ ...before.variants[0], price: 150 }],
-    source: { ...before.source!, rows: [{ "Cost per item": "99" }] },
-  };
-  assert.deepEqual(diffProducts(before, after), [
-    { field: "title.en", before: "", after: "Desk set" },
-    { field: "variants[v1].price", before: 100, after: 150 },
-  ]);
-  assert.deepEqual(diffProducts(before, structuredClone(before)), []);
-  const added = {
-    ...before,
-    variants: [...before.variants, { ...before.variants[0], id: "v2" }],
-  };
-  assert.deepEqual(
-    diffProducts(before, added).map((c) => c.field),
-    ["variants[v2]"],
-  );
-  const removed = { ...added, variants: [added.variants[1]] };
-  assert.deepEqual(
-    diffProducts(added, removed).map((c) => c.field),
-    ["variants[v1]"],
-  );
-  const deleted = auditEntry(
-    before,
-    { ...before, deletedAt: "now" },
-    "ADMIN",
-    "delete",
-    "t",
-  );
-  assert.deepEqual(deleted, {
-    version: 2,
-    actor: "local-preview:ADMIN",
-    role: "ADMIN",
-    timestamp: "t",
-    productId: "p1",
-    action: "delete",
-    changes: [{ field: "deletedAt", before: null, after: "now" }],
-  });
-  const created = auditEntry(null, before, "ADMIN", "create");
-  assert.ok(!JSON.stringify(created).includes("Cost per item"));
-  assert.ok(created.changes.some((c) => c.field === "status"));
-});
+// Status, delete-request and audit-diff rules moved to Django: backend/catalog/test_rules.py.

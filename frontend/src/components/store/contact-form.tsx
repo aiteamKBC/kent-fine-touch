@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { CircleCheck, MessageSquareText, Send } from "lucide-react";
 import type { Locale } from "@/lib/model";
