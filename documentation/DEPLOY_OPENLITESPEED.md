@@ -26,6 +26,7 @@ Django answers every API (`/api/...`), every uploaded file, `robots.txt`, `sitem
 
 ```bash
 cd ~/kent/backend
+python3 --version                      # development and the locked packages use Python 3.13
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.lock.txt
 .venv/bin/pip install wsgi-lsapi        # OpenLiteSpeed's Python bridge
@@ -57,6 +58,21 @@ Then:
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py collectstatic --noinput
 .venv/bin/python manage.py check --deploy
+```
+
+### Photos, files and the video
+
+They are not in Git, so the server needs them separately. Choose one:
+
+- **Supabase Storage** (`KENT_MEDIA_STORAGE=supabase`, the plan for the live site): nothing to copy to the server. On the development machine, with the Supabase settings in `backend/.env`, run `npm run media:sync-supabase` before going live, then `npm run media:sync-supabase -- --check`.
+- **The server's disk** (`KENT_MEDIA_STORAGE` unset): copy these from the development machine to the same places in `/home/<user>/kent/`: `database/media/` (product photos) and, from `database/local/`, `media.json`, `uploads/` (or to `KENT_UPLOADS_DIR`), `review-files/`, `order-files/` and `home-videos/`. Do not copy the rest of `database/local/`. Back these folders up: deleting the repository folder deletes them.
+
+### Unpaid card orders
+
+Once Paymob is on, add a cron job (every 15 minutes) that returns the stock of card orders nobody paid:
+
+```
+*/15 * * * * cd /home/<user>/kent/backend && .venv/bin/python manage.py expire_paymob_checkouts
 ```
 
 ## 3. The React build
@@ -108,6 +124,12 @@ Restart OpenLiteSpeed (Actions → Graceful Restart) after each change.
 - `https://example.com/robots.txt` answers `Disallow: /` (indexing is switched off in code for now).
 - `https://example.com/kent_admin` shows the staff sign-in, and signing in works. This checks cookies and HTTPS.
 - `https://example.com/assets/` files arrive with the long cache header.
+
+## When something goes wrong
+
+**Errors:** visitors see a plain error page. The details go to OpenLiteSpeed's error output, usually `/usr/local/lsws/logs/stderr.log`.
+
+**The browser says "too many redirects":** something in front of OpenLiteSpeed (a CDN or proxy) handles HTTPS and passes plain HTTP on, so Django keeps redirecting. Have it connect to the server over HTTPS ("Full (strict)" in Cloudflare). Do not just turn `KENT_SSL_REDIRECT` off: Google sign-in would then get an `http://` address.
 
 If every form answers "forbidden", Django sees a different host name from the one in the browser's address bar, so its same-site check refuses the request. Open the site by the exact name listed in `DJANGO_ALLOWED_HOSTS`. If sign-in seems to work but you stay signed out, the site was opened over `http://`: the session cookies are sent only over HTTPS.
 

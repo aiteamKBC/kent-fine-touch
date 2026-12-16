@@ -107,7 +107,7 @@ def order_dto(o: Order, *, staff=False):
         data["payments"] = [
             {"kind": p.kind, "status": p.status, "method": p.method,
              "amount": number(p.amount), "reference": p.reference, "at": iso(p.created_at)}
-            for p in o.payments.all().order_by("created_at", "id")
+            for p in sorted(o.payments.all(), key=lambda p: (p.created_at, p.pk))
         ]
     else:
         data["selfService"] = customer_order_actions(o)
@@ -115,8 +115,10 @@ def order_dto(o: Order, *, staff=False):
 
 
 def orders_queryset():
+    """Orders with what order_dto shows, in a fixed number of queries. The
+    Paymob table is read only for an order awaiting card payment."""
     return Order.objects.prefetch_related(
-        Prefetch("items", queryset=OrderItem.objects.select_related("product").order_by("pk")), "events", "payments",
+        Prefetch("items", queryset=OrderItem.objects.order_by("pk")), "events", "payments",
     )
 
 

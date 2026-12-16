@@ -8,7 +8,9 @@ from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 from django.core import mail
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from catalog.models import Product, Variant
 
@@ -563,6 +565,27 @@ class StaffTests(Api):
         self.assertEqual(self.call("get", "/api/admin/orders", role="ADMIN").status_code, 200)
         self.assertEqual(self.call("get", "/api/admin/customers", role="SUPER_ADMIN").status_code, 200)
         self.assertEqual(self.call("post", "/api/admin/orders/1", {"action": "status", "status": "confirmed"}).status_code, 403)
+
+
+class OrderListQueryTests(Api):
+    def test_the_list_takes_the_same_queries_however_long_it_is(self):
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                r = self.call("get", "/api/admin/orders", role="ADMIN")
+            self.assertEqual(r.status_code, 200)
+            self.assertFalse([q for q in captured.captured_queries if '"catalog_product"."source"' in q["sql"]])
+            return r.json()["total"], len(captured)
+
+        customer = self.register()
+        Variant.objects.filter(pk="v_brown").update(inventory=10)
+        self.assertEqual(self.order(customer, [{"variantId": "v_brown", "quantity": 1}]).status_code, 201)
+        queries()  # creates the test staff account
+        one, few = queries()
+        for _ in range(3):
+            self.assertEqual(self.order(customer, [{"variantId": "v_brown", "quantity": 1}]).status_code, 201)
+        four, many = queries()
+        self.assertEqual((one, four), (1, 4))
+        self.assertEqual(few, many)
 
 
 class HistoryTests(Api):

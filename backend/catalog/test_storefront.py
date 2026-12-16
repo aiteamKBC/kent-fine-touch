@@ -1,14 +1,19 @@
 """Storefront and admin catalog endpoints that the React interface calls
 directly (documentation/REACT_MIGRATION.md, phase 3)."""
 
+import gzip
 import hashlib
+from datetime import timedelta
 
+from django.db import connection
 from django.test import override_settings
+from django.test.utils import CaptureQueriesContext
 
 from accounts.test_browser import Browser
 from files.storage import storage_for
 
-from .models import Product
+from . import staff_catalog, storefront
+from .models import Product, Variant
 from .tests import PRODUCT, Api, add_product, form
 
 
@@ -43,6 +48,62 @@ class StorefrontTests(Api):
         saved = self.call("post", "/api/admin/products", form(id="prd_test_1", status="Hidden"))
         self.assertEqual(saved.status_code, 200, saved.content)
         self.assertEqual(self.client.get("/api/storefront/catalog").json()["products"], [])
+
+
+class RawSourceTests(Api):
+    """The raw Shopify rows (several MB) stay in the database when products
+    are listed; loading them made the first page after a restart very slow."""
+
+    def setUp(self):
+        for n in range(3):
+            add_product(product(id=f"prd_{n}", handle=f"منتج-{n}",
+                                variants=[{**PRODUCT["variants"][0], "id": f"var_{n}"}]))
+        Product.objects.update(source={"status": "active", "importedAt": "2026-12-05", "rows": ["RAW"]})
+        storefront._cache["stamp"] = staff_catalog._cache["stamp"] = None
+
+    def load(self, fn):
+        with CaptureQueriesContext(connection) as queries:
+            result = fn()
+        whole_column = ', "catalog_product"."source",'
+        for q in queries.captured_queries:
+            self.assertNotIn(whole_column, q["sql"])
+            self.assertNotIn(', "catalog_product"."source" FROM', q["sql"])
+        # One query each for the stamp, products, variants and images: none
+        # per product.
+        self.assertLessEqual(len(queries), 4)
+        return result
+
+    def test_listing_never_loads_the_raw_rows(self):
+        self.assertEqual(len(self.load(storefront.public_products)), 3)
+        records = self.load(staff_catalog.all_records)
+        self.assertEqual([r["source"] for r in records], [{"status": "active", "importedAt": "2026-12-05"}] * 3)
+
+
+    def test_products_are_read_again_only_after_a_change(self):
+        def stock():
+            products = self.call("get", "/api/admin/products", role="ADMIN").json()["products"]
+            return {x["id"]: x["variants"][0]["inventory"] for x in products}
+
+        before = stock()
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(stock(), before)
+        self.assertFalse([q for q in queries.captured_queries if 'FROM "catalog_variant"' in q["sql"]])
+        # An order takes stock. Its time can be older than another product's.
+        Product.objects.filter(pk="prd_0").update(updated_at=Product.objects.get(pk="prd_0").created_at)
+        self.assertEqual(stock(), before)
+        Variant.objects.filter(pk="var_0").update(inventory=1)
+        Product.objects.filter(pk="prd_0").update(updated_at=Product.objects.get(pk="prd_0").created_at - timedelta(days=1))
+        self.assertEqual(stock(), {**before, "prd_0": 1})
+
+    def test_large_lists_are_compressed(self):
+        Product.objects.update(description_ar="وصف " * 500)
+        storefront._cache["stamp"] = staff_catalog._cache["stamp"] = None
+        for path in ("/api/admin/products", "/api/storefront/catalog"):
+            plain = self.call("get", path, role="ADMIN")
+            small = self.call("get", path, role="ADMIN", **{"Accept-Encoding": "gzip"})
+            self.assertEqual(small["Content-Encoding"], "gzip", path)
+            self.assertIn("Accept-Encoding", small["Vary"])
+            self.assertEqual(gzip.decompress(small.content), plain.content)
 
 
 class AdminCatalogTests(Api):

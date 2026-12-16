@@ -297,6 +297,27 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 # webhook with HMAC, checked by the view).
 KENT_ORIGIN_EXEMPT = frozenset({"/api/paymob/webhook"})
 
+# Live site: errors go to the server's error log (stderr). Django's own
+# default writes nothing when DEBUG is off.
+if not DEBUG:
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "formatters": {"line": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
+        "handlers": {
+            "stderr": {"class": "logging.StreamHandler", "formatter": "line"},
+            "null": {"class": "logging.NullHandler"},
+        },
+        "root": {"handlers": ["stderr"], "level": "WARNING"},
+        "loggers": {
+            "django": {"handlers": ["stderr"], "level": "WARNING", "propagate": False},
+            # Failures only: not every 404 or refused sign-in.
+            "django.request": {"handlers": ["stderr"], "level": "ERROR", "propagate": False},
+            # Bots that ask for other host names.
+            "django.security.DisallowedHost": {"handlers": ["null"], "propagate": False},
+        },
+    }
+
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 if not DEBUG:

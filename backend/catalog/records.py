@@ -75,7 +75,8 @@ def to_record(product: Product, *, source="summary"):
     for key, value in product.extra.items():
         if not key.startswith("__"):
             record[key] = value
-    if product.source and source != "none":
+    # "none" never touches product.source, which the list queries leave out.
+    if source != "none" and product.source:
         record["source"] = (
             product.source
             if source == "full"

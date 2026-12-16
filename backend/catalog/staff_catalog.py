@@ -5,10 +5,12 @@ allow-list: private import rows never leave the server.
 """
 
 import re
+import threading
 import uuid
 
 import nh3
 from django.db import transaction
+from django.db.models import F
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
@@ -19,6 +21,7 @@ from . import presentation as p
 from .api import products_queryset, save_product
 from .models import CollectionOrder, Product, Variant
 from .records import to_record
+from .storefront import compressed, products_stamp
 
 COLLECTIONS = ("office-sets", "accessories", "crystal")
 UPLOAD_URL = re.compile(r"^/uploads/([a-f0-9]{64}\.(?:jpg|png|webp))$")
@@ -30,8 +33,35 @@ def error(message, http, **extra):
     return Response({"error": message, **extra}, status=http)
 
 
+_lock = threading.Lock()
+_cache = {"stamp": None, "records": []}
+
+
+def current_records():
+    """Every product that is not deleted, for showing only (do not change
+    them). Read again only when a product changed: the dashboard asks for
+    them twice each time it opens."""
+    stamp = products_stamp()
+    with _lock:
+        if _cache["stamp"] != stamp:
+            _cache["records"] = [r for r in all_records() if not r.get("deletedAt")]
+            _cache["stamp"] = stamp
+        return _cache["records"]
+
+
 def all_records():
-    return [to_record(x, source="summary") for x in products_queryset()]
+    """Every product, with only the two fields of its Shopify source that the
+    dashboard shows: the raw rows are several MB and stay in the database."""
+    products = products_queryset().defer("source").annotate(
+        source_status=F("source__status"), source_imported_at=F("source__importedAt"),
+    )
+    records = []
+    for product in products:
+        record = to_record(product, source="none")
+        if product.source_status or product.source_imported_at:
+            record["source"] = {"status": product.source_status, "importedAt": product.source_imported_at}
+        records.append(record)
+    return records
 
 
 # ---------- Reading ----------
@@ -66,18 +96,19 @@ def admin_product(record, index):
     return product
 
 
+@compressed
 @api_view(["GET"])
 @permission_classes([require("products:read", sign_in_first=True)])
 def catalog(request):
     index = media_index()
-    return Response({"products": [admin_product(r, index) for r in all_records() if not r.get("deletedAt")]})
+    return Response({"products": [admin_product(r, index) for r in current_records()]})
 
 
 def admin_collections():
     """Each collection in its storefront order: the saved order first, then
     products added since, highest price first. Hidden products are included
     (staff only); deleted products are not."""
-    records = [r for r in all_records() if not r.get("deletedAt")]
+    records = current_records()
     orders = {c.key: c for c in CollectionOrder.objects.filter(key__in=COLLECTIONS)}
     index = media_index()
 

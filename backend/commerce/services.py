@@ -128,7 +128,8 @@ def resolve_lines(items) -> list[Line]:
     # Row locks: concurrent checkouts cannot both take the last unit.
     variants = {
         v.id: v
-        for v in Variant.objects.select_for_update().select_related("product").filter(id__in=ids).order_by("pk")
+        for v in Variant.objects.select_for_update().select_related("product").defer("product__source")
+        .filter(id__in=ids).order_by("pk")
     }
     lines = []
     for item in items:
@@ -521,7 +522,7 @@ def amend_order_items(order, requested):
         needs_purchase_check.add(variant_id)
     variants = {
         variant.id: variant
-        for variant in Variant.objects.select_for_update().select_related("product")
+        for variant in Variant.objects.select_for_update().select_related("product").defer("product__source")
         .filter(pk__in=deltas).order_by("pk")
     }
     for variant_id in needs_purchase_check:

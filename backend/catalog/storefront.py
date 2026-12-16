@@ -6,7 +6,8 @@ browsers load.
 import re
 import threading
 
-from django.db.models import Count, Max
+from django.middleware.gzip import GZipMiddleware
+from django.utils.decorators import decorator_from_middleware
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -23,28 +24,36 @@ _lock = threading.Lock()
 _cache = {"stamp": None, "public": []}
 
 
-def _stamp():
-    stats = Product.objects.aggregate(n=Count("id"), last=Max("updated_at"))
-    return (stats["n"], stats["last"])
+# For large JSON replies only: files and videos are never compressed here.
+compressed = decorator_from_middleware(GZipMiddleware)
+
+
+def products_stamp():
+    """Changes whenever any product changes; stock changes count, because an
+    order updates its products' updated_at. Every product is compared, not
+    only the latest time: of two orders saved together, the one that started
+    first can finish last."""
+    return tuple(Product.objects.order_by("pk").values_list("pk", "updated_at"))
 
 
 def public_products():
     """Every visible product as its public projection, with stored (source)
     image addresses. Rebuilt only when a product changes."""
-    stamp = _stamp()
+    stamp = products_stamp()
     with _lock:
         if _cache["stamp"] != stamp:
             from .api import products_queryset
 
-            records = [to_record(x, source="none") for x in products_queryset()]
+            # Without the raw Shopify rows (`source`, several MB in all).
+            visible = products_queryset().filter(status="Active").defer("source")
+            records = [to_record(x, source="none") for x in visible]
             _cache["public"] = [p.public_product(r) for r in records if p.is_public(r)]
             _cache["stamp"] = stamp
         return _cache["public"]
 
 
-def collection_ids():
-    """Saved collection orders, limited to visible products."""
-    visible = {x["id"] for x in public_products()}
+def collection_ids(visible):
+    """Saved collection orders, limited to the visible products (their IDs)."""
     return {
         c.key: [pid for pid in c.product_ids if pid in visible]
         for c in CollectionOrder.objects.filter(key__in=COLLECTIONS)
@@ -56,12 +65,14 @@ def cards(index=None):
     return [p.deliver(p.card_product(x), index) for x in public_products()]
 
 
+@compressed
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def catalog(request):
     """All visible products as cards, and the saved collection orders (the
     catalog, category and search pages sort and filter in the browser)."""
-    return Response({"products": cards(), "collections": collection_ids()})
+    products = cards()
+    return Response({"products": products, "collections": collection_ids({c["id"] for c in products})})
 
 
 @api_view(["GET"])
@@ -89,7 +100,7 @@ def home(request):
         inside = [c for c in all_cards if c["category"] == category]
         categories[category] = {"image": inside[0]["image"]["url"] if inside and inside[0]["image"] else None,
                                 "count": len(inside)}
-    orders = collection_ids()
+    orders = collection_ids({c["id"] for c in all_cards})
     featured = p.apply_order([c for c in all_cards if c["category"] == "office-sets"], orders.get("office-sets"))[:8]
     return Response({
         "categories": categories,

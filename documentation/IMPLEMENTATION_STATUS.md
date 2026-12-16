@@ -13,6 +13,7 @@ The Next.js app is retired and deleted (owner decision, 15 December 2026; `docum
   - Search engines: `robots.txt` and the sitemap, with indexing switched off in code until launch.
 - **Removed:** the Next server's private path into Django, meaning the service token, the identity headers and `/api/v1`.
 - **Database:** Neon.
+- **Product lists:** each Django process keeps the products in memory for the storefront and the dashboard, and reads them again only when a product or its stock changes. The raw Shopify rows are never loaded for a list, and the two large product replies are sent compressed.
 - **Downloaded product photos:** in `database/media/`.
 - **Live site:** OpenLiteSpeed serves the React build, plus Django with no Node process (`documentation/DEPLOY_OPENLITESPEED.md`).
 - **Tests:**
