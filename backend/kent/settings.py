@@ -43,11 +43,14 @@ def _load_env_file(path: Path, skip: frozenset[str] = frozenset()) -> None:
 
 # `manage.py test` never uses the database named in .env (the live Neon
 # database): its tests run on a throwaway local SQLite database instead.
-# Setting DATABASE_URL in the real environment still overrides this.
+# Setting DATABASE_URL in the real environment still overrides this. The live
+# site address and Google keys are skipped too, so tests behave the same on a
+# machine whose .env holds them (each test sets them when it needs them).
 _RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
+_TEST_SKIPS = frozenset({"DATABASE_URL", "KENT_SITE_URL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"})
 _load_env_file(
     BASE_DIR / ".env",
-    skip=frozenset({"DATABASE_URL"}) if _RUNNING_TESTS else frozenset(),
+    skip=_TEST_SKIPS if _RUNNING_TESTS else frozenset(),
 )
 
 DEBUG = os.environ.get("KENT_DEBUG", "true").lower() == "true"
@@ -122,7 +125,9 @@ EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").replace(" ", "")
-EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
+# Port 465 (Hostinger and others) uses SSL from the start; 587 uses STARTTLS.
+EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL", "true" if EMAIL_PORT == 465 else "false").lower() == "true"
+EMAIL_USE_TLS = not EMAIL_USE_SSL and os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (
     f"Kent Fine Touch <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "Kent Fine Touch <no-reply@localhost>"
@@ -151,6 +156,14 @@ if KENT_EXTRA_EMAIL_DOMAINS and not DEBUG:
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured("KENT_EXTRA_EMAIL_DOMAINS is for development tests only.")
+
+# Per-address limits on sign-in, sign-up and the contact form
+# (kent/throttle.py). Only development tests may switch them off.
+KENT_RATE_LIMITS = os.environ.get("KENT_RATE_LIMITS", "on").strip().lower() != "off"
+if not KENT_RATE_LIMITS and not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("KENT_RATE_LIMITS=off is for development tests only.")
 
 # Isolated browser tests only: accounts at this domain are confirmed without
 # a code, so the older account tests keep working. Refused in production.
@@ -183,6 +196,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "kent.throttle.RateLimitMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",

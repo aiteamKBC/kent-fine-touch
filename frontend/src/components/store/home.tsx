@@ -10,6 +10,7 @@ import {
 import { categoryLabels, type CardProduct, type Locale } from "@/lib/model";
 import { homepageSections } from "@/lib/cms";
 import { ProductCard } from "./product-card";
+import { FittedPhoto } from "./card-photo";
 import { ProductStrip } from "./product-strip";
 import { HomeViewport } from "./home-viewport";
 import { HomeReviews, type StoreReview } from "./home-reviews";
@@ -17,6 +18,7 @@ import videoStyles from "./home-video.module.css";
 import { HomeVideoPlayer } from "./home-video-player";
 import { storeCategories, type StoreCategory } from "./routing";
 import { text } from "./text";
+import { arabicCount } from "@/lib/localization/counts";
 
 export type HomeData = {
   categories: Record<StoreCategory, { image: string | null; count: number }>;
@@ -149,7 +151,7 @@ export function Home({
         >
           <div className="hero-image home-hero-photo">
             <img
-              src="/home/hero-office-set.png"
+              src="/home/hero-office-set.webp"
               alt={c.heroAlt}
               width={2560}
               height={640}
@@ -204,13 +206,15 @@ export function Home({
                   </div>
                   <div className="home-category-image">
                     {info.image ? (
-                      <img src={info.image} alt="" loading="lazy" />
+                      <FittedPhoto src={info.image} alt="" blend />
                     ) : (
                       <Layers3 size={44} aria-hidden="true" />
                     )}
                   </div>
                   <span className="sr-only">
-                    {info.count} {t.count}
+                    {locale === "ar"
+                      ? arabicCount(info.count, "product")
+                      : `${info.count} ${t.count}`}
                   </span>
                 </Link>
               );

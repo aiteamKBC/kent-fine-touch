@@ -32,10 +32,30 @@ export function AccountShell({
   const orders = page === "orders" || page === "account";
   const ar = locale === "ar";
   if (page === "login" || page === "register") {
+    // Sign-in and registration: a light wall with leaf shadows, the form in
+    // the middle.
+    const login = page === "login";
     return (
-      <section className={styles.accessPage}>
-        <div className={styles.accessCard}>
-          <h1>{titles[page][ar ? 0 : 1]}</h1>
+      <section
+        className={`${styles.accessPage} ${styles.loginPage} ${login ? "" : styles.registerPage}`}
+      >
+        <div className={`login-card ${styles.accessCard} ${styles.loginCard}`}>
+          <h1>
+            {login
+              ? ar
+                ? "أهلًا بعودتك"
+                : "Welcome back"
+              : titles[page][ar ? 0 : 1]}
+          </h1>
+          <p className={styles.loginLead}>
+            {login
+              ? ar
+                ? "سجّل دخولك لمتابعة طلباتك ومشترياتك"
+                : "Sign in to follow your orders and purchases"
+              : ar
+                ? "أنشئ حسابك لمتابعة طلباتك ومشترياتك"
+                : "Create your account to follow your orders and purchases"}
+          </p>
           {children}
         </div>
       </section>

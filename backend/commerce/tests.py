@@ -376,6 +376,25 @@ class StaffTests(Api):
         detail = self.call("get", f"/api/admin/customers/{cid}", role="ADMIN").json()
         self.assertEqual(len(detail["orders"]), 2)
 
+    def test_editing_a_product_keeps_its_orders_linked_so_cancelling_restocks(self):
+        from catalog.records import save_record, to_record
+        from catalog.api import products_queryset
+        cid = self.register()
+        number = self.order(cid, [{"variantId": "v_brown", "quantity": 2}]).json()["order"]["number"]
+        record = to_record(products_queryset().get(pk="prd_set"), source="none")
+        record["title"]["ar"] = "طقم ليندا الجديد"
+        save_record(record, edited=True)
+        item = Order.objects.get(number=number).items.get()
+        self.assertEqual(item.variant_id, "v_brown")
+        self.call("post", f"/api/admin/orders/{number}", {"action": "status", "status": "cancelled"}, role="ADMIN")
+        self.brown.refresh_from_db()
+        self.assertEqual(self.brown.inventory, 3)
+
+        # A variant left out of the record is still removed.
+        record["variants"] = [v for v in record["variants"] if v["id"] != "v_free"]
+        save_record(record, edited=True)
+        self.assertEqual(list(self.set.variants.values_list("pk", flat=True)), ["v_brown"])
+
     def test_super_admin_deleting_an_open_order_cancels_it_once(self):
         cid = self.register()
         items = [{"variantId": "v_brown", "quantity": 1}]

@@ -34,9 +34,16 @@ export const backendEnv = () => ({
   KENT_EMAIL_BACKEND: "django.core.mail.backends.filebased.EmailBackend",
   KENT_EMAIL_FILE_PATH: path.join(dataDir, "emails"),
   KENT_TEST_AUTOVERIFY_DOMAIN: "example.com",
+  // Every browser test signs in from 127.0.0.1; Django tests cover the limits.
+  KENT_RATE_LIMITS: "off",
   KENT_EMAIL_CODES: "true",
   KENT_EXTRA_EMAIL_DOMAINS: "example.com,example.org",
   EMAIL_HOST: "",
+  // Never the owner's live site address or Google keys from backend/.env.
+  // The test origin from playwright.config.ts, never the live one.
+  KENT_SITE_URL: process.env.KENT_SITE_URL ?? "",
+  GOOGLE_CLIENT_ID: "",
+  GOOGLE_CLIENT_SECRET: "",
   EMAIL_HOST_USER: "",
   EMAIL_HOST_PASSWORD: "",
   PAYMOB_MODE: "disabled",

@@ -111,8 +111,8 @@ export type SupportingData =
   | { kind: "auth"; page: "login" | "register"; next: string }
   | { kind: "forgot"; available: boolean }
   | { kind: "account"; data: AccountData }
-  | { kind: "checkout"; data: AccountData; paymentMethods: string[] }
-  | { kind: "confirmation"; order: Parameters<typeof OrderConfirmation>[0]["order"]; returned: boolean }
+  | { kind: "checkout"; data: AccountData | null; paymentMethods: string[] }
+  | { kind: "confirmation"; order: Parameters<typeof OrderConfirmation>[0]["order"]; returned: boolean; guest: boolean }
   | { kind: "page"; page: string };
 
 async function supportingLoader({ params, request }: LoaderFunctionArgs): Promise<SupportingData | Response> {
@@ -137,19 +137,30 @@ async function supportingLoader({ params, request }: LoaderFunctionArgs): Promis
   }
   if (page === "checkout") {
     const data = await accountData();
-    if (!data) return redirect(`${base}/login?next=checkout`);
+    // Signed out: sign in, or buy as a guest (chosen on the sign-in page).
+    if (!data && query.get("guest") !== "1") return redirect(`${base}/login?next=checkout`);
     const options = await api<{ paymentMethods: string[] }>("checkout/options");
     return { kind: "checkout", data, paymentMethods: options.paymentMethods };
   }
   if (page === "order-confirmation") {
-    if (!(await signedIn())) return redirect(`${base}/login?next=account`);
     const number = query.get("number") ?? "";
+    const key = query.get("key");
+    if (key) {
+      // A guest's order, opened with the private key from its link.
+      const reply = /^\d{1,9}$/.test(number)
+        ? await maybe<{ order: NonNullable<Parameters<typeof OrderConfirmation>[0]["order"]> }>(
+            `orders/guest/${number}?key=${encodeURIComponent(key)}`,
+          )
+        : null;
+      return { kind: "confirmation", order: reply?.order ?? null, returned: false, guest: true };
+    }
+    if (!(await signedIn())) return redirect(`${base}/login?next=account`);
     const reply = /^\d{1,9}$/.test(number)
       ? await maybe<{ order: NonNullable<Parameters<typeof OrderConfirmation>[0]["order"]> }>(
           `/api/account/orders/${number}`,
         )
       : null;
-    return { kind: "confirmation", order: reply?.order ?? null, returned: query.get("paymob") === "return" };
+    return { kind: "confirmation", order: reply?.order ?? null, returned: query.get("paymob") === "return", guest: false };
   }
   if (page === "tracking")
     return redirect((await signedIn()) ? `${base}/account/orders` : `${base}/login?next=account/orders`);

@@ -18,6 +18,7 @@ import { localized, money, type AdminProduct, type Locale } from "@/lib/model";
 import { mainImage, thumbnailUrl } from "@/lib/media/images";
 import { Status, useLiveRefresh } from "./admin-orders";
 import styles from "./admin-home.module.css";
+import { arabicCount } from "@/lib/localization/counts";
 
 // Admin › Home: the store at a glance. Every figure comes from recorded orders
 // (cancelled and returned orders are not counted, as in Sales history) and
@@ -246,7 +247,7 @@ export function AdminHome({
   });
   const orderCount = (n: number) =>
     ar
-      ? `${n} ${n === 1 ? "طلب" : "طلبات"}`
+      ? arabicCount(n, "order")
       : `${n} order${n === 1 ? "" : "s"}`;
   const when = (value: string) =>
     new Date(value).toLocaleString(ar ? "ar-EG-u-nu-latn" : "en-GB", {
@@ -359,7 +360,7 @@ export function AdminHome({
               onClick={() => go("orders")}
             >
               {ar ? "عرض الكل" : "View all"}{" "}
-              <ArrowRight size={19} aria-hidden="true" />
+              <Forward size={19} aria-hidden="true" />
             </button>
           }
         >
@@ -452,7 +453,7 @@ export function AdminHome({
                 onClick={() => go("products")}
               >
                 {ar ? "عرض سجل المنتجات" : "View products"}{" "}
-                <ArrowRight size={19} aria-hidden="true" />
+                <Forward size={19} aria-hidden="true" />
               </button>
             }
           >
@@ -481,7 +482,7 @@ export function AdminHome({
                         {localized(product.title, locale)}
                       </span>
                       <span className={styles.units}>
-                        {ar ? `${stock} قطعة` : `${stock} in stock`}
+                        {ar ? arabicCount(stock, "piece") : `${stock} in stock`}
                       </span>
                       <span
                         className={`${styles.stock} ${out ? styles.out : ""}`}
@@ -504,7 +505,7 @@ export function AdminHome({
           {low.length > 8 && (
             <p className="muted small">
               {ar
-                ? `و${low.length - 8} منتجات أخرى.`
+                ? `منتجات أخرى: ${low.length - 8}`
                 : `And ${low.length - 8} more.`}
             </p>
           )}

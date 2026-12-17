@@ -5,14 +5,12 @@ import {
   mkdtemp,
   readFile,
   rename,
-  rmdir,
-  unlink,
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
 import { createJsonCheckpoint } from "../migration/shopify/checkpoint";
 import { protectedDirs, runtimeDir, runtimeEntries } from "./support/isolated";
-import { prepareRuntime } from "./support/safe-fs";
+import { prepareRuntime, safeRemove } from "./support/safe-fs";
 
 async function fixture(t: { after: (cleanup: () => Promise<void>) => void }) {
   // Temporary files live only inside the dedicated, marked test runtime.
@@ -21,14 +19,8 @@ async function fixture(t: { after: (cleanup: () => Promise<void>) => void }) {
   await mkdir(parent, { recursive: true });
   const directory = await mkdtemp(path.join(parent, "checkpoint-"));
   const filename = path.join(directory, "media.json");
-  t.after(async () => {
-    for (const file of [filename, filename + ".tmp"]) {
-      await unlink(file).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT") throw error;
-      });
-    }
-    await rmdir(directory);
-  });
+  // Cleanup goes through safe-fs, like every other test (AGENTS.md).
+  t.after(() => safeRemove(directory, runtimeDir));
   return filename;
 }
 

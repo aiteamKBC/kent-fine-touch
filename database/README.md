@@ -1,3 +1,5 @@
+> **Historical (December 2026).** This note predates the Django backend. Products, orders, customers and the audit history now live in Django's database (Neon PostgreSQL in production, SQLite in tests); see `documentation/REACT_MIGRATION.md` and `documentation/IMPLEMENTATION_STATUS.md`. The "Future PostgreSQL + Prisma entities" below were never built as written. `database/local/` is still the owner's local data folder and is never deleted.
+
 # Storage direction
 
 The local milestone uses ignored `local/imported.json`, `local/editorial.json` and `local/media.json`. Do not place this folder under `frontend/public/`. Back up local editorial state before removing anything. Imports never alter `editorial.json`; full product overrides win until staff reconcile source changes deliberately. A single process queues writes and atomically renames the state file containing the override and audit entry together.

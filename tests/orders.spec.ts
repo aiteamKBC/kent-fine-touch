@@ -105,7 +105,7 @@ test("a customer registers at checkout, orders, and staff process the order", as
   await staff(staffPage.request);
   const productId = await createProduct(staffPage.request, handle);
   try {
-    // Buying needs an account: signed-out visitors are sent to sign in.
+    // Signed out: checkout goes to sign-in, which also offers buying as a guest.
     const anonymous = await playwright.request.newContext();
     expect(
       (
@@ -429,7 +429,7 @@ test("a customer registers at checkout, orders, and staff process the order", as
     await expect(
       staffPage.getByText(`طقم اختبار الطلبات ${handle}`).first(),
     ).toBeVisible();
-    await expect(staffPage.getByText("1 قطعة · 1 طلب")).toBeVisible();
+    await expect(staffPage.getByText("قطعة واحدة · طلب واحد")).toBeVisible();
     await staffPage.screenshot({
       path: test.info().outputPath("admin-customer-ar.png"),
       fullPage: true,

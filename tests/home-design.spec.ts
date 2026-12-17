@@ -11,7 +11,7 @@ test("approved homepage: real data, EGP prices and no unapproved claims", async 
   );
   // The approved design photograph, loaded and with no slider controls.
   const hero = page.locator(".home-hero .hero-image > img");
-  await expect(hero).toHaveAttribute("src", "/home/hero-office-set.png");
+  await expect(hero).toHaveAttribute("src", "/home/hero-office-set.webp");
   await expect
     .poll(() =>
       hero.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight]),

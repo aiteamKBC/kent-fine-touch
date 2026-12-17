@@ -21,6 +21,7 @@ import {
 import { categoryLabels, localized, money, type Locale } from "@/lib/model";
 import type { CollectionKey } from "@/lib/collections";
 import styles from "./admin-collections.module.css";
+import { arabicCount } from "@/lib/localization/counts";
 
 // Kept in step with lib/data.ts AdminCollection (server-only module).
 export type CollectionItem = {
@@ -185,7 +186,9 @@ export function AdminCollections({
                   )}
                 </span>
                 <span className={styles.total}>
-                  {c.items.length} {t.products}
+                  {locale === "ar"
+                    ? arabicCount(c.items.length, "product")
+                    : `${c.items.length} ${t.products}`}
                 </span>
                 <span className={styles.collectionBody}>
                   <strong>{categoryLabels[c.key][locale]}</strong>

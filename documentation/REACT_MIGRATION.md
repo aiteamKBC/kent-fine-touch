@@ -234,7 +234,7 @@ Without a build it answers with a minimal page. Pages are never cached
 | any other address (not `/api/`, `/static/` or the Django admin) | 404, with the page so React shows "page not available" |
 | `/robots.txt`, `/sitemap.xml` | `Disallow: /` and an empty sitemap |
 
-Indexing and price offers stay off in code (`POLICY` in `web/seo.py`), not by
+Indexing and price offers stay off in code (`POLICY` in `backend/web/seo.py`), not by
 an environment setting: turning them on needs the owner's approval of the
 domain and the launch. `KENT_SITE_URL` must be an explicit HTTPS origin. When
 it is set, pages get canonical addresses and product pages get JSON-LD

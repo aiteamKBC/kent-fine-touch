@@ -129,16 +129,24 @@ export function AdminHistory({
     let cancelled = false;
     const id = setTimeout(
       async () => {
-        const r = await fetch(`/api/admin/history/${tab}?${params}`, {
-          cache: "no-store",
-        });
-        if (cancelled) return;
-        if (!r.ok) {
-          setError(ar ? "تعذر تحميل السجل." : "History could not be loaded.");
-          return;
+        const failed = ar ? "تعذر تحميل السجل." : "History could not be loaded.";
+        try {
+          const r = await fetch(`/api/admin/history/${tab}?${params}`, {
+            cache: "no-store",
+          });
+          if (cancelled) return;
+          if (!r.ok) {
+            setError(failed);
+            return;
+          }
+          const data = await r.json();
+          if (cancelled) return;
+          setError("");
+          setData(data);
+        } catch {
+          // Offline or not JSON: say so instead of loading forever.
+          if (!cancelled) setError(failed);
         }
-        setError("");
-        setData(await r.json());
       },
       query ? 250 : 0,
     );
@@ -256,7 +264,7 @@ export function AdminHistory({
       {s && s.excludedOrders > 0 && (
         <p className="muted small">
           {ar
-            ? `${s.excludedOrders} طلب ملغي أو مرتجع في هذه الفترة غير محتسب.`
+            ? `الطلبات الملغاة أو المرتجعة في هذه الفترة (غير محتسبة): ${s.excludedOrders}`
             : `${s.excludedOrders} cancelled or returned orders in this period are not counted.`}
         </p>
       )}

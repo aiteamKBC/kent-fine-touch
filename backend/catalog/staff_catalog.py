@@ -4,6 +4,8 @@ Staff see every product that is not deleted, Hidden included, as an explicit
 allow-list: private import rows never leave the server.
 """
 
+import hashlib
+import json
 import re
 import threading
 import uuid
@@ -65,6 +67,16 @@ def all_records():
 
 
 # ---------- Reading ----------
+def product_version(record):
+    """Changes whenever the stored product changes, apart from stock (which
+    orders change all the time; stock edits are applied as a difference)."""
+    plain = {**record, "variants": [{k: v for k, v in variant.items() if k != "inventory"}
+                                    for variant in record["variants"]]}
+    plain.pop("source", None)
+    text = json.dumps(plain, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
 def admin_product(record, index):
     product = {
         key: record[key]
@@ -72,9 +84,12 @@ def admin_product(record, index):
                     "tags", "translation", "deletedAt", "customization")
     }
     product["variants"] = [
-        {k: v[k] for k in ("id", "options", "sku", "price", "inventory", "tracker", "policy", "image", "incomplete")}
+        {**{k: v[k] for k in ("id", "options", "sku", "price", "inventory", "tracker", "policy", "image", "incomplete")},
+         # The stock the editor opened with: a save applies only its change.
+         "stockBase": v["inventory"]}
         for v in record["variants"]
     ]
+    product["version"] = product_version(record)
     source = record.get("source")
     product["origin"] = (
         {"system": "shopify", "status": source.get("status"), "importedAt": source.get("importedAt")}
@@ -331,8 +346,25 @@ def release_uploads(urls):
     return removed
 
 
+def apply_stock_changes(raw, value):
+    """A stock edit is applied as a difference to the stock saved now, so
+    orders placed while the editor was open are not undone."""
+    sent = [v for v in raw.get("variants") or [] if isinstance(v, dict)]
+    bases = {v.get("id"): v.get("stockBase") for v in sent}
+    current = dict(
+        Variant.objects.select_for_update()
+        .filter(pk__in=[v["id"] for v in value["variants"] if v.get("id")])
+        .values_list("pk", "inventory")
+    )
+    for variant in value["variants"]:
+        base = bases.get(variant.get("id"))
+        if variant.get("id") in current and isinstance(base, int) and not isinstance(base, bool):
+            variant["inventory"] = current[variant["id"]] + (variant["inventory"] - base)
+
+
 @api_view(["POST"])
 @permission_classes([require("products:write")])
+@transaction.atomic
 def save(request):
     """Creates, updates or deletes (soft) a product from the admin editor."""
     raw = request.data
@@ -343,12 +375,19 @@ def save(request):
     product_id = raw.get("id")
     if product_id is not None and (not isinstance(product_id, str) or not product_id):
         return error("Invalid product ID / معرّف منتج غير صالح", 400)
-    found = products_queryset().filter(pk=product_id).first() if product_id else None
+    # Locked, so two saves of one product are checked against the version one after the other.
+    found = products_queryset().select_for_update().filter(pk=product_id).first() if product_id else None
     if product_id and not found:
         return error("Product not found / المنتج غير موجود", 404)
     existing = to_record(found, source="none") if found else None
     if existing and existing.get("deletedAt"):
         return error("Product was deleted and cannot be modified / المنتج محذوف ولا يمكن تعديله", 409)
+    version = raw.get("version")
+    if existing and raw.get("action") != "delete" and isinstance(version, str) and version != product_version(existing):
+        return error(
+            "This product was changed after you opened it. Reload, then make your change again. / "
+            "تغيّر هذا المنتج بعد فتحه. أعد تحميل الصفحة ثم أعد تعديلك.", 409, code="stale",
+        )
 
     if raw.get("action") == "delete":
         if set(raw) != {"id", "action"} or not existing:
@@ -383,6 +422,8 @@ def save(request):
         "ar": sanitize(str(description.get("ar", "")), current.get("ar")),
         "en": sanitize(str(description.get("en", "")), current.get("en")),
     }
+    if existing:
+        apply_stock_changes(raw, value)
     if not existing:
         # Variant IDs identify cart lines, so they are unique across products:
         # a product copied from another one gets fresh IDs where they collide.

@@ -240,6 +240,8 @@ _routes = [
     path("api/account/orders/<int:number>", commerce.my_order),
     path("api/checkout", commerce.checkout),
     path("api/checkout/options", commerce.checkout_options),
+    path("api/checkout/guest", commerce.checkout_guest),
+    path("api/orders/guest/<int:number>", commerce.guest_order_view),
     path("api/contact", messages.send),
     # Paymob: the addresses its dashboard is configured with (paymob_gateway.py).
     re_path(r"^api/paymob/return/(?P<number>\d{1,9})$", browser_extra.paymob_return),

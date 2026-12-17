@@ -85,6 +85,12 @@ def to_record(product: Product, *, source="summary"):
     return record
 
 
+VARIANT_FIELDS = [
+    "product", "position", "options", "sku", "price", "inventory",
+    "tracker", "policy", "image", "incomplete",
+]
+
+
 @transaction.atomic
 def save_record(record: dict, *, edited: bool, keep_source=True) -> Product:
     """Creates or replaces a product from a record (variants and images too)."""
@@ -112,8 +118,10 @@ def save_record(record: dict, *, edited: bool, keep_source=True) -> Product:
         product.source = record["source"]
     product.edited = product.edited or edited
     product.save()
-    product.variants.all().delete()
-    Variant.objects.bulk_create(
+    # Variants are updated in place, never deleted and re-created: order lines
+    # point at them (SET_NULL), and a dropped link would stop cancelled or
+    # returned orders from putting their stock back.
+    variants = [
         Variant(
             id=v["id"],
             product=product,
@@ -128,7 +136,15 @@ def save_record(record: dict, *, edited: bool, keep_source=True) -> Product:
             incomplete=bool(v.get("incomplete", False)),
         )
         for n, v in enumerate(record.get("variants", []))
+    ]
+    product.variants.exclude(pk__in=[v.id for v in variants]).delete()
+    existing = set(
+        Variant.objects.filter(pk__in=[v.id for v in variants]).values_list("pk", flat=True)
     )
+    Variant.objects.bulk_update(
+        [v for v in variants if v.id in existing], VARIANT_FIELDS
+    )
+    Variant.objects.bulk_create([v for v in variants if v.id not in existing])
     product.images.all().delete()
     seen = set()
     images = []

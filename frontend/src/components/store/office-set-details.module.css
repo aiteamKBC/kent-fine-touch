@@ -236,6 +236,11 @@
 }
 .thumbnails button {
   aspect-ratio: 1.8;
+  isolation: isolate;
+}
+/* Below the button's own outline, which marks the chosen photo. */
+.thumbnails button > span {
+  z-index: -1;
 }
 .thumbnails button[aria-pressed="true"] {
   outline: 2px solid #7e7064;

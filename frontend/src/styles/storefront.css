@@ -633,13 +633,15 @@
   justify-content: center;
   color: var(--kft-muted);
 }
+.storefront .home-category-image .card-photo {
+  /* White photos disappear into the card's shading. */
+  mix-blend-mode: multiply;
+}
 .storefront .home-category-image img {
   width: 100%;
   height: 100%;
-  max-height: 150px;
   object-fit: contain;
-  padding: 12px;
-  mix-blend-mode: multiply;
+  padding: 10px;
   transition: transform 0.35s;
 }
 .storefront .home-category-card:hover .home-category-image img {
@@ -1158,13 +1160,31 @@
 .storefront .related-grid {
   gap: 16px;
 }
-/* The photo fills its frame edge to edge, so a light-grey studio background
-   reads as the card's own surface rather than a box inside it. The product
-   photos are square and the frame is wider, so only blank space above and
-   below is trimmed. */
-.storefront .related-grid .product-visual img {
-  padding: 0;
-  object-fit: cover;
+/* The product fills its card and the card takes the photo's own background
+   colour, so no box shows inside it (components/store/card-photo.tsx). */
+.storefront .card-photo {
+  display: block;
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+}
+.storefront .card-photo .photo-filter {
+  position: absolute;
+}
+.storefront .card-photo img[data-soft] {
+  --fade: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000),
+    linear-gradient(#0000, #000 6%, #000 94%, #0000);
+  -webkit-mask-image: var(--fade);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--fade);
+  mask-composite: intersect;
+}
+.storefront .card-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
 }
 @container catalog (max-width: 400px) {
   .storefront .catalog-grid .product-meta {

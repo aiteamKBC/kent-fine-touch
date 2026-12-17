@@ -161,7 +161,7 @@ test("sales history shows transactions, customers and best-selling sets from rea
       order.findIndex((t) => t.includes(flora)),
     );
     await expect(
-      page.getByText("طلب ملغي أو مرتجع في هذه الفترة غير محتسب"),
+      page.getByText("الطلبات الملغاة أو المرتجعة في هذه الفترة"),
     ).toBeVisible();
     await page.screenshot({
       path: test.info().outputPath("history-products-ar.png"),

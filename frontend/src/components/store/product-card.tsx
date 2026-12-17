@@ -1,4 +1,3 @@
-import { ViewTransition } from "react";
 import Link from "@/lib/navigation";
 import { useRouter } from "@/lib/navigation";
 import { Package, ShoppingCart } from "lucide-react";
@@ -13,6 +12,7 @@ import {
 import { useStore } from "./store-context";
 import { text } from "./text";
 import { productPhotoName } from "./page-transition";
+import { CardPhoto } from "./card-photo";
 
 import { lowestPrice } from "@/lib/model";
 export { lowestPrice };
@@ -39,13 +39,11 @@ export function ProductCard({
       <div className="product-visual">
         <Link href={`${base}/product/${p.handle}`} aria-label={name}>
           {p.image ? (
-            <ViewTransition
-              name={productPhotoName(p.id)}
-              share="morph"
-              default="none"
-            >
-              <img src={p.image.url} alt={p.image.alt || name} loading="lazy" />
-            </ViewTransition>
+            <CardPhoto
+              src={p.image.url}
+              alt={p.image.alt || name}
+              transition={productPhotoName(p.id)}
+            />
           ) : (
             <div className="image-placeholder">
               <Package size={40} />

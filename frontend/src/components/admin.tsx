@@ -56,6 +56,7 @@ import {
 } from "@/lib/permissions";
 import { clearInvalid, localizedInvalid } from "@/lib/form-validation";
 import { can } from "@/lib/permissions";
+import { inLocale } from "@/lib/api";
 import { MediaManager } from "./admin-media";
 import { mainImage, thumbnailUrl } from "@/lib/media/images";
 import { AdminAccountMenu } from "./admin-account-menu";
@@ -87,6 +88,7 @@ import shell from "./admin-shell.module.css";
 import historyStyles from "./admin-history.module.css";
 import orderStyles from "./admin-orders.module.css";
 import productStyles from "./admin-products.module.css";
+import { arabicCount } from "@/lib/localization/counts";
 
 type ProductEdit = AdminProduct & {
   officeSetCopy?: OfficeSetCopy;
@@ -269,6 +271,7 @@ export default function Admin({
   const [attentionOnly, setAttentionOnly] = useState(false);
   const [editing, setEditing] = useState<AdminProduct | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submittingStaff, setSubmittingStaff] = useState(false);
   const [refreshingStaff, refreshStaff] = useTransition();
@@ -418,7 +421,23 @@ export default function Admin({
     const events = ["pointerdown", "keydown", "visibilitychange"] as const;
     for (const name of events)
       document.addEventListener(name, renew, { passive: true });
+    // A dashboard left open (for example overnight as an order monitor)
+    // outlives the session: the order and message alerts then stop, so say so
+    // plainly instead of looking signed in.
+    const check = async () => {
+      const r = await fetch("/api/staff/me", {
+        cache: "no-store",
+        headers: { "X-Kent-Guest-Ok": "1" },
+      }).catch(() => null);
+      if (!r?.ok) return; // offline or a server error: try again later
+      const data = (await r.json().catch(() => null)) as {
+        staff?: unknown;
+      } | null;
+      if (data && !data.staff) setSessionEnded(true);
+    };
+    const timer = window.setInterval(check, 60 * 1000);
     return () => {
+      window.clearInterval(timer);
       for (const name of events) document.removeEventListener(name, renew);
     };
   }, [signedIn]);
@@ -505,13 +524,20 @@ export default function Admin({
           action ? { id: p.id, action } : { ...p, id: p.id || undefined },
         ),
       });
-      const result = await r.json();
-      if (!r.ok) throw new Error(result.error || t.error);
+      // A proxy error page or a dropped connection is not JSON: the general
+      // message is shown then, never the browser's English error text.
+      const result = (await r.json().catch(() => ({}))) as { error?: unknown };
+      if (!r.ok) {
+        setFeedback(
+          typeof result.error === "string" ? inLocale(result.error, locale) : t.error,
+        );
+        return;
+      }
       setEditing(null);
       setFeedback(t.saved);
       router.refresh();
-    } catch (e) {
-      setFeedback(e instanceof Error ? e.message : t.error);
+    } catch {
+      setFeedback(t.error);
     } finally {
       setBusy(false);
     }
@@ -775,7 +801,7 @@ export default function Admin({
                         className="nav-badge"
                         aria-label={
                           locale === "ar"
-                            ? `${orderAlerts.pending} طلب بانتظار المراجعة`
+                            ? `${arabicCount(orderAlerts.pending, "order")} بانتظار المراجعة`
                             : `${orderAlerts.pending} orders awaiting review`
                         }
                       >
@@ -787,7 +813,7 @@ export default function Admin({
                         className="nav-badge"
                         aria-label={
                           locale === "ar"
-                            ? `${unreadMessages} رسالة غير مقروءة`
+                            ? `رسائل غير مقروءة: ${unreadMessages}`
                             : `${unreadMessages} unread messages`
                         }
                       >
@@ -1272,6 +1298,20 @@ export default function Admin({
           onOpen={openMessages}
           onClose={() => setNewMessage(null)}
         />
+      )}
+      {sessionEnded && (
+        <div className="toast" role="alert">
+          {locale === "ar"
+            ? "انتهت الجلسة، فتوقفت تنبيهات الطلبات والرسائل الجديدة. سجّل الدخول مجددًا."
+            : "Your session ended, so new order and message alerts stopped. Sign in again."}
+          <button
+            type="button"
+            className="button small"
+            onClick={() => window.location.reload()}
+          >
+            {locale === "ar" ? "تسجيل الدخول" : "Sign in"}
+          </button>
+        </div>
       )}
       {feedback && role && (
         <div className="toast" role="status">

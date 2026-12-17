@@ -118,9 +118,10 @@ def find_invitation(token, lock=False):
     pk, _, digest = str(token).partition(".")
     if not pk.isdigit() or len(digest) != 64:
         return None
-    rows = StaffInvitation.objects.select_related("invited_by")
-    if lock:
-        rows = rows.select_for_update()
+    # PostgreSQL refuses to lock a row joined to an optional one (invited_by),
+    # so the locked read has no join. SQLite ignores locks and hides this.
+    rows = StaffInvitation.objects.select_for_update() if lock \
+        else StaffInvitation.objects.select_related("invited_by")
     invitation = rows.filter(pk=int(pk)).first()
     if not invitation or not constant_time_compare(invitation_token(invitation), token):
         return None

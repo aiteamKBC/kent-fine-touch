@@ -157,6 +157,24 @@ class AdminCatalogTests(Api):
         self.assertEqual(self.save(self.new_product(), origin="https://evil.example").status_code, 403)
         self.assertFalse(Product.objects.exists())
 
+    def test_saving_keeps_stock_sold_meanwhile_and_refuses_a_stale_editor(self):
+        pid = self.save(self.new_product()).json()["id"]
+        opened = next(p for p in self.call("get", "/api/admin/products").json()["products"] if p["id"] == pid)
+        variant = opened["variants"][0]
+        start = variant["inventory"]
+        self.assertEqual(variant["stockBase"], start)
+        # Two units sell while the editor is open; the editor adds five.
+        Variant.objects.filter(pk=variant["id"]).update(inventory=start - 2)
+        edited = {**opened, "title": {"ar": "اسم جديد", "en": ""},
+                  "variants": [{**variant, "inventory": start + 5}]}
+        r = self.save(edited)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(Variant.objects.get(pk=variant["id"]).inventory, start + 3)
+        # The same editor saving again holds an old version: refused, nothing changed.
+        r = self.save({**edited, "title": {"ar": "اسم آخر", "en": ""}})
+        self.assertEqual((r.status_code, r.json().get("code")), (409, "stale"))
+        self.assertEqual(Product.objects.get(pk=pid).title_ar, "اسم جديد")
+
     def test_replaced_upload_is_released(self):
         storage = storage_for("uploads")
         names = []

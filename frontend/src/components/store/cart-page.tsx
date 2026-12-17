@@ -1,3 +1,4 @@
+import { FittedPhoto } from "./card-photo";
 import Link from "@/lib/navigation";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import {
@@ -57,7 +58,7 @@ export function CartPage({ locale }: { locale: Locale }) {
               const v = p?.variants.find((v) => v.id === line.variantId);
               return (
                 <article className="cart-line" key={line.key}>
-                  {p?.image && <img src={p.image.url} alt={name(p)} />}
+                  {p?.image && <FittedPhoto src={p.image.url} alt={name(p)} />}
                   <div>
                     <h3>
                       {p ? (
@@ -156,13 +157,17 @@ export function CartPage({ locale }: { locale: Locale }) {
               <span>{t.total}</span>
               <strong>{money(total, locale)}</strong>
             </div>
-            <Link
-              aria-disabled={!validCart}
-              className={`button ${!validCart ? "disabled" : ""}`}
-              href={validCart ? `${base}/checkout` : "#"}
-            >
-              {t.checkout}
-            </Link>
+            {validCart ? (
+              <Link className="button" href={`${base}/checkout`}>
+                {t.checkout}
+              </Link>
+            ) : (
+              // Not a link while the bag cannot be checked out, so neither a
+              // click nor the keyboard jumps anywhere.
+              <span className="button disabled" aria-disabled="true">
+                {t.checkout}
+              </span>
+            )}
           </aside>
         </div>
       ) : ready && loaded ? (

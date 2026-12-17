@@ -56,3 +56,20 @@
   margin: 0;
   line-height: 1.7;
 }
+
+/* On the sign-in page the button is a white pill under «أو». */
+:global(.login-card) .google {
+  min-block-size: 52px;
+  border-color: rgb(144 120 98 / 45%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 88%);
+  color: #2f2219;
+  font-size: 1rem;
+}
+:global(.login-card) .or {
+  color: #4f3b2d;
+}
+:global(.login-card) .or::before,
+:global(.login-card) .or::after {
+  border-color: rgb(79 59 45 / 30%);
+}

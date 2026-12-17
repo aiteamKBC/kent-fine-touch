@@ -118,7 +118,7 @@ test("office set editor publishes Arabic copy and piece edits while retaining so
     );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      newDescription,
+      `${title.ar}: ${newDescription}`,
     );
     await page.getByRole("tab", { name: "محتويات الطقم" }).click();
     await expect(page.locator("#office-panel-contents li")).toHaveText([

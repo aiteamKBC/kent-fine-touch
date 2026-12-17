@@ -149,9 +149,12 @@ def supporting(request, page):
             return go(f"/{LOCALE}/account")
         if page == "reset-password":
             return go(f"/{LOCALE}/forgot-password")
-    elif page == "checkout" and not customer:
-        # Browsing is open to everyone; buying needs an account.
+    elif page == "checkout" and not customer and request.GET.get("guest") != "1":
+        # Signed out: the sign-in page offers an account or buying as a guest.
         return go(f"/{LOCALE}/login?next=checkout")
+    elif page == "order-confirmation" and request.GET.get("key"):
+        # A guest's order link: the key in it stays off other sites.
+        return render({**seo.private_head(page), "referrer": "no-referrer"})
     elif page in ("order-confirmation", "account") and not customer:
         return go(f"/{LOCALE}/login?next=account")
     elif page == "tracking":

@@ -43,10 +43,13 @@ export function GoogleButton({
   locale,
   next,
   problem,
+  below = false,
 }: {
   locale: Locale;
   next: string;
   problem: string | null;
+  // Under the password form (sign-in page): «أو» comes before the button.
+  below?: boolean;
 }) {
   const [configured, setConfigured] = useState(false);
   useEffect(() => {
@@ -71,6 +74,7 @@ export function GoogleButton({
       )}
       {configured && (
         <>
+          {below && <p className={styles.or}>{ar ? "أو" : "or"}</p>}
           <a
             className={styles.google}
             href={`/api/account/google/start${next ? `?next=${next}` : ""}`}
@@ -78,7 +82,7 @@ export function GoogleButton({
             <GoogleMark />
             {ar ? "المتابعة بحساب Google" : "Continue with Google"}
           </a>
-          <p className={styles.or}>{ar ? "أو" : "or"}</p>
+          {!below && <p className={styles.or}>{ar ? "أو" : "or"}</p>}
         </>
       )}
     </>

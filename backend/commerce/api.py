@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Count, Max, Prefetch, Q, Sum
+from django.db.models import Count, F, Max, Prefetch, Q, Sum
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -26,8 +26,9 @@ from .services import (
     CUSTOMER_HIDDEN, CheckoutError, cancelled_by, change_status, customer_order_actions, delete_customer,
     archive_order, archived_order_ids, delete_order_from_staff_list, is_archived,
     manage_customer_order, mark_paid, orders_in_staff_list,
-    payment_methods, place_order, set_customer_password,
+    payment_methods, place_order, set_customer_password, claim_guest_orders, guest_order, guest_key_for,
 )
+from .order_email import send_order_confirmation
 
 LOCK_AFTER = 5
 LOCK_FOR = timedelta(minutes=15)
@@ -165,8 +166,16 @@ def register(request):
     existing = Customer.objects.filter(email__iexact=email).first()
     # A confirmed account is taken. An unconfirmed one was never proven to
     # belong to anyone, so registering again replaces its details: nobody can
-    # hold an email they do not own by registering it first.
-    if existing and existing.password and (existing.email_verified or not settings.KENT_EMAIL_CODES):
+    # hold an email they do not own by registering it first. An account that
+    # was already used (signed in, ordered, saved an address) is taken too,
+    # even unconfirmed: accounts made while codes were off are never handed
+    # to whoever registers the same email once codes are on.
+    in_use = existing and (
+        existing.last_login_at or existing.orders.exists() or existing.addresses.exists()
+    )
+    if existing and existing.password and (
+        existing.email_verified or in_use or not settings.KENT_EMAIL_CODES
+    ):
         return error("An account with this email already exists / يوجد حساب بهذا البريد", "exists", 409)
     customer = existing or Customer(email=email, source="store")
     customer.first_name, customer.last_name = first, last
@@ -205,11 +214,11 @@ def login(request):
             "locked", 429,
         )
     if not check_password(password, customer.password):
-        customer.failed_logins += 1
-        if customer.failed_logins >= LOCK_AFTER:
-            customer.locked_until = now + LOCK_FOR
-            customer.failed_logins = 0
-        customer.save(update_fields=["failed_logins", "locked_until"])
+        # Counted in the database, as for staff, so wrong passwords sent at
+        # the same time all count and the lock cannot be outrun.
+        rows = Customer.objects.filter(pk=customer.pk)
+        rows.update(failed_logins=F("failed_logins") + 1)
+        rows.filter(failed_logins__gte=LOCK_AFTER).update(failed_logins=0, locked_until=now + LOCK_FOR)
         return denied
     customer.failed_logins = 0
     customer.locked_until = None
@@ -222,6 +231,8 @@ def login(request):
         return send_verification(customer, request_locale(data), status=403)
     customer.last_login_at = now
     customer.save(update_fields=["failed_logins", "locked_until", "last_login_at"])
+    # Bought as a guest with this (confirmed) email since: the orders join.
+    claim_guest_orders(customer)
     return Response({"customer": customer_dto(customer)})
 
 
@@ -338,6 +349,7 @@ def verify_email(request):
     customer.locked_until = None
     customer.last_login_at = timezone.now()
     customer.save(update_fields=fields)
+    claim_guest_orders(customer)
     return Response({"customer": customer_dto(customer)})
 
 
@@ -417,6 +429,7 @@ def reset_password(request):
     customer.locked_until = None
     customer.last_login_at = timezone.now()
     customer.save(update_fields=["password", "email_verified", "failed_logins", "locked_until", "last_login_at"])
+    claim_guest_orders(customer)
     return Response({"customer": customer_dto(customer)})
 
 
@@ -431,6 +444,7 @@ def mark_google_sign_in(customer):
     customer.locked_until = None
     customer.last_login_at = timezone.now()
     customer.save()
+    claim_guest_orders(customer)  # Google has confirmed this email
     return customer
 
 
@@ -636,7 +650,45 @@ def checkout(request):
     result = {"order": order_dto(orders_queryset().get(pk=order.pk))}
     if checkout_url:
         result["checkoutUrl"] = checkout_url
+    elif created:
+        send_order_confirmation(order, request, request_locale(payload))
     return Response(result, status=201 if created else 200)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def checkout_guest(request):
+    """Buying without an account: the delivery form plus an email for the
+    confirmation. Cash on delivery only for now. The reply carries the
+    order's private key, which opens it at /order-confirmation?key=."""
+    payload = request.data if isinstance(request.data, dict) else {}
+    email = registration_email(payload.get("email"))
+    if email is None or is_disposable(email):
+        return error("Check the email address / راجع البريد الإلكتروني", "invalid", 400,
+                     fields={"email": "invalid"})
+    try:
+        payload = {**payload, "items": store_logos(payload.get("items"))}
+        paymob.expire_checkouts(limit=20)
+        order, created = place_order(None, payload, guest_email=email)
+    except CheckoutError as e:
+        return checkout_error(e)
+    key = guest_key_for(order)
+    if created:
+        send_order_confirmation(order, request, request_locale(payload), guest_key=key)
+    return Response(
+        {"order": order_dto(orders_queryset().get(pk=order.pk)), "accessKey": key},
+        status=201 if created else 200,
+    )
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def guest_order_view(request, number):
+    """A guest's order, opened with the key from its link (no account)."""
+    order = guest_order(number, request.GET.get("key", ""))
+    if not order:
+        return error("Order not found / الطلب غير موجود", "not_found", 404)
+    return Response({"order": order_dto(orders_queryset().get(pk=order.pk))})
 
 
 @api_view(["GET"])

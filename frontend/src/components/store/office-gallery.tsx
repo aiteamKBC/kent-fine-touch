@@ -1,4 +1,3 @@
-
 import { useRef, useState, ViewTransition, type KeyboardEvent } from "react";
 import {
   ChevronLeft,
@@ -12,6 +11,7 @@ import { officeDetails } from "@/lib/localization/office-details";
 import { accessoryDetails } from "@/lib/localization/accessory-details";
 import type { Locale } from "@/lib/model";
 import type { DetailGallery, DetailImage } from "@/lib/product-detail/types";
+import { FittedPhoto } from "./card-photo";
 import styles from "./office-set-details.module.css";
 
 type Group = keyof DetailGallery;
@@ -85,7 +85,9 @@ export function OfficeGalleryView({
   );
   const preview = (image: DetailImage, alt: string) => {
     const frame = image.frame;
-    if (!compact || !frame) return imageElement(image, alt, true);
+    if (!compact || !frame)
+      // Clear of the arrows on both sides.
+      return <FittedPhoto src={image.url} alt={alt} eager clear={58} whole />;
     const width = frame.right - frame.left;
     const height = frame.bottom - frame.top;
     return (
@@ -220,7 +222,7 @@ export function OfficeGalleryView({
                 aria-pressed={index === photo}
                 onClick={() => selectPhoto(item.url)}
               >
-                {imageElement(item, "")}
+                <FittedPhoto src={item.url} alt="" whole />
               </button>
             ))}
           </div>

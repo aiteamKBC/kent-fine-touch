@@ -1,6 +1,6 @@
 # SEO and localization integration — 2026-12-05
 
-Connected to Claude's App Router architecture without replacing its page loaders, minimal card DTOs, persistent cart/wishlist, staff permissions, audit handling or isolated test support.
+Connected to the store's page routes (originally the Next.js App Router, now Django page heads for the React app) without replacing its page loaders, minimal card DTOs, persistent cart/wishlist, staff permissions, audit handling or isolated test support.
 
 - Public home, catalog, category, about/contact/FAQ and product routes publish Arabic metadata and Arabic canonical links. The English storefront redirects to Arabic, so public metadata and sitemap entries omit language alternates. Private/search/customer/policy-placeholder routes have no canonical/alternate URLs. Hidden/deleted products still return 404 before metadata or JSON-LD is produced.
 - `/sitemap.xml` and `/robots.txt` use dynamic, no-store handlers and the existing visibility-filtered public loader. The generator allows only valid public pages and Active, non-deleted products, regardless of stock.

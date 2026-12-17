@@ -61,12 +61,14 @@ def admin_sections(values):
 
 
 def other_active_super_admins(user):
-    return (
+    # Rows are fetched, not counted: Django drops FOR UPDATE from count(), and
+    # without the lock two Super Admins removing each other could both succeed.
+    return len(
         get_user_model()
         .objects.select_for_update()
         .filter(staff__role=Role.SUPER_ADMIN, is_active=True)
         .exclude(pk=user.pk)
-        .count()
+        .values_list("pk", flat=True)
     )
 
 

@@ -10,7 +10,7 @@ The immediate milestone is a polished functional local frontend, actual CSV impo
 
 React (Vite), TypeScript, reusable accessible UI, npm and a tracked lockfile for the interface in `frontend/`; Django (DRF) in `backend/` for every API, session, file, page and the Neon database (owner decision, 15 December 2026, replacing the original Next.js app); local data in `database/`; importer and private canonical CSV in `migration/shopify/`; brand assets in `assets/brand/`; documentation in `documentation/`. Root scripts: dev, build, lint, typecheck, import:products. Windows commands use npm.cmd/npx.cmd.
 
-Backend (owner decision, 6 December 2026): **Django + Django REST Framework** in `backend/`, owning the database and all APIs. The frontend remains React (the existing Next.js application), calling the Django API. Database: SQLite during development, **Neon (PostgreSQL)** as the target, selected with `DATABASE_URL`. S3-compatible media storage. No incomplete production service should block the UI milestone.
+Backend (owner decision, 6 December 2026): **Django + Django REST Framework** in `backend/`, owning the database and all APIs. The frontend is the React (Vite) app in `frontend/`, calling the Django API (the original Next.js app was replaced on 15 December 2026). Database: SQLite during development, **Neon (PostgreSQL)** as the target, selected with `DATABASE_URL`. S3-compatible media storage. No incomplete production service should block the UI milestone.
 
 ## Design and localization
 
@@ -42,7 +42,7 @@ Supporting layouts: login/register/forgot/reset password, checkout, confirmation
 
 ## Accounts and customization
 
-Final authentication: email/password, Google, recovery, verification. **No phone login.** No guest checkout (owner decision, 8 December 2026, replacing the guest checkout of 7 December): browsing is open to everyone; at checkout customers sign in or register with email and password, then see and manage their orders in their account from any device. Customers may edit or cancel an order until it ships; from shipping on, editing is disabled. No mobile-number login and no paid OTP. Mark development layouts separately from production authentication. Google must not appear working without integration.
+Final authentication: email/password, Google, recovery, verification. **No phone login.** Browsing is open to everyone. At checkout the sign-in page offers an account (email and password, or Google) or buying as a guest (owner decision, 17 December 2026, replacing the account-only rule of 8 December). Account holders see and manage their orders in their account from any device. Guests give an email, pay cash on delivery only, get a confirmation email with the order number and a private link to follow the order, and cannot edit or cancel online; when they later verify that email in an account, their guest orders join it. Customers may edit or cancel an order until it ships; from shipping on, editing is disabled. No mobile-number login and no paid OTP. Mark development layouts separately from production authentication. Google must not appear working without integration.
 
 Per-product customization opt-in: engraved name, custom text/position, company logo upload, instructions; configurable available fields, limits, charges and preparation information. Preserve customization on cart and future order lines. Do not assume every imported product supports it. Excluded: gift wrapping, gift messages, B2B requests, corporate quotes.
 

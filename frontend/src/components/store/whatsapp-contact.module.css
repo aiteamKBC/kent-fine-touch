@@ -76,3 +76,16 @@
     transition: none;
   }
 }
+
+/* Phones: no floating button on form pages (sign-in, registration, codes,
+   password reset, checkout), where it would cover fields and buttons. The
+   footer and the contact page still offer WhatsApp. */
+@media (max-width: 640px) {
+  :global(.storefront):has(:global(.auth-panel), :global(.checkout-form)) {
+    --whatsapp-size: 0px;
+    --whatsapp-inset: 0px;
+  }
+  :global(.storefront):has(:global(.auth-panel), :global(.checkout-form)) .dock {
+    display: none;
+  }
+}

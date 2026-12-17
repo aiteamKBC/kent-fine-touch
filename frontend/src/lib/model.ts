@@ -67,6 +67,9 @@ export type AdminProduct = Omit<Product, "source" | "officeSetCopy"> & {
   // Display only: the API ignores it on save.
   previews?: Record<string, string>;
   officeSetFields?: Required<OfficeSetCopy>;
+  // Sent back on save: the server refuses it if the product changed since
+  // (each variant's stockBase likewise turns a stock edit into a difference).
+  version?: string;
 };
 export const categoryLabels: Record<Category, Bilingual> = {
   "office-sets": { ar: "أطقم المكتب", en: "Office Sets" },

@@ -32,15 +32,18 @@ import {
   Users,
   UserRound,
   X,
+  UserRoundX,
 } from "lucide-react";
 import { localized, money, type Locale } from "@/lib/model";
 import { paymentLabels, statusLabels, type Order } from "./store/account";
 import styles from "./admin-orders.module.css";
+import { arabicCount } from "@/lib/localization/counts";
+import { useModalFocus } from "@/lib/modal-focus";
 
 type StaffOrder = Omit<Order, "selfService"> & {
   // Hidden from the active list (delivered or returned orders only).
   archived?: boolean;
-  contact: { name?: string; email?: string; phone?: string };
+  contact: { name?: string; email?: string; phone?: string; guest?: boolean };
   customerId: string | null;
   source: string;
   events: {
@@ -676,6 +679,7 @@ export function AdminOrders({
                             >
                               {o.contact.name || "—"}
                             </button>
+                            {o.contact.guest && <GuestTag ar={ar} />}
                             <span className={styles.phone} dir="ltr">
                               {o.contact.phone}
                             </span>
@@ -822,7 +826,7 @@ export function AdminOrders({
           <div className={styles.boardFoot}>
             <span>
               {ar
-                ? `${data.orders.length} ${data.orders.length === 1 ? "طلب" : data.orders.length === 2 ? "طلبان" : data.orders.length <= 10 ? "طلبات" : "طلبًا"}`
+                ? arabicCount(data.orders.length, "order")
                 : `${data.orders.length} ${data.orders.length === 1 ? "order" : "orders"}`}
             </span>
             <span>
@@ -1151,13 +1155,7 @@ const trackSteps = [
 ];
 const pieces = (units: number, ar: boolean) =>
   ar
-    ? units === 1
-      ? "قطعة واحدة"
-      : units === 2
-        ? "قطعتان"
-        : units <= 10
-          ? `${units} قطع`
-          : `${units} قطعة`
+    ? arabicCount(units, "piece")
     : `${units} ${units === 1 ? "item" : "items"}`;
 
 function ContactLinks({ phone, ar }: { phone?: string; ar: boolean }) {
@@ -1510,9 +1508,13 @@ function OrderDrawer({
                       {when(e.at, locale)} ·{" "}
                       {e.role
                         ? L(roleLabels, e.role, locale)
-                        : ar
-                          ? "العميل"
-                          : "Customer"}
+                        : e.actor === "guest"
+                          ? ar
+                            ? "زائر"
+                            : "Guest"
+                          : ar
+                            ? "العميل"
+                            : "Customer"}
                     </span>
                     {e.note && (
                       <span className={styles.eventNote}>{e.note}</span>
@@ -1544,7 +1546,10 @@ function OrderDrawer({
                 <UserRound size={16} aria-hidden="true" />
                 {ar ? "العميل" : "Customer"}
               </h3>
-              <strong>{order.contact.name}</strong>
+              <strong>
+                {order.contact.name}
+                {order.contact.guest && <GuestTag ar={ar} />}
+              </strong>
               {order.contact.phone && (
                 <span className={styles.contactLine}>
                   <span dir="ltr">{order.contact.phone}</span>
@@ -1765,7 +1770,10 @@ function CustomerCard({
       aria-label={order.contact.name || (ar ? "العميل" : "Customer")}
       tabIndex={-1}
     >
-      <strong className={styles.cardName}>{order.contact.name || "—"}</strong>
+      <strong className={styles.cardName}>
+        {order.contact.name || "—"}
+        {order.contact.guest && <GuestTag ar={ar} />}
+      </strong>
       {(address.city || address.governorate) && (
         <span>
           {[address.city, address.governorate].filter(Boolean).join("، ")}
@@ -1775,7 +1783,7 @@ function CustomerCard({
         (customer ? (
           <span>
             {ar
-              ? `${customer.orders} ${customer.orders === 1 ? "طلب" : "طلبات"} · ${money(customer.spent, locale)}`
+              ? `${arabicCount(customer.orders, "order")} · ${money(customer.spent, locale)}`
               : `${customer.orders} order${customer.orders === 1 ? "" : "s"} · ${money(customer.spent, locale)}`}
           </span>
         ) : (
@@ -2148,7 +2156,7 @@ export function AdminCustomers({
           <div className={styles.boardFoot}>
             <span>
               {ar
-                ? `${visible.length} ${visible.length === 1 ? "عميل" : "عملاء"}`
+                ? arabicCount(visible.length, "customer")
                 : `${visible.length} ${visible.length === 1 ? "customer" : "customers"}`}
             </span>
             <span>
@@ -2272,6 +2280,7 @@ export function CustomerModal({
       )
     : 0;
   const address = latest?.shippingAddress;
+  const focusBox = useModalFocus<HTMLDivElement>();
   return (
     <div
       className={styles.modalBackdrop}
@@ -2279,6 +2288,7 @@ export function CustomerModal({
     >
       <div
         className={styles.modal}
+        ref={focusBox}
         role="dialog"
         aria-modal="true"
         aria-label={name || (ar ? "العميل" : "Customer")}
@@ -2444,8 +2454,9 @@ export function CustomerModal({
                       <li key={i}>
                         <span>{localized(row.title, locale)}</span>
                         <span className="muted small">
-                          {row.units} {ar ? "قطعة" : "pcs"} · {row.orders}{" "}
-                          {ar ? "طلب" : row.orders === 1 ? "order" : "orders"}
+                          {ar
+                            ? `${arabicCount(row.units, "piece")} · ${arabicCount(row.orders, "order")}`
+                            : `${row.units} pcs · ${row.orders} ${row.orders === 1 ? "order" : "orders"}`}
                         </span>
                       </li>
                     ))}
@@ -2541,6 +2552,7 @@ function CustomerPassword({
     setPassword(`Kent-${pick(letters, 4)}${pick(digits, 4)}`);
     setError("");
   };
+  const focusBox = useModalFocus<HTMLDivElement>();
   return (
     <div
       className={styles.modalBackdrop}
@@ -2548,6 +2560,7 @@ function CustomerPassword({
     >
       <div
         className={styles.confirmBox}
+        ref={focusBox}
         role="dialog"
         aria-modal="true"
         aria-labelledby="customer-password-title"
@@ -2687,6 +2700,7 @@ function DeleteCustomer({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [close, busy]);
+  const focusBox = useModalFocus<HTMLDivElement>();
   return (
     <div
       className={styles.modalBackdrop}
@@ -2694,6 +2708,7 @@ function DeleteCustomer({
     >
       <div
         className={`${styles.confirmBox} ${styles.danger}`}
+        ref={focusBox}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="delete-customer-title"
@@ -2769,5 +2784,19 @@ function DeleteCustomer({
         </div>
       </div>
     </div>
+  );
+}
+
+// Orders placed without an account (guest checkout).
+function GuestTag({ ar }: { ar: boolean }) {
+  const text = ar ? "زائر" : "Guest";
+  return (
+    <span
+      className={styles.guestTag}
+      title={ar ? "طلب بدون حساب (زائر)" : "Order placed without an account"}
+    >
+      <UserRoundX size={12} aria-hidden="true" />
+      {text}
+    </span>
   );
 }

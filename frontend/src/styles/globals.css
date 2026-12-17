@@ -965,12 +965,11 @@ small {
   border-radius: 12px;
   background: #fffdfa;
 }
-.cart-line > img {
+.storefront .cart-line > .card-photo {
   flex: none;
   inline-size: clamp(64px, 18vw, 104px);
+  block-size: auto;
   aspect-ratio: 1;
-  padding: 4px;
-  object-fit: contain;
   border: 1px solid var(--kft-card-line);
   border-radius: 9px;
   background: white;

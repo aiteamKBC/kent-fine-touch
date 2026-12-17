@@ -23,6 +23,8 @@ POLICY = {"indexing": False, "offers": False}
 SITE_NAME = "Kent Fine Touch"
 DEFAULT_TITLE = "Kent Fine Touch | لمسة تليق بمكتبك"
 DEFAULT_DESCRIPTION = "أطقم مكتب وإكسسوارات وستاندات كريستال من كِنت فاين تاتش."
+# Shown when a page without photos of its own is shared (1200x630, in frontend/public).
+SHARE_IMAGE = "/brand/share.jpg"
 OG_LOCALES = {"ar": "ar_EG", "en": "en_EG"}
 
 PUBLIC_PAGES = {
@@ -228,7 +230,8 @@ def _head(locale, title, description, canonical, images=()):
 
 def page_head(page, locale="ar"):
     _, title, description = PUBLIC_PAGES[page]
-    return _head(locale, title, description, canonical_url(locale, page=page))
+    image = public_image_url(SHARE_IMAGE)
+    return _head(locale, title, description, canonical_url(locale, page=page), [image] if image else [])
 
 
 def product_head(product, locale="ar"):
@@ -236,6 +239,11 @@ def product_head(product, locale="ar"):
     description = p.plain_text(seo_text(product["description"], locale)) or title
     images = list(dict.fromkeys(u for u in map(public_image_url, product["images"]) if u))[:4]
     head = _head(locale, title, description, canonical_url(locale, handle=product["handle"]), images)
+    # Many products share one reviewed description. The name in front (model,
+    # colour, pieces) gives each its own search snippet; share cards already
+    # show the name above the description.
+    if title and not description.startswith(title):
+        head["description"] = f"{title}: {description}"
     head["json_ld"] = json_ld_script(product_json_ld(product, locale))
     return head
 

@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from unittest import mock
 
+from django.conf import settings
 from django.test import SimpleTestCase, TestCase, override_settings
 
 from catalog.models import Product
@@ -208,11 +209,30 @@ class HeadRules(SimpleTestCase):
             canonical = seo.canonical_url("ar", handle=product()["handle"])
             listing = json.dumps(seo.page_head("products"), ensure_ascii=False)
         self.assertEqual(head["title"], "طقم مكتب حقيقي | Kent Fine Touch")
-        self.assertEqual(head["description"], "خشب & جلد")
+        self.assertEqual(head["description"], "طقم مكتب حقيقي: خشب & جلد")
+        self.assertEqual(head["og"]["description"], "خشب & جلد")
         self.assertEqual(head["canonical"], canonical)
         self.assertEqual(head["og"]["locale"], "ar_EG")
         self.assertEqual(head["robots"], "index, follow")
         self.assertIn("جميع المنتجات", listing)
+
+    def test_products_sharing_a_description_get_their_own_snippet(self):
+        black, brown = (seo.product_head(product(title={"ar": t, "en": ""})) for t in ("طقم أسود", "طقم بني"))
+        self.assertNotEqual(black["description"], brown["description"])
+        bare = seo.product_head(product(title={"ar": "طقم بني", "en": ""}, description={"ar": "", "en": ""}))
+        self.assertEqual(bare["description"], "طقم بني")
+
+    def test_share_image(self):
+        """Public pages share the store's picture; a product never borrows it."""
+        self.assertTrue((settings.BASE_DIR.parent / "frontend/public" / seo.SHARE_IMAGE.lstrip("/")).is_file())
+        with launched:
+            for page in seo.PUBLIC_PAGES:
+                head = seo.page_head(page)
+                self.assertEqual(head["og_images"], [SITE + seo.SHARE_IMAGE], page)
+                self.assertEqual(head["twitter"]["card"], "summary_large_image", page)
+            self.assertNotIn("og_images", seo.product_head(product(images=[])))
+        with override_settings(KENT_SITE_URL=""):
+            self.assertNotIn("og_images", seo.page_head("home"))
 
     def test_missing_english_falls_back_to_arabic(self):
         # TS: "missing English content uses Arabic source without generating translations or specifications"
@@ -220,7 +240,7 @@ class HeadRules(SimpleTestCase):
         with launched, indexing_on:
             head = seo.product_head(value, "en")
         self.assertEqual(head["title"], "عنوان أصلي | Kent Fine Touch")
-        self.assertEqual(head["description"], "وصف أصلي فقط")
+        self.assertEqual(head["description"], "عنوان أصلي: وصف أصلي فقط")
 
     def test_private_pages(self):
         # TS integration: "private pages never inherit canonical, alternate links or public sharing data"

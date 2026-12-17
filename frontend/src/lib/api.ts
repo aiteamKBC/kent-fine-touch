@@ -76,3 +76,12 @@ export async function maybe<T>(route: string): Promise<T | null> {
     return null;
   }
 }
+
+// Server messages read "English / العربية": the part in the reader's language.
+export function inLocale(message: string, locale: "ar" | "en"): string {
+  const parts = message.split(" / ");
+  if (parts.length !== 2) return message;
+  const arabicFirst = /[\u0600-\u06FF]/.test(parts[0]);
+  const [ar, en] = arabicFirst ? parts : [parts[1], parts[0]];
+  return locale === "ar" ? ar : en;
+}

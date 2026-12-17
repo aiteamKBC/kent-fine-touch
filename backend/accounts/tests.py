@@ -2,7 +2,9 @@ import json
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from catalog.models import AuditEntry, Product, Variant
 from kent import browser_session as sessions
@@ -192,6 +194,15 @@ class StaffManagementTests(Api):
         self.assertEqual([m["username"] for m in listed["members"]], ["ahmed", "sara"])
         self.assertTrue(listed["members"][0]["self"])
         self.assertNotIn("password", json.dumps(listed))
+
+    def test_accepting_locks_the_invitation_without_an_optional_join(self):
+        """PostgreSQL answers 500 to FOR UPDATE on an outer join; SQLite does not."""
+        token = self.invite("mona@kent.test").json()["invitation"]["token"]
+        with CaptureQueriesContext(connection) as queries:
+            self.call("post", f"/api/staff/invite/{token}", {})
+        read = [q["sql"] for q in queries if 'FROM "accounts_staffinvitation"' in q["sql"]]
+        self.assertEqual(len(read), 1)
+        self.assertNotIn("JOIN", read[0])
 
     def test_an_invitation_link_works_once_and_signs_the_new_member_in(self):
         created = self.invite("Mona@Kent.test", "SUPER_ADMIN")

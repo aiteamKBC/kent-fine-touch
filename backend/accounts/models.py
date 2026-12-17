@@ -80,3 +80,17 @@ class StaffInvitation(models.Model):
     @property
     def pending(self):
         return self.accepted_at is None and self.revoked_at is None
+
+
+class RequestCount(models.Model):
+    """Requests from one address to one sign-in or contact door in one time
+    window (kent/throttle.py). Kept in the database so every server process
+    shares the count."""
+
+    key = models.CharField(max_length=200, unique=True)
+    count = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        verbose_name = "عدد المحاولات"
+        verbose_name_plural = "أعداد المحاولات"

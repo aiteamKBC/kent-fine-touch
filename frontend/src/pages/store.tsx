@@ -207,8 +207,8 @@ export function SupportingRoute() {
         <AccountShell locale={locale} page="checkout">
           <Checkout
             locale={locale}
-            customer={data.data.customer}
-            addresses={data.data.addresses}
+            customer={data.data?.customer ?? null}
+            addresses={data.data?.addresses ?? []}
             paymentMethods={data.paymentMethods}
           />
         </AccountShell>
@@ -219,7 +219,7 @@ export function SupportingRoute() {
       <>
         <Title value={pageTitle("order-confirmation")} />
         <AccountShell locale={locale} page="order-confirmation">
-          <OrderConfirmation locale={locale} order={data.order} returnedFromPaymob={data.returned} />
+          <OrderConfirmation locale={locale} order={data.order} returnedFromPaymob={data.returned} guest={data.guest} />
         </AccountShell>
       </>
     );

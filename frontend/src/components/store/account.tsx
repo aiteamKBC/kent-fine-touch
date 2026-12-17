@@ -47,6 +47,7 @@ import { GoogleButton, GoogleCompletion } from "./google-sign-in";
 import { VerifyEmail } from "./email-code";
 import { useCatalogItems } from "./use-catalog-items";
 import styles from "./account.module.css";
+import { arabicCount } from "@/lib/localization/counts";
 
 // A small message at the top of the page that closes itself.
 function Popup({
@@ -285,6 +286,7 @@ const copy = {
     errors: {
       credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
       locked: "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة.",
+      too_many_orders: "طلبات كثيرة من هذا الاتصال. حاول بعد ساعة، أو سجّل الدخول لإتمام الطلب.",
       exists: "يوجد حساب بهذا البريد بالفعل. سجّل الدخول.",
       invalid: "راجع الحقول المحددة.",
       stock: "الكمية المطلوبة غير متوفرة حاليًا لأحد المنتجات.",
@@ -422,6 +424,7 @@ const copy = {
     errors: {
       credentials: "Incorrect email or password.",
       locked: "Too many attempts. Try again in 15 minutes.",
+      too_many_orders: "Too many orders from this connection. Try again in an hour, or sign in to order.",
       exists: "An account with this email already exists. Sign in instead.",
       invalid: "Check the highlighted fields.",
       stock: "The requested quantity of an item is not in stock.",
@@ -654,7 +657,6 @@ export function AuthForm({
           {registration ? t.registerToBuy : t.loginToBuy}
         </p>
       )}
-      <GoogleButton locale={locale} next={next} problem={google} />
       <form
         className={styles.authForm}
         noValidate
@@ -758,6 +760,7 @@ export function AuthForm({
             required
             autoComplete="email"
             dir="ltr"
+            placeholder="name@example.com"
             aria-invalid={"email" in fields}
             aria-describedby={
               registration || "email" in fields ? `${emailId}-hint` : undefined
@@ -846,6 +849,10 @@ export function AuthForm({
           {!busy && <ArrowLeft size={18} aria-hidden="true" />}
         </button>
       </form>
+      <GoogleButton locale={locale} next={next} problem={google} below />
+      <Link className={styles.guestButton} href={`${base}/checkout?guest=1`}>
+        {locale === "ar" ? "المتابعة كزائر بدون حساب" : "Continue as a guest"}
+      </Link>
       <div className={styles.accessSwitch}>
         <span>{registration ? t.haveAccount : t.noAccount}</span>
         <Link href={`${base}/${registration ? "login" : "register"}${query}`}>
@@ -2277,9 +2284,7 @@ function OrderAgain({
 // "قطعة واحدة", "قطعتان", "3 قطع", "11 قطعة" / "1 item", "3 items".
 function pieces(count: number, locale: Locale) {
   if (locale !== "ar") return `${count} ${count === 1 ? "item" : "items"}`;
-  if (count === 1) return "قطعة واحدة";
-  if (count === 2) return "قطعتان";
-  return `${count} ${count <= 10 ? "قطع" : "قطعة"}`;
+  return arabicCount(count, "piece");
 }
 
 // Where an open or delivered order stands, step by step.
@@ -2483,10 +2488,13 @@ export function OrderConfirmation({
   locale,
   order,
   returnedFromPaymob = false,
+  guest = false,
 }: {
   locale: Locale;
   order: Order | null;
   returnedFromPaymob?: boolean;
+  // Opened with a guest's private link: no account to send them to.
+  guest?: boolean;
 }) {
   const t = copy[locale];
   const base = `/${locale}`;
@@ -2511,14 +2519,19 @@ export function OrderConfirmation({
   }, [accountReady, cart, number, paidCard, setCart]);
 
   const waiting = order?.paymobState === "pending" || order?.paymobState === "failed";
-  const checkingPayment = Boolean(order?.paymobState);
+  // Ask again every 5 seconds only while the card payment can still arrive;
+  // once the payment time is over ("expired") there is nothing to wait for.
+  const refresh = useRef(router.refresh);
   useEffect(() => {
-    if (!checkingPayment) return;
+    refresh.current = router.refresh;
+  });
+  useEffect(() => {
+    if (!waiting) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden) router.refresh();
+      if (!document.hidden) refresh.current();
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [checkingPayment, router]);
+  }, [waiting]);
   const { products } = useCatalogItems(
     (order?.items ?? []).flatMap((item) =>
       item.productId ? [item.productId] : [],
@@ -2530,8 +2543,8 @@ export function OrderConfirmation({
       <Empty
         icon={<Package size={40} />}
         title={t.notFound}
-        href={`${base}/account/orders`}
-        label={t.viewOrders}
+        href={guest ? `${base}/products` : `${base}/account/orders`}
+        label={guest ? t.keepShopping : t.viewOrders}
       />
     );
   if (order.paymobState || (order.paymentMethod === "paymob_card" && order.status === "cancelled")) {
@@ -2602,7 +2615,13 @@ export function OrderConfirmation({
           </span>
           <div>
             <h1>{paidCard ? (ar ? "تم الدفع بنجاح" : "Payment received") : t.thanks}</h1>
-            <p>{t.followOrder}</p>
+            <p>
+              {guest
+                ? ar
+                  ? "يمكنك متابعة حالة طلبك في أي وقت من رابط هذه الصفحة."
+                  : "You can follow your order any time from this page's link."
+                : t.followOrder}
+            </p>
           </div>
           <p className={styles.receiptNumber}>
             <small>{t.orderNumber}</small>
@@ -2727,12 +2746,19 @@ export function OrderConfirmation({
           </aside>
         </div>
       </div>
+      {guest && (
+        <p className={styles.guestNote}>
+          {ar
+            ? "أرسلنا تأكيد الطلب ورابط متابعته إلى بريدك. احفظ رابط هذه الصفحة لمتابعة طلبك، أو أنشئ حسابًا بالبريد نفسه لتجد طلباتك فيه."
+            : "We emailed the confirmation and a link to follow your order. Keep this page's link, or create an account with the same email to find your orders there."}
+        </p>
+      )}
       <div className={styles.receiptActions}>
         <Link
-          href={`${base}/account/orders`}
+          href={guest ? `${base}/register` : `${base}/account/orders`}
           className={`button ${styles.placeOrder}`}
         >
-          {t.viewOrders}
+          {guest ? (ar ? "إنشاء حساب" : "Create an account") : t.viewOrders}
         </Link>
         <Link href={`${base}/products`} className={styles.secondaryAction}>
           {t.keepShopping}
@@ -2759,13 +2785,20 @@ export function Checkout({
   locale,
   customer,
   addresses,
-  paymentMethods,
+  paymentMethods: offered,
 }: {
   locale: Locale;
-  customer: Customer;
+  // null: buying as a guest (no account), with an email for the confirmation.
+  customer: Customer | null;
   addresses: Address[];
   paymentMethods: string[];
 }) {
+  const guest = !customer;
+  // Guests pay on delivery for now; card payment needs an account.
+  const paymentMethods = guest
+    ? offered.filter((m) => m !== "paymob_card")
+    : offered;
+  const [emailError, setEmailError] = useState(false);
   const t = copy[locale];
   const base = `/${locale}`;
   const router = useRouter();
@@ -2826,7 +2859,7 @@ export function Checkout({
 
   return (
     <form
-      className={styles.checkout}
+      className={`checkout-form ${styles.checkout}`}
       onSubmit={async (e) => {
         e.preventDefault();
         if (!valid || busy) return;
@@ -2838,6 +2871,18 @@ export function Checkout({
             ? egyptianMobileIssue(String(form.get("phone") ?? ""), true)
             : "";
         setPhoneError(issue);
+        const email = String(form.get("email") ?? "").trim();
+        const emailField = formElement.elements.namedItem("email");
+        const badEmail =
+          guest &&
+          (!email ||
+            (emailField instanceof HTMLInputElement &&
+              emailField.validity.typeMismatch));
+        setEmailError(Boolean(badEmail));
+        if (badEmail) {
+          focusField(formElement, "email");
+          return;
+        }
         if (issue) {
           focusField(formElement, "phone");
           return;
@@ -2851,7 +2896,8 @@ export function Checkout({
               )
             : { addressId };
         setBusy(true);
-        const r = await send("/api/checkout", "POST", {
+        const r = await send(guest ? "/api/checkout/guest" : "/api/checkout", "POST", {
+          ...(guest ? { email } : {}),
           items: cart.map((l) => ({
             variantId: l.variantId,
             quantity: l.quantity,
@@ -2877,7 +2923,10 @@ export function Checkout({
           }
           if (!card) setCart([]);
           router.replace(
-            `${base}/order-confirmation?number=${r.data.order.number}`,
+            `${base}/order-confirmation?number=${r.data.order.number}` +
+              (guest && r.data.accessKey
+                ? `&key=${encodeURIComponent(r.data.accessKey)}`
+                : ""),
           );
           router.refresh();
           return;
@@ -2891,17 +2940,29 @@ export function Checkout({
           setError(locale === "ar" ? "تعذّر فتح Paymob. حاول مرة أخرى بعد قليل." : "Paymob could not open. Try again shortly.");
           return;
         }
-        if (r.status === 401) {
+        if (r.status === 401 && !guest) {
           router.replace(`${base}/login?next=checkout`);
           return;
         }
-        if (addressId === "new" && r.data.fields?.phone) {
+        if (guest && r.data.fields?.email) {
+          setEmailError(true);
+          focusField(formElement, "email");
+        } else if (addressId === "new" && r.data.fields?.phone) {
           setPhoneError(r.data.fields.phone);
           focusField(formElement, "phone");
         } else setError(message(t, r.data));
       }}
     >
       <div className={styles.checkoutMain}>
+        {guest && (
+          <p className={styles.guestBanner}>
+            <UserRound size={16} aria-hidden="true" />
+            {locale === "ar" ? "تشتري كزائر." : "You are buying as a guest."}{" "}
+            <Link href={`${base}/login?next=checkout`}>
+              {locale === "ar" ? "لديك حساب؟ سجّل الدخول" : "Have an account? Sign in"}
+            </Link>
+          </p>
+        )}
         <section className={styles.block}>
           <div className={styles.blockHead}>
             <span className={styles.step}>1</span>
@@ -2986,17 +3047,53 @@ export function Checkout({
               <AddressFields
                 t={t}
                 locale={locale}
-                initial={{
-                  name: `${customer.firstName} ${customer.lastName}`.trim(),
-                  phone: customer.phone,
-                }}
+                initial={
+                  customer
+                    ? {
+                        name: `${customer.firstName} ${customer.lastName}`.trim(),
+                        phone: customer.phone,
+                      }
+                    : {}
+                }
                 phoneError={phoneError}
                 onPhoneEdit={() => setPhoneError("")}
               />
-              <label className={styles.saveAddress}>
-                <input type="checkbox" name="saveAddress" defaultChecked />
-                <span>{t.saveAddress}</span>
-              </label>
+              {guest ? (
+                <div className={styles.field}>
+                  <label htmlFor="guest-email">
+                    {locale === "ar"
+                      ? "البريد الإلكتروني (لتأكيد الطلب ومتابعته)"
+                      : "Email (for the order confirmation and tracking)"}
+                  </label>
+                  <input
+                    id="guest-email"
+                    name="email"
+                    type="email"
+                    required
+                    dir="ltr"
+                    autoComplete="email"
+                    aria-invalid={emailError}
+                    aria-describedby="guest-email-hint"
+                    onChange={() => setEmailError(false)}
+                    onInvalid={() => setEmailError(true)}
+                  />
+                  <small
+                    id="guest-email-hint"
+                    className={emailError ? styles.fieldError : styles.hint}
+                  >
+                    {emailError
+                      ? t.emailInvalid
+                      : locale === "ar"
+                        ? "نرسل إليه رقم الطلب ورابطًا لمتابعته."
+                        : "We send the order number and a link to follow it."}
+                  </small>
+                </div>
+              ) : (
+                <label className={styles.saveAddress}>
+                  <input type="checkbox" name="saveAddress" defaultChecked />
+                  <span>{t.saveAddress}</span>
+                </label>
+              )}
               {usable.length > 0 && (
                 <button
                   type="button"
@@ -3094,7 +3191,15 @@ export function Checkout({
               </span>
               <div className={styles.infoText}>
                 <strong>{label(paymentLabels, "paymob_card", locale)}</strong>
-                <span>{locale === "ar" ? "غير متاح حاليًا" : "Currently unavailable"}</span>
+                <span>
+                  {guest && offered.includes("paymob_card")
+                    ? locale === "ar"
+                      ? "متاح عند الشراء بحساب"
+                      : "Available when buying with an account"
+                    : locale === "ar"
+                      ? "غير متاح حاليًا"
+                      : "Currently unavailable"}
+                </span>
               </div>
             </div>
           )}

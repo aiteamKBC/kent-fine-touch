@@ -1,3 +1,4 @@
+import { arabicCount } from "../../frontend/src/lib/localization/counts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -382,4 +383,24 @@ test("review artifacts exclude private import columns and do not approve source 
     ),
   );
   assert.ok(!serialized.includes('"customization":{"enabled":true'));
+});
+
+test("Arabic counts use the form each number takes", () => {
+  const counted = [0, 1, 2, 3, 10, 11, 35, 99, 100, 101, 103, 111].map((n) =>
+    arabicCount(n, "order"),
+  );
+  assert.deepEqual(counted, [
+    "0 طلب",
+    "طلب واحد",
+    "طلبان",
+    "3 طلبات",
+    "10 طلبات",
+    "11 طلبًا",
+    "35 طلبًا",
+    "99 طلبًا",
+    "100 طلب",
+    "101 طلب",
+    "103 طلبات",
+    "111 طلبًا",
+  ]);
 });

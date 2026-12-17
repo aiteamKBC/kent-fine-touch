@@ -107,6 +107,11 @@ class SignedInRedirectTests(Browser):
             self.assertEqual((r.status_code, r["Location"]), (307, location), path)
         for path in ("/ar/login", "/ar/register?next=checkout", "/ar/forgot-password"):
             self.assertEqual(self.client.get(path).status_code, 200, path)
+        # Buying as a guest, and a guest's private order link.
+        self.assertEqual(self.client.get("/ar/checkout?guest=1").status_code, 200)
+        link = self.client.get("/ar/order-confirmation?number=5&key=abc")
+        self.assertEqual(link.status_code, 200)
+        self.assertIn('<meta name="referrer" content="no-referrer">', link.content.decode())
 
     def test_signed_in(self):
         self.send("post", "/api/account/register", {

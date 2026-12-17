@@ -5,6 +5,8 @@ browser is trusted: the client sends variant IDs, quantities and
 personalization text only.
 """
 
+import hashlib
+import uuid
 from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
@@ -13,6 +15,7 @@ from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
+from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils import timezone
 
 from catalog.models import Product, Variant
@@ -198,13 +201,59 @@ def snapshot_item(order, variant, quantity, personalization=None):
     )
 
 
+def guest_key_digest(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def guest_key_for(order: Order) -> str:
+    """The private key in a guest's order link: derived from the order and
+    SECRET_KEY, so a repeated submission returns the same working link.
+    Only its digest is stored."""
+    return salted_hmac("kent-guest-order", str(order.id)).hexdigest()[:32]
+
+
+def guest_order(number, key) -> Order | None:
+    """A guest's order, opened with the private key from its link. The link
+    keeps working after the order joins an account (same email confirmed)."""
+    if not isinstance(key, str) or not key or len(key) > 100:
+        return None
+    order = Order.objects.filter(number=number).exclude(access_key="").first()
+    if order and constant_time_compare(order.access_key, guest_key_digest(key)):
+        return order
+    return None
+
+
+def claim_guest_orders(customer: Customer) -> int:
+    """Guest orders placed with this email join the account, but only once
+    the email is proven to be the customer's (Google, or an emailed code):
+    an unconfirmed address could belong to someone else."""
+    if not customer.email_verified or not customer.email:
+        return 0
+    return Order.objects.filter(
+        customer__isnull=True, source=Source.STORE, contact__email__iexact=customer.email,
+    ).exclude(access_key="").update(customer=customer)
+
+
 @transaction.atomic
-def place_order(customer: Customer, payload: dict) -> tuple[Order, bool]:
+def place_order(customer: Customer | None, payload: dict, *, guest_email: str = "") -> tuple[Order, bool]:
     """Creates an order. Returns (order, created); a repeated submission with
-    the same idempotency key returns the original order."""
+    the same idempotency key returns the original order. Without a customer
+    it is a guest order: contact comes from the form and the email given, and
+    order.guest_key (set only on a new guest order) opens it later."""
+    guest = customer is None
     key = str(payload.get("idempotencyKey") or "")[:64]
     if key:
-        existing = Order.objects.filter(customer=customer, idempotency_key=key).first()
+        # One checkout at a time per customer (guests: one at a time), so a
+        # double-submitted form finds the first order here instead of
+        # creating a second one.
+        if guest:
+            OrderCounter.objects.select_for_update().first()
+            existing = Order.objects.filter(
+                customer__isnull=True, idempotency_key=key, contact__email=guest_email,
+            ).first()
+        else:
+            Customer.objects.select_for_update().filter(pk=customer.pk).first()
+            existing = Order.objects.filter(customer=customer, idempotency_key=key).first()
         if existing:
             if existing.payment_method != payload.get("paymentMethod"):
                 raise CheckoutError("order_changed", "This checkout already used another payment method", status=409)
@@ -212,23 +261,34 @@ def place_order(customer: Customer, payload: dict) -> tuple[Order, bool]:
     method = payload.get("paymentMethod")
     if method not in payment_methods():
         raise CheckoutError("payment", "This payment method is not available")
+    if guest and method == CARD_METHOD:
+        raise CheckoutError("payment", "Card payment needs an account for now")
     lines = resolve_lines(payload.get("items"))
+    if guest and isinstance(payload.get("address"), dict) and payload["address"].get("addressId"):
+        raise CheckoutError("address", "A delivery address is required")
     address = address_snapshot(customer, payload.get("address"))
     notes = str(payload.get("notes") or "").strip()[:1000]
 
     now = timezone.now()
     subtotal = Decimal(0)
     customization_total = Decimal(0)
+    order = Order(id=uuid.uuid4())
+    guest_key = guest_key_for(order) if guest else ""
     order = Order.objects.create(
+        id=order.id,
         number=next_number(), customer=customer, payment_method=method,
         status=Order.Status.AWAITING_PAYMENT if method == CARD_METHOD else Order.Status.PENDING,
         shipping_address=address, notes=notes, placed_at=now,
         contact={
-            "name": " ".join(p for p in [customer.first_name, customer.last_name] if p),
-            "email": customer.email or "", "phone": address["phone"],
+            "name": address["name"] if guest else " ".join(p for p in [customer.first_name, customer.last_name] if p),
+            "email": guest_email if guest else customer.email or "", "phone": address["phone"],
+            **({"guest": True} if guest else {}),
         },
         idempotency_key=key, source="store",
+        # Only a digest is kept; the key itself travels in the guest's link.
+        access_key=guest_key_digest(guest_key) if guest else "",
     )
+    order.guest_key = guest_key
     for line in lines:
         item = snapshot_item(order, line.variant, line.quantity, line.personalization)
         item.save()
@@ -247,12 +307,12 @@ def place_order(customer: Customer, payload: dict) -> tuple[Order, bool]:
         order=order, kind="payment", status="pending", method=method,
         amount=order.total, created_at=now,
     )
-    if payload.get("saveAddress") and not (isinstance(payload.get("address"), dict) and payload["address"].get("addressId")):
+    if not guest and payload.get("saveAddress") and not (isinstance(payload.get("address"), dict) and payload["address"].get("addressId")):
         Address.objects.create(
             customer=customer, is_default=not customer.addresses.exists(),
             **{k: address[k] for k in ("name", "phone", "line1", "line2", "city", "governorate", "country")},
         )
-    event(order, "placed", actor=f"customer:{customer.id}", after=order.status)
+    event(order, "placed", actor="guest" if guest else f"customer:{customer.id}", after=order.status)
     return order, True
 
 

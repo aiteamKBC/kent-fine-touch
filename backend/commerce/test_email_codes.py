@@ -92,6 +92,18 @@ class EmailCodeTests(Api):
         self.assertEqual(customer.first_name, "سارة")
         self.assertEqual(self.login().status_code, 401)  # the first password is gone
 
+    def test_an_account_used_before_codes_were_on_is_not_taken_over(self):
+        with override_settings(KENT_EMAIL_CODES=False):
+            self.assertEqual(self.sign_up(firstName="سارة").status_code, 201)
+        customer = Customer.objects.get()
+        self.assertFalse(customer.email_verified)
+        # Codes are switched on; someone else registers the same email.
+        r = self.sign_up(firstName="غريب", password="Stranger-Pass-2026")
+        self.assertEqual((r.status_code, r.json()["code"]), (409, "exists"))
+        customer.refresh_from_db()
+        self.assertEqual(customer.first_name, "سارة")
+        self.assertEqual(self.login(password="Stranger-Pass-2026").status_code, 401)
+
     def test_the_inbox_owner_keeps_their_own_password(self):
         self.sign_up(password="Owner-Pass-2026x")
         # A stranger registers the same address before it is confirmed.
