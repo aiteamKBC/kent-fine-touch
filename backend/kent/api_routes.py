@@ -184,6 +184,7 @@ _routes = [
     path("api/staff/me", accounts.me),
     path("api/staff/session", accounts.renew_session),
     path("api/staff/password", staff.my_password),
+    path("api/staff/profile", staff.my_profile),
     path("api/staff/invite/<str:token>", by_method(GET=staff.invitation, POST=staff.accept)),
     path("api/preview-session", accounts.preview),
     # Admin

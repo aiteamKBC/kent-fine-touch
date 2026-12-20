@@ -1,15 +1,16 @@
 """Staff management for the Super Admin.
 
 - Members: list, change role, deactivate or reactivate, unlock, set a new
-  password. Accounts are never deleted, so the history keeps every name.
+  password, or delete the account for good (the history keeps the name, as
+  every entry stores it as text).
 - Invitations: a one-time link for a new staff member, with no expiry
   (owner decision); it works until it is used or cancelled.
-- Every staff member can change their own password.
+- Every staff member can change their own name and password.
 
 - Each Admin has the sections a Super Admin ticked (kent.permissions.SECTIONS).
 
 Guards (accounts.rules, shared with Django Administration):
-- Nobody can change their own role or deactivate themselves.
+- Nobody can change their own role, deactivate or delete themselves.
 - There is always at least one active Super Admin.
 - Every change is written to the audit history (never a password).
 """
@@ -31,9 +32,11 @@ from catalog.records import iso, record_audit
 from kent import browser_session as sessions
 from kent.permissions import require
 
-from .api import staff_dto
+from .api import person_name, staff_dto
 from .models import StaffInvitation, StaffProfile
-from .rules import StaffRuleError, admin_sections, check_change, effective_sections, write_audit
+from .rules import (
+    StaffRuleError, admin_sections, check_change, check_delete, effective_sections, write_audit,
+)
 
 Role = StaffProfile.Role
 NAME_LIMIT = 150
@@ -71,7 +74,7 @@ def requested_sections(data, role, current=None):
 
 
 def display_name(user):
-    return user.get_full_name() or user.get_username()
+    return person_name(user)
 
 
 # ---------- Data ----------
@@ -239,11 +242,22 @@ def member(request, pk):
             return error("Staff member not found / الموظف غير موجود", "not_found", 404)
         profile = user.staff
         is_self = me is not None and me.pk == user.pk
-        if is_self and action in ("role", "deactivate", "password"):
+        if is_self and action in ("role", "deactivate", "password", "delete"):
             return error(
                 "You cannot change this on your own account / لا يمكنك تغيير ذلك في حسابك",
                 "self", 409,
             )
+        if action == "delete":
+            # Removes the account for good. The history keeps their name and
+            # what they did, since every entry stores it as text.
+            try:
+                check_delete(me, user)
+            except StaffRuleError as e:
+                return rule_error(e)
+            audit(request, "deleted", user.pk, username=user.get_username(),
+                  name=display_name(user), staffRole=profile.role)
+            user.delete()
+            return Response({"deleted": True})
         if action == "role":
             # The role, and for an Admin the sections they may open.
             role = str(data.get("role") or "")
@@ -299,6 +313,43 @@ def member(request, pk):
 
 
 # ---------- The signed-in staff member ----------
+def name_problems(first, last):
+    """Problems with a first and last name, by field (empty when fine)."""
+    fields = {}
+    if not first:
+        fields["firstName"] = ["اكتب الاسم الأول."]
+    elif len(first) > NAME_LIMIT:
+        fields["firstName"] = ["الاسم طويل جدًا."]
+    elif "@" in first:
+        fields["firstName"] = ["اكتب اسمك هنا، لا البريد الإلكتروني."]
+    if len(last) > NAME_LIMIT:
+        fields["lastName"] = ["الاسم طويل جدًا."]
+    elif "@" in last:
+        fields["lastName"] = ["اكتب اسم العائلة هنا، لا البريد الإلكتروني."]
+    return fields
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def my_profile(request):
+    """The signed-in staff member changes the name the dashboard shows."""
+    me = request.user.user
+    if me is None:
+        return error("Sign in with a staff account / سجّل الدخول بحساب موظف", "signed_out", 401)
+    data = body(request)
+    first = str(data.get("firstName") or "").strip()
+    last = str(data.get("lastName") or "").strip()
+    if fields := name_problems(first, last):
+        return error("Check the highlighted fields / راجع الحقول المحددة", "invalid", 400, fields=fields)
+    before = display_name(me)
+    if (me.first_name, me.last_name) != (first, last):
+        me.first_name, me.last_name = first, last
+        me.save(update_fields=["first_name", "last_name"])
+        audit(request, "profile_changed", me.pk, username=me.get_username(),
+              before=before, after=display_name(me))
+    return Response({"staff": staff_dto(me)})
+
+
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def my_password(request):
@@ -357,13 +408,7 @@ def accept(request, token):
             return problem
         if email_taken(found.email) is not None:
             return error("This email already has a staff account / لهذا البريد حساب موظف بالفعل", "member", 409)
-        fields = {}
-        if not first:
-            fields["firstName"] = ["اكتب الاسم الأول."]
-        elif len(first) > NAME_LIMIT:
-            fields["firstName"] = ["الاسم طويل جدًا."]
-        if len(last) > NAME_LIMIT:
-            fields["lastName"] = ["الاسم طويل جدًا."]
+        fields = name_problems(first, last)
         User = get_user_model()
         candidate = User(username=found.email, email=found.email, first_name=first, last_name=last)
         if problems := password_problems(password, candidate):

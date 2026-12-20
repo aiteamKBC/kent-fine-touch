@@ -73,13 +73,16 @@ test("using the dashboard renews the staff session", async ({
   await expect(
     page.getByRole("button", { name: /^قائمة الحساب/ }),
   ).toBeVisible();
-  // The account menu holds "Change password" and "Log out".
+  // The account menu holds "Edit profile", "Change password" and "Log out".
   const account = page.getByRole("button", { name: /^قائمة الحساب/ });
   await account.click();
   await expect(account).toHaveAttribute("aria-expanded", "true");
   await expect(
-    page.getByRole("menuitem", { name: "تغيير كلمة المرور" }),
+    page.getByRole("menuitem", { name: "تعديل الملف الشخصي" }),
   ).toBeFocused();
+  await expect(
+    page.getByRole("menuitem", { name: "تغيير كلمة المرور" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("menuitem", { name: "تسجيل الخروج" }),
   ).toBeVisible();

@@ -7,6 +7,8 @@ import {
   Link2,
   Lock,
   ShieldCheck,
+  Trash2,
+  UserPen,
   UserPlus,
   X,
 } from "lucide-react";
@@ -476,6 +478,18 @@ export function AdminStaff({ locale }: { locale: Locale }) {
           member={managed}
           ar={ar}
           onClose={() => setManaging(null)}
+          onDeleted={(message) => {
+            setManaging(null);
+            setData(
+              (current) =>
+                current && {
+                  ...current,
+                  members: current.members.filter((m) => m.id !== managed.id),
+                },
+            );
+            setPopup(message);
+            load();
+          }}
           onChanged={(member, message) => {
             setData(
               (current) =>
@@ -903,17 +917,20 @@ function ManageDialog({
   ar,
   onClose,
   onChanged,
+  onDeleted,
 }: {
   member: Member;
   ar: boolean;
   onClose: () => void;
   onChanged: (member: Member, message: string) => void;
+  onDeleted: (message: string) => void;
 }) {
   const [role, setRole] = useState<StaffRole>(member.role);
   const [sections, setSections] = useState<Section[]>(member.sections);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [askDeactivate, setAskDeactivate] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const accessChanged =
     role !== member.role ||
@@ -1150,8 +1167,8 @@ function ManageDialog({
             <>
               <p>
                 {ar
-                  ? "لموظف ترك العمل. لا يُحذف الحساب، فيبقى اسمه في سجل التعديلات."
-                  : "For someone who left. The account isn't deleted, so their name stays in the history."}
+                  ? "يمنعه من الدخول مع بقاء حسابه، فيمكنك إعادة تفعيله في أي وقت."
+                  : "Stops them signing in but keeps the account, so you can reactivate it at any time."}
               </p>
               <button
                 type="button"
@@ -1188,11 +1205,205 @@ function ManageDialog({
         )}
       </section>
 
+      <section className={`${styles.panel} ${styles.panelDanger}`}>
+        <h3>{ar ? "حذف الحساب" : "Delete account"}</h3>
+        {askDelete ? (
+          <>
+            <p role="alert">
+              {ar
+                ? `سيُحذف حساب ${member.name} نهائيًا ولا يمكن استرجاعه، ويخرج من لوحة الإدارة فورًا. يبقى اسمه وما فعله في سجل التعديلات. لإعادته لاحقًا أرسل له دعوة جديدة.`
+                : `${member.name}'s account is removed for good and can't be restored; they are signed out at once. Their name and changes stay in the history. To bring them back, send a new invitation.`}
+            </p>
+            <div className={styles.inlineActions}>
+              <button
+                type="button"
+                className={`button ${styles.compact} ${styles.dangerButton}`}
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setProblem(null);
+                  const result = await post(
+                    `/api/admin/staff/members/${member.id}`,
+                    { action: "delete" },
+                  );
+                  setBusy(false);
+                  if (!result.ok) {
+                    setProblem(result.data);
+                    return;
+                  }
+                  onDeleted(
+                    ar
+                      ? `حُذف حساب ${member.name}.`
+                      : `${member.name}'s account was deleted.`,
+                  );
+                }}
+              >
+                {ar ? "تأكيد الحذف" : "Delete for good"}
+              </button>
+              <button
+                type="button"
+                className={`button secondary ${styles.compact}`}
+                disabled={busy}
+                onClick={() => setAskDelete(false)}
+              >
+                {ar ? "رجوع" : "Back"}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p>
+              {ar
+                ? "يحذف الحساب نهائيًا. إن كنت تريد منعه من الدخول فقط مع إمكانية إعادته، فاستخدم الإيقاف."
+                : "Removes the account for good. To only stop them signing in, with the option to bring them back, deactivate instead."}
+            </p>
+            <button
+              type="button"
+              className={styles.textDanger}
+              onClick={() => setAskDelete(true)}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              {ar ? "حذف الحساب" : "Delete account"}
+            </button>
+          </>
+        )}
+      </section>
+
       {problem && !fieldText(problem, "password") && (
         <p className="error" role="alert">
           {problemText(problem, ar)}
         </p>
       )}
+    </Dialog>
+  );
+}
+
+// ---------- Editing one's own profile (top bar) ----------
+export function OwnProfileDialog({
+  ar,
+  firstName,
+  lastName,
+  onClose,
+  onPassword,
+  onDone,
+}: {
+  ar: boolean;
+  firstName: string;
+  lastName: string;
+  onClose: () => void;
+  onPassword: () => void;
+  onDone: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const firstError = fieldText(problem, "firstName");
+  const lastError = fieldText(problem, "lastName");
+  return (
+    <Dialog
+      className={styles.ownPasswordDialog}
+      closeLabel={ar ? "إغلاق" : "Close"}
+      title={ar ? "تعديل الملف الشخصي" : "Edit profile"}
+      icon={
+        <span className={styles.ownPasswordIcon} aria-hidden="true">
+          <UserPen size={20} />
+        </span>
+      }
+      onClose={onClose}
+      busy={busy}
+    >
+      <form
+        noValidate
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const values = new FormData(event.currentTarget);
+          setBusy(true);
+          setProblem(null);
+          const result = await post("/api/staff/profile", {
+            firstName: values.get("firstName"),
+            lastName: values.get("lastName"),
+          });
+          setBusy(false);
+          if (result.ok) onDone();
+          else setProblem(result.data);
+        }}
+      >
+        <div className={`${styles.form} ${styles.ownPasswordFields}`}>
+          <div className={styles.field}>
+            <label htmlFor="profile-first">
+              {ar ? "الاسم الأول" : "First name"}
+            </label>
+            <input
+              id="profile-first"
+              name="firstName"
+              defaultValue={firstName}
+              required
+              maxLength={150}
+              autoComplete="given-name"
+              aria-invalid={firstError ? true : undefined}
+              aria-describedby={firstError ? "profile-first-error" : undefined}
+            />
+            {firstError && (
+              <span id="profile-first-error" className={styles.fieldError}>
+                {firstError}
+              </span>
+            )}
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="profile-last">
+              {ar ? "اسم العائلة" : "Last name"}{" "}
+              <span className="muted small">
+                {ar ? "(اختياري)" : "(optional)"}
+              </span>
+            </label>
+            <input
+              id="profile-last"
+              name="lastName"
+              defaultValue={lastName}
+              maxLength={150}
+              autoComplete="family-name"
+              aria-invalid={lastError ? true : undefined}
+              aria-describedby={lastError ? "profile-last-error" : undefined}
+            />
+            {lastError && (
+              <span id="profile-last-error" className={styles.fieldError}>
+                {lastError}
+              </span>
+            )}
+          </div>
+          {problem && !problem.fields && (
+            <p className="error" role="alert">
+              {problemText(problem, ar)}
+            </p>
+          )}
+          <p className={styles.ownPasswordNote}>
+            <KeyRound size={17} aria-hidden="true" />
+            <span>
+              {ar ? "تريد تغيير كلمة المرور؟ " : "Want a new password? "}
+              <button
+                type="button"
+                className={styles.textLink}
+                disabled={busy}
+                onClick={onPassword}
+              >
+                {ar ? "تغيير كلمة المرور" : "Change password"}
+              </button>
+            </span>
+          </p>
+        </div>
+        <div className={styles.ownPasswordActions}>
+          <button type="submit" className="button" disabled={busy}>
+            {ar ? "حفظ" : "Save"}
+          </button>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={onClose}
+          >
+            {ar ? "إلغاء" : "Cancel"}
+          </button>
+        </div>
+      </form>
     </Dialog>
   );
 }

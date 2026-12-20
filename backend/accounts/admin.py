@@ -257,12 +257,13 @@ class StaffAdmin(UserAdmin):
 
     def get_actions(self, request):
         actions = super().get_actions(request)
-        # Accounts are never deleted (the history keeps every name).
+        # Deleting is done from Admin › Staff only, one account at a time,
+        # with its checks (accounts.rules.check_delete).
         actions.pop("delete_selected", None)
         return actions
 
     def has_delete_permission(self, request, obj=None):
-        # Deactivate instead: deleting would lose who did what.
+        # See get_actions: Admin › Staff is the one place to delete.
         return False
 
 

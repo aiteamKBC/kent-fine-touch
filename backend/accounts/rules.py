@@ -93,6 +93,21 @@ def check_change(actor, user, *, role=None, active=None):
         raise StaffRuleError(LAST_SUPER_ADMIN)
 
 
+def check_delete(actor, user):
+    """Raises StaffRuleError when `actor` may not delete `user`: nobody deletes
+    their own account, and the last active Super Admin stays."""
+    if actor is not None and actor.pk == user.pk:
+        raise StaffRuleError(SELF)
+    profile = getattr(user, "staff", None)
+    if (
+        profile is not None
+        and profile.role == Role.SUPER_ADMIN
+        and user.is_active
+        and other_active_super_admins(user) == 0
+    ):
+        raise StaffRuleError(LAST_SUPER_ADMIN)
+
+
 def write_audit(*, role, actor, action, entity_id, **details):
     record_audit("staff", str(entity_id), {
         "entity": "staff",

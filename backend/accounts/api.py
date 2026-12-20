@@ -27,12 +27,28 @@ def dummy_hash():
     return _dummy_hash
 
 
+def person_name(user):
+    """First and last name as typed, leaving out a part that holds an email
+    (a browser can fill one into a name box); the username when none is left."""
+    parts = [p.strip() for p in (user.first_name, user.last_name)]
+    return " ".join(p for p in parts if p and "@" not in p) or user.get_username()
+
+
+def first_name(user):
+    first = (user.first_name or "").strip()
+    return first if first and "@" not in first else person_name(user)
+
+
 def staff_dto(user):
     profile = user.staff
     return {
         "id": user.pk,
         "username": user.get_username(),
-        "name": user.get_full_name() or user.get_username(),
+        "name": person_name(user),
+        # For the greeting on the dashboard home.
+        "firstName": first_name(user),
+        # As saved, for editing one's own profile (never an email).
+        "lastName": "" if "@" in (user.last_name or "") else (user.last_name or "").strip(),
         "email": user.email,
         "role": profile.role,
         # What this person may do (role plus the sections granted to an Admin),

@@ -421,7 +421,10 @@ Admin › إدارة الموظفين:
   - change the role;
   - set a new password, which ends that person's open sessions;
   - unlock after 5 wrong passwords;
-  - deactivate (with a confirmation) or reactivate. Accounts are never deleted, so the history keeps their names.
+  - deactivate (with a confirmation) or reactivate.
+  - delete for good (owner decision, 20 December; with a confirmation). Not one's own account, and never the last active Super Admin. The person is signed out at once; the history keeps their name and changes, since every entry stores them as text. To bring someone back, send a new invitation. Django Administration still offers no delete; deleting is done from Admin › Staff.
+  - Edit profile (owner decision, 20 December): every staff member opens "تعديل الملف الشخصي" from the account menu in the top bar and changes their own first and last name (`POST /api/staff/profile`, written to the history as `profile_changed`); the same dialog links to "Change password".
+  - The dashboard greets staff by first name only. A name box holding an email is refused when an invitation is accepted, and a name part that holds an email is never shown (one invited account had its email filled into the last-name box).
 - The list updates by itself, for example when an invitation is accepted. Messages appear as a small popup at the top.
 - On narrow screens the table becomes stacked cards.
 

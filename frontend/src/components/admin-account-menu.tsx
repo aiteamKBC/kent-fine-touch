@@ -6,6 +6,7 @@ import {
   KeyRound,
   LogOut,
   ShieldCheck,
+  UserPen,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import styles from "./admin-account-menu.module.css";
@@ -16,17 +17,19 @@ type Props = {
   role: string;
   locale: "ar" | "en";
   onPassword: () => void;
+  onProfile: () => void;
   onSignOut: () => void;
 };
 
 // The signed-in member in the top bar: one card that opens a menu with their
-// details, "Change password" and "Log out".
+// details, "Edit profile", "Change password" and "Log out".
 export function AdminAccountMenu({
   name,
   email,
   role,
   locale,
   onPassword,
+  onProfile,
   onSignOut,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -125,6 +128,23 @@ export function AdminAccountMenu({
             </span>
           </div>
           <div className={styles.list}>
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.item}
+              onClick={() => pick(onProfile)}
+            >
+              <span className={styles.tile}>
+                <UserPen size={17} aria-hidden="true" />
+              </span>
+              <span className={styles.text}>
+                <b>{ar ? "تعديل الملف الشخصي" : "Edit profile"}</b>
+                <small aria-hidden="true">
+                  {ar ? "غيّر اسمك وكلمة المرور" : "Change your name and password"}
+                </small>
+              </span>
+              <Next className={styles.go} size={16} aria-hidden="true" />
+            </button>
             <button
               type="button"
               role="menuitem"

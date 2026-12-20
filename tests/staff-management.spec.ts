@@ -119,6 +119,13 @@ test("a Super Admin invites a new staff member who joins with their own password
     fullPage: true,
   });
   await joiner.getByLabel("تأكيد كلمة المرور").fill("Kent-Mona-2026");
+  // An email typed (or filled in by the browser) as a name is refused.
+  await joiner.getByLabel(/اسم العائلة/).fill(email);
+  await joiner.getByRole("button", { name: "إنشاء الحساب والدخول" }).click();
+  await expect(
+    joiner.getByText("اكتب اسم العائلة هنا، لا البريد الإلكتروني."),
+  ).toBeVisible();
+  await joiner.getByLabel(/اسم العائلة/).fill("");
   await joiner.getByRole("button", { name: "إنشاء الحساب والدخول" }).click();
   // Signed in as an Admin, who does not see staff management.
   await expect(joiner).toHaveURL(`${base}/kent_admin`);
@@ -234,7 +241,62 @@ test("a Super Admin invites a new staff member who joins with their own password
   ).toHaveCount(0);
   await manageDialog.getByRole("button", { name: "حفظ التغييرات" }).click();
   await expect(row).toContainText("مدير عام");
-  await manageDialog.getByRole("button", { name: "إغلاق" }).click();
+
+  // Delete for good: asked to confirm, then gone from the list and signed out.
+  await manageDialog.getByRole("button", { name: "حذف الحساب" }).click();
+  await expect(manageDialog.getByText(/سيُحذف حساب منى نهائيًا/)).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("staff-delete-confirm.png"),
+  });
+  await manageDialog.getByRole("button", { name: "تأكيد الحذف" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "حُذف حساب منى." }),
+  ).toBeVisible();
+  await expect(manageDialog).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  expect((await joiner.request.get(`${base}/api/staff/me`)).status()).toBe(401);
+  expect(await signIn(joiner, email, "Kent-Mona-New-2026")).toBe(401);
+
+  // The home greets the Super Admin by first name only.
+  await page.goto(`${base}/kent_admin?section=home`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /^(صباح|مساء) الخير أحمد$/,
+  );
+
+  // Edit profile: the Super Admin changes their own name; the greeting follows.
+  await page.getByRole("button", { name: /^قائمة الحساب/ }).click();
+  await page.getByRole("menuitem", { name: "تعديل الملف الشخصي" }).click();
+  const profile = page.getByRole("dialog", { name: "تعديل الملف الشخصي" });
+  await expect(profile.getByLabel("الاسم الأول")).toHaveValue("أحمد");
+  await profile.getByLabel("الاسم الأول").fill("ahmed@example.com");
+  await profile.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(
+    profile.getByText("اكتب اسمك هنا، لا البريد الإلكتروني."),
+  ).toBeVisible();
+  await profile.getByLabel("الاسم الأول").fill("سامي");
+  await profile.getByLabel(/اسم العائلة/).fill("النجار");
+  await page.screenshot({
+    path: test.info().outputPath("staff-edit-profile.png"),
+  });
+  await profile.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "حُفظ اسمك." }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /^(صباح|مساء) الخير سامي$/,
+  );
+  await expect(page.locator(".staff-identity")).toContainText("سامي النجار");
+  // From the profile, "Change password" opens the password dialog.
+  await page.getByRole("button", { name: /^قائمة الحساب/ }).click();
+  await page.getByRole("menuitem", { name: "تعديل الملف الشخصي" }).click();
+  await profile.getByRole("button", { name: "تغيير كلمة المرور" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "تغيير كلمة المرور" }),
+  ).toBeVisible();
+  await page
+    .getByRole("dialog", { name: "تغيير كلمة المرور" })
+    .getByRole("button", { name: "إلغاء" })
+    .click();
 
   // Everything is in the audit history, under the right names.
   const actions = (await auditEntries("staff"))
@@ -243,7 +305,10 @@ test("a Super Admin invites a new staff member who joins with their own password
     )
     .map((e) => e.action);
   expect(actions).toEqual(
-    expect.arrayContaining(["invite", "invite_accepted"]),
+    expect.arrayContaining(["invite", "invite_accepted", "deleted"]),
+  );
+  expect((await auditEntries("staff")).map((e) => e.action)).toContain(
+    "profile_changed",
   );
   await device.close();
 });

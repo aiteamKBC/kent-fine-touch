@@ -71,7 +71,12 @@ import {
   unlockChime,
 } from "./admin-order-alerts";
 import { AdminHome, lowStockLimit, lowStockProducts } from "./admin-home";
-import { AdminStaff, OwnPasswordDialog, StaffPopup } from "./admin-staff";
+import {
+  AdminStaff,
+  OwnPasswordDialog,
+  OwnProfileDialog,
+  StaffPopup,
+} from "./admin-staff";
 import { AdminSignIn } from "./admin-sign-in";
 import { AdminHistory } from "./admin-history";
 import { AdminPayments, usePaymentAlerts } from "./admin-payments";
@@ -256,7 +261,13 @@ export default function Admin({
   // ?section= in the address, e.g. /kent_admin?section=products.
   initialSection?: string;
   // The signed-in staff account; null in the development role preview.
-  staff?: { name: string; username: string; email: string } | null;
+  staff?: {
+    name: string;
+    firstName?: string;
+    lastName?: string;
+    username: string;
+    email: string;
+  } | null;
   products: AdminProduct[];
   collections?: CollectionData[];
 }) {
@@ -328,6 +339,8 @@ export default function Admin({
   // The signed-in staff member changing their own password.
   const [changingPassword, setChangingPassword] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(false);
   // The narrow-screen menu closes with Escape, as well as by tapping outside.
   useEffect(() => {
     if (!sidebar) return;
@@ -648,6 +661,7 @@ export default function Admin({
                   role={roleNames[role][locale]}
                   locale={locale}
                   onPassword={() => setChangingPassword(true)}
+                  onProfile={() => setEditingProfile(true)}
                   onSignOut={async () => {
                     await fetch("/api/staff/logout", { method: "POST" });
                     router.refresh();
@@ -860,7 +874,7 @@ export default function Admin({
             {section === "home" && hasHome ? (
               <AdminHome
                 locale={locale}
-                name={staff?.name ?? null}
+                name={staff ? staff.firstName || staff.name : null}
                 products={products}
                 go={(next, options) => {
                   if (next === "orders")
@@ -1242,6 +1256,29 @@ export default function Admin({
             )}
           </main>
         </>
+      )}
+      {editingProfile && staff && (
+        <OwnProfileDialog
+          ar={locale === "ar"}
+          firstName={staff.firstName ?? staff.name}
+          lastName={staff.lastName ?? ""}
+          onClose={() => setEditingProfile(false)}
+          onPassword={() => {
+            setEditingProfile(false);
+            setChangingPassword(true);
+          }}
+          onDone={() => {
+            setEditingProfile(false);
+            setProfileSaved(true);
+            router.refresh();
+          }}
+        />
+      )}
+      {profileSaved && (
+        <StaffPopup
+          text={locale === "ar" ? "حُفظ اسمك." : "Your name was saved."}
+          onDone={() => setProfileSaved(false)}
+        />
       )}
       {changingPassword && (
         <OwnPasswordDialog

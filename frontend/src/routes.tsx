@@ -203,7 +203,7 @@ async function sectionLoader({ params }: LoaderFunctionArgs): Promise<SectionDat
 }
 
 type StaffMe = {
-  staff: { name: string; username: string; email: string; role: "SUPER_ADMIN" | "ADMIN"; permissions: string[] } | null;
+  staff: { name: string; firstName?: string; lastName?: string; username: string; email: string; role: "SUPER_ADMIN" | "ADMIN"; permissions: string[] } | null;
   preview?: { role: "SUPER_ADMIN" | "ADMIN"; permissions: string[] };
 };
 export type AdminProps = Parameters<typeof Admin>[0];
@@ -223,7 +223,13 @@ async function adminLoader({ request }: LoaderFunctionArgs): Promise<AdminProps>
     role: access?.role ?? null,
     permissions: access ? [...access.permissions] : [],
     staff: me?.staff
-      ? { name: me.staff.name, username: me.staff.username, email: me.staff.email }
+      ? {
+          name: me.staff.name,
+          firstName: me.staff.firstName || me.staff.name,
+          lastName: me.staff.lastName ?? "",
+          username: me.staff.username,
+          email: me.staff.email,
+        }
       : null,
     products: products.products,
     collections: collections.collections,

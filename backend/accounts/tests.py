@@ -69,7 +69,7 @@ class StaffLoginTests(Api):
         signed_in = ok.json()["staff"]
         self.assertIn("staff:write", signed_in.pop("permissions"))
         self.assertEqual(signed_in, {
-            "id": ahmed.pk, "username": "ahmed", "name": "ahmed", "email": "ahmed@kent.test", "role": "SUPER_ADMIN",
+            "id": ahmed.pk, "username": "ahmed", "name": "ahmed", "firstName": "ahmed", "lastName": "", "email": "ahmed@kent.test", "role": "SUPER_ADMIN",
         })
         self.assertEqual(
             self.call("post", "/api/staff/login", {"username": "ahmed@kent.test", "password": PASSWORD}).status_code, 200
@@ -311,6 +311,65 @@ class StaffManagementTests(Api):
         self.assertEqual(self.as_(mona, "post", mine, {"action": "deactivate"}).status_code, 200)
         self.ahmed.refresh_from_db()
         self.assertFalse(self.ahmed.is_active)
+
+    def test_a_super_admin_deletes_an_account_for_good(self):
+        path = f"/api/admin/staff/members/{self.sara.pk}"
+        old_session = signed_in(self.sara)
+        # An Admin cannot; nobody deletes their own account.
+        self.assertEqual(self.as_(self.sara, "post", path, {"action": "delete"}).status_code, 403)
+        mine = f"/api/admin/staff/members/{self.ahmed.pk}"
+        self.assertEqual(self.as_(self.ahmed, "post", mine, {"action": "delete"}).json()["code"], "self")
+        # The last active Super Admin stays.
+        self.assertEqual(self.as_preview("SUPER_ADMIN", "post", mine, {"action": "delete"}).json()["code"],
+                         "last_super_admin")
+        done = self.as_(self.ahmed, "post", path, {"action": "delete"})
+        self.assertEqual((done.status_code, done.json()), (200, {"deleted": True}))
+        self.assertFalse(get_user_model().objects.filter(pk=self.sara.pk).exists())
+        self.assertFalse(StaffProfile.objects.filter(user_id=self.sara.pk).exists())
+        # Signed out at once, cannot sign in, gone from the list; the history
+        # keeps her name.
+        self.assertEqual(self.call("get", "/api/staff/me", session=old_session).status_code, 401)
+        self.assertEqual(self.call("post", "/api/staff/login",
+                                   {"username": "sara", "password": PASSWORD}).status_code, 401)
+        members = self.as_(self.ahmed, "get", "/api/admin/staff").json()["members"]
+        self.assertNotIn(self.sara.pk, [m["id"] for m in members])
+        entry = AuditEntry.objects.get(entity="staff", action="deleted")
+        self.assertEqual(entry.payload["username"], "sara")
+        self.assertEqual(self.as_(self.ahmed, "post", path, {"action": "delete"}).status_code, 404)
+
+    def test_a_name_never_shows_an_email(self):
+        self.sara.first_name, self.sara.last_name = "Sara", "sara@gmail.com"
+        self.sara.save()
+        me = self.as_(self.sara, "get", "/api/staff/me").json()["staff"]
+        self.assertEqual((me["name"], me["firstName"]), ("Sara", "Sara"))
+        self.sara.first_name, self.sara.last_name = "", ""
+        self.sara.save()
+        me = self.as_(self.sara, "get", "/api/staff/me").json()["staff"]
+        self.assertEqual((me["name"], me["firstName"]), ("sara", "sara"))
+        # Accepting an invitation refuses an email typed into a name box.
+        token = self.invite().json()["invitation"]["token"]
+        refused = self.call("post", f"/api/staff/invite/{token}",
+                            {"firstName": "Mona", "lastName": "mona@gmail.com", "password": "Kent-New-Pass-2026"})
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(set(refused.json()["fields"]), {"lastName"})
+
+    def test_staff_change_their_own_name(self):
+        path = "/api/staff/profile"
+        self.assertEqual(self.call("post", path, {"firstName": "X"}).status_code, 401)
+        for body, field in (({"firstName": " "}, "firstName"),
+                            ({"firstName": "sara@gmail.com"}, "firstName"),
+                            ({"firstName": "Sara", "lastName": "x" * 151}, "lastName")):
+            refused = self.as_(self.sara, "post", path, body)
+            self.assertEqual((refused.status_code, set(refused.json()["fields"])), (400, {field}))
+        done = self.as_(self.sara, "post", path, {"firstName": " سارة ", "lastName": "علي"})
+        self.assertEqual(done.status_code, 200)
+        self.assertEqual((done.json()["staff"]["name"], done.json()["staff"]["firstName"]), ("سارة علي", "سارة"))
+        self.assertEqual(self.as_(self.sara, "get", "/api/staff/me").json()["staff"]["firstName"], "سارة")
+        entry = AuditEntry.objects.get(entity="staff", action="profile_changed")
+        self.assertEqual((entry.payload["before"], entry.payload["after"]), ("sara", "سارة علي"))
+        # Saving the same name again writes nothing new.
+        self.as_(self.sara, "post", path, {"firstName": "سارة", "lastName": "علي"})
+        self.assertEqual(AuditEntry.objects.filter(entity="staff", action="profile_changed").count(), 1)
 
     def test_staff_change_their_own_password(self):
         path = "/api/staff/password"

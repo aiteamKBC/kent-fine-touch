@@ -202,6 +202,9 @@
   font-size: 0.82rem;
 }
 .textDanger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 4px;
   border: 0;
   background: none;
@@ -704,4 +707,15 @@
   .nameRow {
     grid-template-columns: 1fr;
   }
+}
+.textLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--admin-action);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
