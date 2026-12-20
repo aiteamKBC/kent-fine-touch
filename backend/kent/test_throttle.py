@@ -1,6 +1,8 @@
 import json
+from unittest import mock
 
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from accounts.models import RequestCount
 
@@ -8,15 +10,30 @@ from accounts.models import RequestCount
 class RateLimitTests(TestCase):
     """One address may try the sign-in and contact doors only so often."""
 
+    def setUp(self):
+        # Counts are kept per fixed window (15 minutes, an hour). A slow run
+        # crossing a window's end would start a new count mid-test, so the
+        # clock is held still.
+        now = timezone.now()
+        patcher = mock.patch("kent.throttle.timezone.now", return_value=now)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def post(self, path, body, address="203.0.113.5"):
         return self.client.post(path, json.dumps(body), content_type="application/json",
                                 REMOTE_ADDR=address, HTTP_ORIGIN="http://testserver")
 
     def test_guest_orders_are_limited_per_address_with_their_own_message(self):
-        for _ in range(10):
+        for _ in range(5):
             self.assertNotEqual(self.post("/api/checkout/guest", {}).status_code, 429)
         r = self.post("/api/checkout/guest", {})
         self.assertEqual((r.status_code, r.json()["code"]), (429, "too_many_orders"))
+
+    def test_account_orders_are_limited_per_address_too(self):
+        for _ in range(5):
+            self.assertNotEqual(self.post("/api/checkout", {}).status_code, 429)
+        r = self.post("/api/checkout", {})
+        self.assertEqual((r.status_code, r.json()["code"]), (429, "order_limit"))
 
     def test_sign_in_is_limited_per_address(self):
         body = {"email": "nobody@example.com", "password": "wrong-password"}
@@ -37,7 +54,7 @@ class RateLimitTests(TestCase):
 
     def test_other_requests_are_not_counted(self):
         self.client.get("/api/account/session", REMOTE_ADDR="203.0.113.5")
-        self.post("/api/checkout", {})
+        self.post("/api/account/logout", {})
         self.assertFalse(RequestCount.objects.exists())
 
     @override_settings(KENT_RATE_LIMITS=False)

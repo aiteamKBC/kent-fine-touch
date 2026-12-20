@@ -266,6 +266,7 @@ export function AdminOrders({
   canWrite,
   canPay,
   canDelete = false,
+  canReadCustomers = false,
   refreshKey = "",
   initialStatus = "",
   openNumber,
@@ -277,6 +278,8 @@ export function AdminOrders({
   canPay: boolean;
   // Super Admin only: deleting cancels the order before it ships.
   canDelete?: boolean;
+  // The Customers section: without it, no customer totals or customer window.
+  canReadCustomers?: boolean;
   // Changes when a new order arrives, so the list reloads by itself.
   refreshKey?: string;
   // From the dashboard home: a status filter to start with, or an order to open.
@@ -888,10 +891,14 @@ export function AdminOrders({
             [ar ? "right" : "left"]: Math.max(12, card.side),
           }}
           close={closeCard}
-          openCustomer={(id) => {
-            setCard(null);
-            setCustomer(id);
-          }}
+          openCustomer={
+            canReadCustomers
+              ? (id) => {
+                  setCard(null);
+                  setCustomer(id);
+                }
+              : undefined
+          }
         />
       )}
       {customer && (
@@ -914,7 +921,7 @@ export function AdminOrders({
             load();
           }}
           productPhoto={productPhoto}
-          openCustomer={(id) => setCustomer(id)}
+          openCustomer={canReadCustomers ? (id) => setCustomer(id) : undefined}
           archive={
             canDelete && !open.archived && archivable(open.status)
               ? () => setArchived(open, true)
@@ -1727,17 +1734,25 @@ function CustomerCard({
   const ar = locale === "ar";
   const ref = useRef<HTMLDivElement>(null);
   const [customer, setCustomer] = useState<CustomerRow | null>(null);
+  // The customer's totals need the Customers section (openCustomer is only
+  // given with it); a failed load shows nothing rather than "loading" forever.
+  const [failed, setFailed] = useState(false);
+  const showTotals = Boolean(order.customerId && openCustomer);
   useEffect(() => {
-    if (!order.customerId) return;
+    if (!order.customerId || !showTotals) return;
     let cancelled = false;
     fetch(`/api/admin/customers/${order.customerId}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => !cancelled && d && setCustomer(d.customer))
-      .catch(() => {});
+      .then((d) => {
+        if (cancelled) return;
+        if (d?.customer) setCustomer(d.customer);
+        else setFailed(true);
+      })
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [order.customerId]);
+  }, [order.customerId, showTotals]);
   useEffect(() => {
     ref.current?.focus();
     const onDown = (e: MouseEvent) => {
@@ -1779,7 +1794,8 @@ function CustomerCard({
           {[address.city, address.governorate].filter(Boolean).join("، ")}
         </span>
       )}
-      {order.customerId &&
+      {showTotals &&
+        !failed &&
         (customer ? (
           <span>
             {ar

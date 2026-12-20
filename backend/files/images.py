@@ -139,6 +139,11 @@ LOGO_DATA_URL = re.compile(r"^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+
 def store_logo(data_url):
     """A customer's logo for a personalised order, sent as a data URL. Kept
     in the private order files; returns its /order-files/ address."""
+    return store_logo_noting_new(data_url)[0]
+
+
+def store_logo_noting_new(data_url):
+    """store_logo, also saying whether the file is new (not stored before)."""
     match = LOGO_DATA_URL.match(data_url or "")
     if not match:
         raise ImageFileError("type")
@@ -152,5 +157,5 @@ def store_logo(data_url):
     if not fmt:
         raise ImageFileError("type")
     image = _fit(_open(data, 25_000_000), 2048, 2048)
-    name, _ = _store("orders", _encode(image, fmt, 92), fmt)
-    return f"/order-files/{name}"
+    name, existed = _store("orders", _encode(image, fmt, 92), fmt)
+    return f"/order-files/{name}", not existed

@@ -200,6 +200,9 @@ class CheckoutTests(Api):
         self.order(cid, [{"variantId": "v_brown", "quantity": 1}])
         self.assertEqual(brown_stock(), 2)
 
+    # Eight refused tries from one address: more than the hourly order limit
+    # (kent.test_throttle), which this test is not about.
+    @override_settings(KENT_RATE_LIMITS=False)
     def test_refusals(self):
         cid = self.register()
         cases = [
@@ -287,11 +290,25 @@ class CustomerOrderTests(Api):
         ])
         self.assertEqual(result.status_code, 200, result.content)
         amended = result.json()["order"]
-        self.assertEqual([line["variantId"] for line in amended["items"]], ["v_brown", "v_extra"])
-        self.assertEqual(amended["items"][0]["unitPrice"], 16500)
-        self.assertEqual(amended["items"][0]["customization"], {"name": "Test"})
-        self.assertEqual(amended["total"], 33750)
-        self.assertEqual(stored.payments.get().amount, Decimal("33750"))
+        # The bought unit keeps its price; the unit added after the price
+        # rose is a line of its own at the new price, same personalization.
+        self.assertEqual([(line["variantId"], line["quantity"], line["unitPrice"]) for line in amended["items"]],
+                         [("v_brown", 1, 16500), ("v_brown", 1, 20000), ("v_extra", 1, 750)])
+        self.assertEqual([line["customization"] for line in amended["items"][:2]], [{"name": "Test"}] * 2)
+        self.assertEqual(amended["total"], 37250)
+        # Shown to the customer before editing: the price an added unit costs.
+        self.assertEqual(amended["items"][0]["currentPrice"], 20000)
+        self.assertEqual(stored.payments.get().amount, Decimal("37250"))
+        # Same price: a quantity change stays on the one line.
+        same = self.change(cid, amended, action="edit", items=[
+            {"id": amended["items"][0]["id"], "quantity": 1},
+            {"id": amended["items"][1]["id"], "quantity": 2},
+            {"id": amended["items"][2]["id"], "quantity": 1},
+        ])
+        self.assertEqual(same.status_code, 200, same.content)
+        amended = same.json()["order"]
+        self.assertEqual([line["quantity"] for line in amended["items"]], [1, 2, 1])
+        self.assertEqual(amended["total"], 57250)
         self.assertEqual(self.change(cid, amended, action="edit", items=[]).status_code, 400)
 
         staff_path = f"/api/admin/orders/{order['number']}"
@@ -310,7 +327,7 @@ class CustomerOrderTests(Api):
         extra.refresh_from_db()
         self.assertEqual((self.brown.inventory, extra.inventory), (3, 1))
         self.assertEqual(list(stored.events.values_list("kind", flat=True)),
-                         ["placed", "delivery_edited", "items_edited", "status", "status"])
+                         ["placed", "delivery_edited", "items_edited", "items_edited", "status", "status"])
 
     def test_customer_may_edit_while_the_order_is_prepared(self):
         cid = self.register()
@@ -601,6 +618,8 @@ class OrderListQueryTests(Api):
         queries()  # creates the test staff account
         one, few = queries()
         for _ in range(3):
+            # Reviewed by staff, so the open-orders cap does not apply.
+            Order.objects.update(status=Order.Status.CONFIRMED)
             self.assertEqual(self.order(customer, [{"variantId": "v_brown", "quantity": 1}]).status_code, 201)
         four, many = queries()
         self.assertEqual((one, four), (1, 4))

@@ -14,7 +14,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
-from django.db.models import OuterRef, Subquery
+from django.db.models import OuterRef, Q, Subquery
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils import timezone
 
@@ -129,9 +129,11 @@ def resolve_lines(items) -> list[Line]:
             raise CheckoutError("quantity", "Invalid quantity")
         ids.append(item["variantId"])
     # Row locks: concurrent checkouts cannot both take the last unit.
+    # Only the variant rows (of="self"): a product save locks the product and
+    # then its variants, so locking products here too could deadlock with it.
     variants = {
         v.id: v
-        for v in Variant.objects.select_for_update().select_related("product").defer("product__source")
+        for v in Variant.objects.select_for_update(of=("self",)).select_related("product").defer("product__source")
         .filter(id__in=ids).order_by("pk")
     }
     lines = []
@@ -170,7 +172,11 @@ def address_snapshot(customer: Customer, data) -> dict:
         raise CheckoutError("address", "A delivery address is required")
     country = "EG"
     if data.get("addressId"):
-        address = Address.objects.filter(customer=customer, pk=data["addressId"]).first()
+        address_id = data["addressId"]
+        # A text or negative id would otherwise reach the database and fail there.
+        if isinstance(address_id, bool) or not isinstance(address_id, int) or address_id < 1:
+            raise CheckoutError("address", "Address not found", status=404)
+        address = Address.objects.filter(customer=customer, pk=address_id).first()
         if not address:
             raise CheckoutError("address", "Address not found", status=404)
         data = {
@@ -199,6 +205,26 @@ def snapshot_item(order, variant, quantity, personalization=None):
         unit_price=variant.price, customization=personalization or None,
         customization_charge=charge, line_total=(variant.price + charge) * quantity,
     )
+
+
+# Orders not yet reviewed by staff hold stock without payment; a few at a
+# time per buyer is plenty, and stops one person emptying the store.
+MAX_OPEN_ORDERS = 3
+OPEN_STATUSES = (Order.Status.PENDING, Order.Status.AWAITING_PAYMENT)
+
+
+def check_open_orders(customer, email: str, phone: str):
+    """Refuses a new order while the buyer already has MAX_OPEN_ORDERS
+    waiting for review (an account's own; a guest's by email or mobile)."""
+    if customer is not None:
+        mine = Q(customer=customer)
+    else:
+        mine = Q(customer__isnull=True) & (Q(contact__email__iexact=email) | Q(contact__phone=phone))
+    if Order.objects.filter(mine, status__in=OPEN_STATUSES).count() >= MAX_OPEN_ORDERS:
+        raise CheckoutError(
+            "open_orders", "You already have orders waiting for review / لديك طلبات قيد المراجعة بالفعل",
+            status=409,
+        )
 
 
 def guest_key_digest(key: str) -> str:
@@ -267,6 +293,7 @@ def place_order(customer: Customer | None, payload: dict, *, guest_email: str = 
     if guest and isinstance(payload.get("address"), dict) and payload["address"].get("addressId"):
         raise CheckoutError("address", "A delivery address is required")
     address = address_snapshot(customer, payload.get("address"))
+    check_open_orders(customer, guest_email, address["phone"])
     notes = str(payload.get("notes") or "").strip()[:1000]
 
     now = timezone.now()
@@ -582,7 +609,7 @@ def amend_order_items(order, requested):
         needs_purchase_check.add(variant_id)
     variants = {
         variant.id: variant
-        for variant in Variant.objects.select_for_update().select_related("product").defer("product__source")
+        for variant in Variant.objects.select_for_update(of=("self",)).select_related("product").defer("product__source")
         .filter(pk__in=deltas).order_by("pk")
     }
     for variant_id in needs_purchase_check:
@@ -593,15 +620,23 @@ def amend_order_items(order, requested):
             raise CheckoutError("stock", "Not enough stock", status=409, variantId=variant_id)
 
     final = []
+    repriced = []
     for item_id, quantity in retained.items():
         item = existing[item_id]
+        variant = variants.get(item.variant_id)
+        if quantity > item.quantity and variant and variant.price != item.unit_price:
+            # Owner rule (20 December 2026): units added after a price change
+            # cost the current price. The bought units keep theirs, so the
+            # extra units become their own line with the same personalization.
+            repriced.append(snapshot_item(order, variant, quantity - item.quantity, item.customization))
+            quantity = item.quantity
         if item.quantity != quantity:
             item.quantity = quantity
             item.line_total = (item.unit_price + item.customization_charge) * quantity
             item.save(update_fields=["quantity", "line_total"])
         final.append(item)
     order.items.filter(pk__in=existing.keys() - retained.keys()).delete()
-    new_items = [snapshot_item(order, variants[variant_id], quantity) for variant_id, quantity in added]
+    new_items = repriced + [snapshot_item(order, variants[variant_id], quantity) for variant_id, quantity in added]
     order.items.bulk_create(new_items)
     final.extend(new_items)
 

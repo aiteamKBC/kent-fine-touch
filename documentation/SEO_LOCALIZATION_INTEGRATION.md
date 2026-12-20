@@ -9,7 +9,7 @@ Connected to the store's page routes (originally the Next.js App Router, now Dja
 - The Arabic RTL storefront reuses the localization dictionaries, with local Tajawal fonts and Arabic option and attribute labels. Source values and variant IDs are unchanged.
 - Public title/description projections require the existing `translation: complete` state for English. Missing/review English falls back to original Arabic; stored bilingual fields and review states are untouched. Neither proposal JSON bundle nor the value-translation glossary is imported into runtime product output. All 47 proposed translations and unresolved owner decisions remain pending.
 
-Verification commands from the project root:
+Verification commands from the project root (historical, from the Next.js app of 5 December; today run `npm run typecheck`, `npm test` and `npm run test:browser`):
 
 ```powershell
 npx.cmd next typegen frontend

@@ -36,10 +36,16 @@ LIMITS = {
     "/api/account/verify/resend": ("resend", 20, HOUR, LOCKED),
     "/api/account/google/complete": ("google", 30, 15 * MINUTE, LOCKED),
     # Guest orders need no account, so they are limited per address too.
-    "/api/checkout/guest": ("guest-checkout", 10, HOUR, {
+    "/api/checkout/guest": ("guest-checkout", 5, HOUR, {
         "error": "Too many orders from this connection. Try again later or sign in. / "
                  "طلبات كثيرة من هذا الاتصال. حاول لاحقًا أو سجّل الدخول.",
         "code": "too_many_orders",
+    }),
+    # Orders from accounts: accounts are free to make, so they are limited too.
+    "/api/checkout": ("checkout", 5, HOUR, {
+        "error": "Too many orders from this connection. Try again later. / "
+                 "طلبات كثيرة من هذا الاتصال. حاول لاحقًا.",
+        "code": "order_limit",
     }),
     # The contact form shows its own message for this reply.
     "/api/contact": ("contact", 10, HOUR, {"error": "too_many"}),

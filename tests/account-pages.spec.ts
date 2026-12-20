@@ -426,3 +426,17 @@ test("account pages share identity and navigation with usable mobile addresses a
     expect(cancelled.status()).toBe(200);
   }
 });
+
+test("login and register keep nothing typed in the other", async ({ page }) => {
+  await page.goto(`${base}/ar/login`);
+  await page.locator('input[name="email"]').fill("nobody-here@example.com");
+  await page.locator('input[name="password"]').fill("Wrong-Password-2026!");
+  await page.locator('input[name="password"]').press("Enter");
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeVisible();
+  // The in-app link to the register page: the same form component, new state.
+  await page.locator('a[href="/ar/register"]').first().click();
+  await expect(page).toHaveURL(/\/ar\/register$/);
+  await expect(page.locator('input[name="firstName"]')).toBeVisible();
+  await expect(alert).toHaveCount(0);
+});

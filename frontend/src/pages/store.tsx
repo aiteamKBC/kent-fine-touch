@@ -180,7 +180,8 @@ export function SupportingRoute() {
       <>
         <Title value={pageTitle(data.page)} />
         <AccountShell locale={locale} page={data.page}>
-          <AuthForm locale={locale} mode={data.page} next={data.next} />
+          {/* key: login and register keep no state (typed fields, errors) between them. */}
+          <AuthForm key={data.page} locale={locale} mode={data.page} next={data.next} />
         </AccountShell>
       </>
     );
@@ -210,6 +211,7 @@ export function SupportingRoute() {
             customer={data.data?.customer ?? null}
             addresses={data.data?.addresses ?? []}
             paymentMethods={data.paymentMethods}
+            emailOn={data.emailOn}
           />
         </AccountShell>
       </>
@@ -219,7 +221,10 @@ export function SupportingRoute() {
       <>
         <Title value={pageTitle("order-confirmation")} />
         <AccountShell locale={locale} page="order-confirmation">
-          <OrderConfirmation locale={locale} order={data.order} returnedFromPaymob={data.returned} guest={data.guest} />
+          <OrderConfirmation locale={locale} order={data.order} returnedFromPaymob={data.returned}
+            guest={data.guest}
+            emailOn={data.emailOn}
+          />
         </AccountShell>
       </>
     );

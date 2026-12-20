@@ -105,7 +105,7 @@ Today the Next server signs the cookies and Django trusts headers sent with a se
 | 3. Catalog and admin logic | done (Django side) |
 | 4. SEO and page HTML | done (Django side) |
 | 5. React app | done: `frontend/` passes all 107 browser tests on Django |
-| 6. Tests, deployment, clean-up | done: Playwright (107), Django (180) and unit tests (65) pass; `/api/v1` and the service token removed; setup guide in `DEPLOY_OPENLITESPEED.md`. The Next.js app is deleted, and the React app, built in `web/`, now has the folder name `frontend/` |
+| 6. Tests, deployment, clean-up | done: Playwright (107), Django (180) and unit tests (65) passed at the time (current counts in `IMPLEMENTATION_STATUS.md`); `/api/v1` and the service token removed; setup guide in `DEPLOY_OPENLITESPEED.md`. The Next.js app is deleted, and the React app, built in `web/`, now has the folder name `frontend/` |
 
 ## Phase 1: what Django now provides
 

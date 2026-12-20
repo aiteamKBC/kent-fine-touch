@@ -161,7 +161,7 @@ Indexing and structured offers remain hard-disabled pending explicit domain/laun
 
 ## Django backend, phase 1 — 6 December 2026
 
-- Owner decision: Django + Django REST Framework backend in `backend/`; React frontend (Next.js at the time, replaced by the React/Vite app on 15 December 2026); SQLite in development, Neon PostgreSQL as the target (`DATABASE_URL`).
+- Owner decision: Django + Django REST Framework backend in `backend/`; React frontend (Next.js at the time, replaced by the React/Vite app: decided 15 December, finished 16 December 2026); SQLite in development, Neon PostgreSQL as the target (`DATABASE_URL`).
 - Data model: catalog (products, variants, images with kind, collection orders, append-only audit) and commerce (customers, addresses, orders, order lines with a snapshot of what was sold, payments/refunds). Product and variant identities are preserved; fields not modelled yet are kept verbatim.
 - `import_local_data` copies `imported.json`, `editorial.json` and `collections.json` into the database without modifying them (hashes verified), and is repeatable without duplicates. All 221 products round-trip identically, including Shopify provenance; 27 audit entries preserved (historical EDITOR entries unchanged).
 - API v1 (service-token authenticated, staff permissions enforced): health, products (list, read, create/update/soft delete with validation and field-level audit), collections (reorder with membership and revision checks), audit. Private Shopify rows are never returned.
@@ -172,9 +172,9 @@ Indexing and structured offers remain hard-disabled pending explicit domain/laun
 
 ## Customer accounts, checkout and orders — 6 December 2026
 
-- Customers create an account (email and password; no phone login) and sign in; buying is also possible as a guest (see "Guest checkout"). Passwords are hashed by Django; five wrong attempts lock sign-in for 15 minutes; answers do not reveal whether an email has an account. Sessions are HttpOnly signed cookies verified by the frontend server; mutations require the site's own origin. Email confirmation and password recovery now work with emailed codes (see "Email codes" below).
+- Customers create an account (email and password; no phone login) and sign in; buying is also possible as a guest (see "Guest checkout"). Passwords are hashed by Django; five wrong attempts lock sign-in for 15 minutes; answers do not reveal whether an email has an account. Sessions are HttpOnly signed cookies checked by Django (since 16 December; before that by the Next.js server); mutations require the site's own origin. Email confirmation and password recovery now work with emailed codes (see "Email codes" below).
 - Account: profile and password, saved addresses (default, edit, delete; Egyptian governorates), My orders with full details.
-- Checkout requires an account. The backend prices every line from the database (variant price plus the product's personalization charge), checks visibility, completeness and stock under row locks, takes stock for tracked variants, assigns sequential order numbers (from 1001) and ignores a repeated submission. Payment: cash on delivery is the only enabled method; card, wallet, InstaPay and installments are shown as not available. No shipping rates are configured: orders state that the delivery cost is confirmed with the customer, and no amount is invented. Personalization (name, text, instructions, logo) is kept on the order line; logos are validated, cleaned and stored privately (staff only).
+- Checkout required an account until 17 December (now optional, see "Guest checkout"). The backend prices every line from the database (variant price plus the product's personalization charge), checks visibility, completeness and stock under row locks, takes stock for tracked variants, assigns sequential order numbers (from 1001) and ignores a repeated submission. Payment: cash on delivery is the only enabled method; card, wallet, InstaPay and installments are shown as not available. No shipping rates are configured: orders state that the delivery cost is confirmed with the customer, and no amount is invented. Personalization (name, text, instructions, logo) is kept on the order line; logos are validated, cleaned and stored privately (staff only).
 - Admin › Orders: status filters with counts, search (number, name, email, mobile), order drawer with customer, delivery, items and personalization, totals, timeline, internal notes; transitions pending → confirmed → preparing → shipped → delivered (and cancel/return, which return stock); recording a received payment. Admin › Customers: orders, items, total spent, last order and activity (active within 90 days), and per-customer purchases by product. Cancelled and returned orders are not counted. New permission `orders:write` (Super Admin and Admin).
 - Verified: 16 backend tests, an end-to-end browser test of the full journey (registration at checkout, order, account, privacy, forged session, cross-site requests, staff confirmation and cancellation with stock return), and the full regression (45 of 46; the remaining failure is the English-name field removed by the concurrent office-set editor work).
 
@@ -226,13 +226,14 @@ From the owner's mockup:
 Owner decision: an account is optional. This replaces "Account required to buy" below for checkout only; everything else there still applies to account holders.
 - Signed out, `/ar/checkout` still goes to `/ar/login?next=checkout`. That page (sign-in) now also has "المتابعة كزائر بدون حساب", which opens `/ar/checkout?guest=1`. The checkout shows "تشتري كزائر" with a sign-in link.
 - Guests enter the delivery details and an email. Payment is cash on delivery only; the card option shows "متاح عند الشراء بحساب" when Paymob is on. No saved addresses.
-- `POST /api/checkout/guest` (10 an hour per address) creates the order with no account: `contact.guest` true, the email in `contact.email`, and `Order.access_key` holding the SHA-256 of a key derived from the order (`guest_key_for`), so a repeated submission gives the same link.
+- `POST /api/checkout/guest` (5 an hour per address since 20 December; 10 before) creates the order with no account: `contact.guest` true, the email in `contact.email`, and `Order.access_key` holding the SHA-256 of a key derived from the order (`guest_key_for`), so a repeated submission gives the same link.
 - The confirmation page is `/ar/order-confirmation?number=N&key=K`; it works on any device without signing in (`GET /api/orders/guest/<n>?key=`), sends no referrer, and offers "إنشاء حساب". A wrong key shows "not found".
 - Cash-on-delivery orders (guest and account) get a confirmation email with the order number and link (`commerce/order_email.py`). It only sends once a mail server (`EMAIL_HOST`) is configured; until then the order is placed and the failure is not shown to the buyer.
 - Guests cannot edit or cancel online; they contact customer service. When someone verifies the same email in an account (emailed code or Google), their guest orders join that account (`claim_guest_orders`).
 - The email carries the order number (رقم الطلب). There is no courier tracking number yet; one would need a field staff fill in when shipping.
 - Review fixes (17 December): the guest link keeps working after the order joins an account; guest orders placed later with an account's confirmed email join at the next password sign-in too; the confirmation email for account orders links to `/order-confirmation?number=N` (the old `/account/orders/N` link was a 404); 11 guest orders in an hour from one address get their own message ("حاول بعد ساعة") instead of the 15-minute sign-in one.
-- Known limits: anyone can place a cash-on-delivery order with any email (10 an hour per address), which holds stock until staff cancel it, as with any COD store. The confirmation email is sent during the request (up to 15 s when the mail server is slow).
+- Known limits: anyone can place a cash-on-delivery order with any email, which holds stock until staff confirm or cancel it, as with any COD store; since 20 December one buyer may have at most 3 orders waiting for review (see "Full review fixes"). The confirmation email is sent during the request (up to 15 s when the mail server is slow).
+- While email is off (no `EMAIL_HOST`, codes off), the guest pages promise no email: the checkout says the email is for reaching the buyer, and the confirmation page asks the guest to bookmark or copy its link (`emailOn` in `GET /api/checkout/options` and the guest order reply).
 - Admin › Orders marks guest orders with a "زائر" badge (list, customer card and order window), and the order history names the actor "زائر".
 - Tests: `commerce.test_guest_checkout`, `web.tests.SignedInRedirectTests`, `tests/guest-checkout.spec.ts` (including the staff badge).
 
@@ -242,7 +243,7 @@ Owner decision, like the big online stores: browsing needs no account; buying do
 - `/ar/checkout` and `POST /api/checkout` send signed-out visitors to sign in (`/ar/login?next=checkout`; 401 from the API). Customers register or sign in with email and password (or Google once configured), then return to checkout.
 - "طلباتي" in the header and mobile menu opens `/ar/account/orders`; `/ar/tracking` (footer "تتبع الطلب") redirects there. Signed out, both go to sign-in and come back to the orders. Orders are in the account, so any device works after signing in.
 - Customers may edit (delivery address and mobile, products) or cancel an order until it ships: statuses pending, confirmed and preparing, for unpaid cash-on-delivery store orders. From shipped on, only staff change the order. Stock is adjusted and returned as before.
-- Orders placed as guests on 7–8 December stay in the database and in Admin › Orders; their guest customer records have no sign-in. `Order.access_key` (migration `0006`) is no longer used and is kept so existing rows and the applied migration stay intact.
+- Orders placed as guests on 7–8 December stay in the database and in Admin › Orders; their guest customer records have no sign-in. `Order.access_key` (migration `0006`) is used again since 17 December for the guest order link (see "Guest checkout").
 - Tests: `commerce.tests.CustomerOrderTests` (editing while preparing, locked once shipped or paid); `tests/orders.spec.ts` checks the sign-in redirects.
 
 ## Deleting a customer — 8 December 2026
@@ -552,7 +553,8 @@ Design and content has a "فيديو الصفحة الرئيسية" card. Staff 
     - 30 staff, customer or Django-admin sign-ins per 15 minutes;
     - 20 registrations, 20 password-reset requests and 20 code resends per hour;
     - 30 code checks, password resets, Google completions and invitation acceptances per 15 minutes;
-    - 10 contact messages per hour.
+    - 10 contact messages per hour;
+    - 5 guest orders and 5 account orders per hour (owner decision, 20 December; every attempt counts, including refused ones). A guest who goes over sees «طلبات كثيرة من هذا الاتصال. حاول لاحقًا» with its own code, not the 15-minute sign-in message.
   - **How the limits behave:** they use `REMOTE_ADDR`, which is right while OpenLiteSpeed runs Django directly; behind a CDN they would need the CDN's client-address header. If the table is missing (code deployed before `migrate`), requests are let through. Browser tests switch the limits off with `KENT_RATE_LIMITS=off`, which production refuses. Tests: `backend/kent/test_throttle.py`.
   - **Email codes:** an account that has already been used (signed in, ordered or saved an address) is never replaced by someone registering the same unconfirmed email, so codes can be switched on safely.
   - **Dashboard:**
@@ -566,7 +568,24 @@ Design and content has a "فيديو الصفحة الرئيسية" card. Staff 
   - **Tests and docs:** `tests/checkpoint.test.ts` cleans up through `safe-fs`, and stale Next.js and Prisma mentions in the brief, the SEO note and `database/README.md` are marked.
 - **Still open from the review (smaller):**
   - The account pages (sign-in, checkout, order) are not loaded separately, so the home page also downloads them (about 41 KB compressed).
-  - Supabase storage has no test.
-  - Logo files from failed checkouts are not cleaned up.
-  - Raising a quantity on an existing order keeps the original unit price.
+  - ~~Supabase storage has no test.~~ Tested since 20 December.
+  - ~~Logo files from failed checkouts are not cleaned up.~~ Fixed on 20 December.
+  - ~~Raising a quantity on an existing order keeps the original unit price.~~ Changed on 20 December: added units cost today's price.
 - **Live site, 16 December:** `kentfinetouch.com` without `www` showed Hostinger's parked-domain page (its DNS record points elsewhere and the certificate covers `www` only), and plain `http://` addresses were not redirected to HTTPS (`KENT_SSL_REDIRECT=true` in the server's `backend/.env` does it).
+
+## Full review fixes — 20 December 2026
+
+Owner-approved fixes from the full project review of 19 December.
+- **Stock held by unconfirmed orders:** one buyer may have at most 3 orders waiting for review (pending or awaiting payment). Guests are matched by email or mobile, accounts by account. The 4th gets 409 `open_orders`: «لديك 3 طلبات قيد المراجعة بالفعل…» (`check_open_orders` in `commerce/services.py`). `POST /api/checkout` is now limited to 5 an hour per address (`order_limit`), the same as guest orders (owner's choice).
+- **Admin customer card without the Customers section:** an Admin with Orders but not Customers saw "جارٍ التحميل…" forever on the order's customer card. Now the card shows only the order's own details and no "عرض العميل" button; a failed fetch no longer spins forever.
+- **Guest texts while email is off:** see "Guest checkout" (`emailOn`).
+- **Sign-in and registration:** the form now has an explicit `key`, so the two pages never share typed state. A test showed React already remounted it, so this is a guard, not a visible fix.
+- **No "حقيبتك فارغة" flash** between placing an order and the confirmation page.
+- **Deadlock between saving a product and a checkout:** checkout and order edits lock only the variant rows (`select_for_update(of=("self",))`). Before, they also locked the product row, in the opposite order to a product save.
+- **Saved-address id:** a non-numeric or negative `addressId` gets 404 `address` instead of a server error (checkout and order edits).
+- **Logos from failed checkouts:** a logo stored for a checkout that then fails (stock, address, limits) is removed, unless an order already uses the same file (`remove_unused_logos`).
+- **Units added to an order after a price change** (owner decision, 20 December): they cost the product's current price. The units already bought keep their price, so the added units become a separate line (same personalization) when the price differs. The customer's order editor shows «القطع الإضافية بالسعر الحالي» under that line, and its estimated total uses the same rule (`currentPrice` on each order line).
+- **Supabase Storage tests:** `files/test_supabase.py` runs `SupabaseStorage` against an in-memory fake of the REST API (no network): the bucket of each area, upload, read, check, list and delete, missing files, rejected names, failed uploads, public addresses and customer logos in the private bucket. A read-only check of the live site on 20 December: all 630 product image addresses in the catalog answered 200 from Supabase.
+- **Product editor without Shopify labels** (owner decision, 20 December): the line «بيانات مستوردة من Shopify · active» is gone, and the note for products with several options now reads «عدد اختيارات هذا المنتج: N. السعر والمخزون هنا للاختيار الأول…». The private import record stays in the database; nothing in the running site talks to Shopify.
+- **Still open:** a Paymob payment intention is created while the order rows are locked. To fix when Paymob is turned on.
+- Tests: `commerce.test_guest_checkout` (`OpenOrderCapTests`, `CheckoutInputTests`, the `emailOn` test), `commerce.tests.CustomerOrderTests`, `files.test_supabase`, `kent.test_throttle`, `tests/admin-orders-sections.spec.ts`, and the login/register test in `tests/account-pages.spec.ts`.

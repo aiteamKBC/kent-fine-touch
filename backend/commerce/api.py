@@ -76,6 +76,10 @@ def item_dto(i: OrderItem):
         "quantity": i.quantity, "unitPrice": number(i.unit_price),
         "customization": i.customization, "customizationCharge": number(i.customization_charge),
         "lineTotal": number(i.line_total),
+        # The product's price today: units added to the order cost this
+        # (amend_order_items). Only when the variant was loaded with the item.
+        "currentPrice": number(i.variant.price)
+        if i.variant_id and OrderItem.variant.is_cached(i) and i.variant else None,
     }
 
 
@@ -119,7 +123,7 @@ def orders_queryset():
     """Orders with what order_dto shows, in a fixed number of queries. The
     Paymob table is read only for an order awaiting card payment."""
     return Order.objects.prefetch_related(
-        Prefetch("items", queryset=OrderItem.objects.order_by("pk")), "events", "payments",
+        Prefetch("items", queryset=OrderItem.objects.select_related("variant").order_by("pk")), "events", "payments",
     )
 
 
@@ -135,6 +139,9 @@ def checkout_options(request):
     return Response(
         {
             "paymentMethods": payment_methods(),
+            # False until an email account is set: guests are told to keep
+            # their order link instead of being promised an email.
+            "emailOn": settings.KENT_EMAIL_CODES,
         }
     )
 
@@ -634,9 +641,11 @@ def checkout(request):
     payload = request.data if isinstance(request.data, dict) else {}
     # A logo arrives as the image itself (a data URL) and is stored here in
     # the private order files.
+    new_logos = []
     try:
-        payload = {**payload, "items": store_logos(payload.get("items"))}
+        payload = {**payload, "items": store_logos(payload.get("items"), new_logos)}
     except CheckoutError as e:
+        remove_unused_logos(new_logos)
         return checkout_error(e)
     checkout_url = None
     try:
@@ -646,6 +655,7 @@ def checkout(request):
         else:
             order, created = place_order(customer, payload)
     except CheckoutError as e:
+        remove_unused_logos(new_logos)
         return checkout_error(e)
     result = {"order": order_dto(orders_queryset().get(pk=order.pk))}
     if checkout_url:
@@ -666,11 +676,13 @@ def checkout_guest(request):
     if email is None or is_disposable(email):
         return error("Check the email address / راجع البريد الإلكتروني", "invalid", 400,
                      fields={"email": "invalid"})
+    new_logos = []
     try:
-        payload = {**payload, "items": store_logos(payload.get("items"))}
+        payload = {**payload, "items": store_logos(payload.get("items"), new_logos)}
         paymob.expire_checkouts(limit=20)
         order, created = place_order(None, payload, guest_email=email)
     except CheckoutError as e:
+        remove_unused_logos(new_logos)
         return checkout_error(e)
     key = guest_key_for(order)
     if created:
@@ -688,7 +700,7 @@ def guest_order_view(request, number):
     order = guest_order(number, request.GET.get("key", ""))
     if not order:
         return error("Order not found / الطلب غير موجود", "not_found", 404)
-    return Response({"order": order_dto(orders_queryset().get(pk=order.pk))})
+    return Response({"order": order_dto(orders_queryset().get(pk=order.pk)), "emailOn": settings.KENT_EMAIL_CODES})
 
 
 @api_view(["GET"])
@@ -725,11 +737,13 @@ def my_order(request, number):
 PAGE = 50
 
 
-def store_logos(items):
+def store_logos(items, new_logos=None):
     """Replaces each line's personalization logo (a data URL from the cart)
     with its stored /order-files/ address. A browser can never name a stored
-    file itself, so nobody can attach someone else's private file."""
-    from files.images import ImageFileError, store_logo
+    file itself, so nobody can attach someone else's private file. Files
+    stored for the first time are added to new_logos, so a checkout that
+    then fails can remove them again."""
+    from files.images import ImageFileError, store_logo_noting_new
 
     if not isinstance(items, list):
         return items
@@ -743,12 +757,32 @@ def store_logos(items):
             if not personal["logo"].startswith("data:"):
                 raise CheckoutError("personalization", "Invalid logo")
             try:
-                personal = {**personal, "logo": store_logo(personal["logo"])}
+                address, new = store_logo_noting_new(personal["logo"])
             except ImageFileError:
                 raise CheckoutError("personalization", "The logo must be a PNG, JPG or WebP image under 1 MB")
+            if new and new_logos is not None:
+                new_logos.append(address)
+            personal = {**personal, "logo": address}
             line = {**line, "personalization": personal}
         result.append(line)
     return result
+
+
+def remove_unused_logos(addresses):
+    """After a failed checkout: deletes the logos it stored, unless an order
+    uses the same file (same image, so same name) by now."""
+    import logging
+
+    from files.storage import StorageError, storage_for
+
+    for address in addresses:
+        if not OrderItem.objects.filter(customization__logo=address).exists():
+            # Best effort: a storage hiccup must not hide the buyer's real
+            # error behind a server error; the file is only left behind.
+            try:
+                storage_for("orders").remove(address.removeprefix("/order-files/"))
+            except StorageError:
+                logging.getLogger(__name__).exception("Could not remove an unused logo %s", address)
 
 
 @api_view(["GET"])

@@ -111,8 +111,14 @@ export type SupportingData =
   | { kind: "auth"; page: "login" | "register"; next: string }
   | { kind: "forgot"; available: boolean }
   | { kind: "account"; data: AccountData }
-  | { kind: "checkout"; data: AccountData | null; paymentMethods: string[] }
-  | { kind: "confirmation"; order: Parameters<typeof OrderConfirmation>[0]["order"]; returned: boolean; guest: boolean }
+  | { kind: "checkout"; data: AccountData | null; paymentMethods: string[]; emailOn: boolean }
+  | {
+      kind: "confirmation";
+      order: Parameters<typeof OrderConfirmation>[0]["order"];
+      returned: boolean;
+      guest: boolean;
+      emailOn: boolean;
+    }
   | { kind: "page"; page: string };
 
 async function supportingLoader({ params, request }: LoaderFunctionArgs): Promise<SupportingData | Response> {
@@ -139,8 +145,8 @@ async function supportingLoader({ params, request }: LoaderFunctionArgs): Promis
     const data = await accountData();
     // Signed out: sign in, or buy as a guest (chosen on the sign-in page).
     if (!data && query.get("guest") !== "1") return redirect(`${base}/login?next=checkout`);
-    const options = await api<{ paymentMethods: string[] }>("checkout/options");
-    return { kind: "checkout", data, paymentMethods: options.paymentMethods };
+    const options = await api<{ paymentMethods: string[]; emailOn?: boolean }>("checkout/options");
+    return { kind: "checkout", data, paymentMethods: options.paymentMethods, emailOn: Boolean(options.emailOn) };
   }
   if (page === "order-confirmation") {
     const number = query.get("number") ?? "";
@@ -148,11 +154,17 @@ async function supportingLoader({ params, request }: LoaderFunctionArgs): Promis
     if (key) {
       // A guest's order, opened with the private key from its link.
       const reply = /^\d{1,9}$/.test(number)
-        ? await maybe<{ order: NonNullable<Parameters<typeof OrderConfirmation>[0]["order"]> }>(
+        ? await maybe<{ order: NonNullable<Parameters<typeof OrderConfirmation>[0]["order"]>; emailOn?: boolean }>(
             `orders/guest/${number}?key=${encodeURIComponent(key)}`,
           )
         : null;
-      return { kind: "confirmation", order: reply?.order ?? null, returned: false, guest: true };
+      return {
+        kind: "confirmation",
+        order: reply?.order ?? null,
+        returned: false,
+        guest: true,
+        emailOn: Boolean(reply?.emailOn),
+      };
     }
     if (!(await signedIn())) return redirect(`${base}/login?next=account`);
     const reply = /^\d{1,9}$/.test(number)
@@ -160,7 +172,13 @@ async function supportingLoader({ params, request }: LoaderFunctionArgs): Promis
           `/api/account/orders/${number}`,
         )
       : null;
-    return { kind: "confirmation", order: reply?.order ?? null, returned: query.get("paymob") === "return", guest: false };
+    return {
+      kind: "confirmation",
+      order: reply?.order ?? null,
+      returned: query.get("paymob") === "return",
+      guest: false,
+      emailOn: false,
+    };
   }
   if (page === "tracking")
     return redirect((await signedIn()) ? `${base}/account/orders` : `${base}/login?next=account/orders`);

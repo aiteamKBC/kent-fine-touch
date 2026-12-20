@@ -12,7 +12,16 @@ type DraftBase = {
   detail: string;
   unit: number;
   quantity: number;
+  // Lines already in the order: units bought, and the price of any added
+  // unit (today's price; the server charges the same).
+  bought?: number;
+  addedUnit?: number;
 };
+
+function lineTotal(line: DraftBase) {
+  const kept = Math.min(line.quantity, line.bought ?? line.quantity);
+  return line.unit * kept + (line.addedUnit ?? line.unit) * (line.quantity - kept);
+}
 export type OrderDraftLine = DraftBase &
   ({ id: number } | { variantId: string });
 
@@ -37,6 +46,13 @@ export function orderDraft(
     ].join(" · "),
     unit: item.unitPrice + item.customizationCharge,
     quantity: item.quantity,
+    bought: item.quantity,
+    // Same rule as the server: only a changed product price makes added
+    // units cost differently; otherwise they cost what the line does.
+    addedUnit:
+      item.currentPrice != null && item.currentPrice !== item.unitPrice
+        ? item.currentPrice
+        : item.unitPrice + item.customizationCharge,
   }));
 }
 
@@ -46,12 +62,14 @@ const words = {
     remove: "إزالة",
     atLeastOne: "أبقِ منتجًا واحدًا على الأقل، أو استخدم «إلغاء الطلب».",
     preview: "الإجمالي المتوقع",
+    addedPrice: "القطع الإضافية بالسعر الحالي:",
   },
   en: {
     quantity: "Quantity",
     remove: "Remove",
     atLeastOne: "Keep at least one product or use Cancel order.",
     preview: "Estimated total",
+    addedPrice: "Extra units at today's price:",
   },
 };
 
@@ -93,6 +111,11 @@ export function OrderItemsEditor({
               <strong>{line.title}</strong>
               {line.detail && <small>{line.detail}</small>}
               <small>{money(line.unit, locale)}</small>
+              {line.addedUnit !== undefined && line.addedUnit !== line.unit && (
+                <small>
+                  {t.addedPrice} {money(line.addedUnit, locale)}
+                </small>
+              )}
             </div>
             <label className={styles.orderItemQuantity}>
               {t.quantity}
@@ -135,7 +158,7 @@ export function OrderItemsEditor({
             <span>{t.preview}</span>
             <strong>
               {money(
-                lines.reduce((sum, line) => sum + line.unit * line.quantity, 0),
+                lines.reduce((sum, line) => sum + lineTotal(line), 0),
                 locale,
               )}
             </strong>

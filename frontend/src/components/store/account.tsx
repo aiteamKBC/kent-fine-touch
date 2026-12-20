@@ -115,6 +115,8 @@ export type OrderItem = {
   customization: Record<string, string> | null;
   customizationCharge: number;
   lineTotal: number;
+  // The product's price today; units added to the order cost this.
+  currentPrice?: number | null;
 };
 export type Order = {
   number: number;
@@ -287,6 +289,8 @@ const copy = {
       credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
       locked: "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة.",
       too_many_orders: "طلبات كثيرة من هذا الاتصال. حاول بعد ساعة، أو سجّل الدخول لإتمام الطلب.",
+      order_limit: "طلبات كثيرة من هذا الاتصال. حاول مرة أخرى بعد ساعة.",
+      open_orders: "لديك 3 طلبات قيد المراجعة بالفعل. سنتواصل معك لتأكيدها، ويمكنك الطلب مجددًا بعد ذلك أو التواصل معنا عبر واتساب.",
       exists: "يوجد حساب بهذا البريد بالفعل. سجّل الدخول.",
       invalid: "راجع الحقول المحددة.",
       stock: "الكمية المطلوبة غير متوفرة حاليًا لأحد المنتجات.",
@@ -425,6 +429,8 @@ const copy = {
       credentials: "Incorrect email or password.",
       locked: "Too many attempts. Try again in 15 minutes.",
       too_many_orders: "Too many orders from this connection. Try again in an hour, or sign in to order.",
+      order_limit: "Too many orders from this connection. Try again in an hour.",
+      open_orders: "You already have 3 orders waiting for review. We will contact you to confirm them; you can order again after that or reach us on WhatsApp.",
       exists: "An account with this email already exists. Sign in instead.",
       invalid: "Check the highlighted fields.",
       stock: "The requested quantity of an item is not in stock.",
@@ -2489,12 +2495,15 @@ export function OrderConfirmation({
   order,
   returnedFromPaymob = false,
   guest = false,
+  emailOn = false,
 }: {
   locale: Locale;
   order: Order | null;
   returnedFromPaymob?: boolean;
   // Opened with a guest's private link: no account to send them to.
   guest?: boolean;
+  // An email account is set, so the guest really got the confirmation email.
+  emailOn?: boolean;
 }) {
   const t = copy[locale];
   const base = `/${locale}`;
@@ -2748,9 +2757,13 @@ export function OrderConfirmation({
       </div>
       {guest && (
         <p className={styles.guestNote}>
-          {ar
-            ? "أرسلنا تأكيد الطلب ورابط متابعته إلى بريدك. احفظ رابط هذه الصفحة لمتابعة طلبك، أو أنشئ حسابًا بالبريد نفسه لتجد طلباتك فيه."
-            : "We emailed the confirmation and a link to follow your order. Keep this page's link, or create an account with the same email to find your orders there."}
+          {emailOn
+            ? ar
+              ? "أرسلنا تأكيد الطلب ورابط متابعته إلى بريدك. احفظ رابط هذه الصفحة لمتابعة طلبك، أو أنشئ حسابًا بالبريد نفسه لتجد طلباتك فيه."
+              : "We emailed the confirmation and a link to follow your order. Keep this page's link, or create an account with the same email to find your orders there."
+            : ar
+              ? "احفظ رابط هذه الصفحة في المفضلة أو انسخه، فهو طريقك لمتابعة حالة طلبك."
+              : "Bookmark or copy this page's link: it is how you follow your order."}
         </p>
       )}
       <div className={styles.receiptActions}>
@@ -2786,12 +2799,15 @@ export function Checkout({
   customer,
   addresses,
   paymentMethods: offered,
+  emailOn = false,
 }: {
   locale: Locale;
   // null: buying as a guest (no account), with an email for the confirmation.
   customer: Customer | null;
   addresses: Address[];
   paymentMethods: string[];
+  // An email account is set, so guests are emailed their order link.
+  emailOn?: boolean;
 }) {
   const guest = !customer;
   // Guests pay on delivery for now; card payment needs an account.
@@ -2847,7 +2863,9 @@ export function Checkout({
   const total = lines.reduce((sum, l) => sum + l.unit * l.line.quantity, 0);
   const blocked = !valid || busy || !method || !(ready && loaded);
 
-  if (ready && loaded && cart.length === 0)
+  // busy: an order was just placed and the cart emptied while the page moves
+  // to the confirmation; do not flash "your bag is empty" in between.
+  if (ready && loaded && cart.length === 0 && !busy)
     return (
       <Empty
         icon={<ShoppingBag size={44} />}
@@ -3083,9 +3101,13 @@ export function Checkout({
                   >
                     {emailError
                       ? t.emailInvalid
-                      : locale === "ar"
-                        ? "نرسل إليه رقم الطلب ورابطًا لمتابعته."
-                        : "We send the order number and a link to follow it."}
+                      : !emailOn
+                        ? locale === "ar"
+                          ? "نتواصل معك عليه بشأن طلبك عند الحاجة."
+                          : "We use it to reach you about your order if needed."
+                        : locale === "ar"
+                          ? "نرسل إليه رقم الطلب ورابطًا لمتابعته."
+                          : "We send the order number and a link to follow it."}
                   </small>
                 </div>
               ) : (

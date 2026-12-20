@@ -146,7 +146,6 @@ const labels = {
     charge: "رسوم إضافية (جنيه)",
     attributes: "الخامات والسمات",
     translation: "الترجمة الإنجليزية غير مكتملة",
-    source: "بيانات مستوردة من Shopify",
     orders: "الطلبات",
     payments: "المدفوعات",
     customers: "العملاء",
@@ -217,7 +216,6 @@ const labels = {
     charge: "Additional charge (EGP)",
     attributes: "Materials & attributes",
     translation: "English translation incomplete",
-    source: "Imported from Shopify",
     orders: "Orders",
     payments: "Payments",
     customers: "Customers",
@@ -1172,6 +1170,7 @@ export default function Admin({
                 canWrite={can(access, "orders:write")}
                 canPay={can(access, "payments:write")}
                 canDelete={can(access, "orders:delete")}
+                canReadCustomers={can(access, "customers:read")}
               />
             ) : section === "payments" && mayOpen("payments") ? (
               <AdminPayments
@@ -1702,8 +1701,8 @@ function ProductEditor({
             {p.variants.length > 1 && (
               <p className="muted small">
                 {locale === "ar"
-                  ? `هذا المنتج مستورد من Shopify بـ ${p.variants.length} اختيارات. السعر والمخزون هنا للاختيار الأول، وباقي الاختيارات محفوظة كما هي.`
-                  : `This product was imported from Shopify with ${p.variants.length} options. Price and stock here are for the first; the others are kept as they are.`}
+                  ? `عدد اختيارات هذا المنتج: ${p.variants.length}. السعر والمخزون هنا للاختيار الأول، وباقي الاختيارات محفوظة كما هي.`
+                  : `This product has ${p.variants.length} options. Price and stock here are for the first; the others are kept as they are.`}
               </p>
             )}
           </section>
@@ -1754,11 +1753,6 @@ function ProductEditor({
               </>
             )}
           </section>
-          {p.origin && (
-            <p className="muted small">
-              {t.source} · {p.origin.status}
-            </p>
-          )}
           {feedback && (
             <p className="notice" role="alert">
               {feedback}
