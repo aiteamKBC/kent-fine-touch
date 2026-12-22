@@ -1,5 +1,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import { Phone } from "lucide-react";
 import type { Locale } from "@/lib/model";
 import type { WhatsAppSettings } from "@/lib/whatsapp";
@@ -138,9 +139,7 @@ export function AdminWhatsApp({ locale }: { locale: Locale }) {
         </div>
       )}
       {!settings && !error && (
-        <p className={styles.notice} role="status">
-          {t.loading}
-        </p>
+        <AdminSkeleton kind="form" label={t.loading} className={styles.notice} />
       )}
       {settings && (
         <form

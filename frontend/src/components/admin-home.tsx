@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import {
   ArrowLeft,
   ArrowRight,
@@ -368,7 +369,7 @@ export function AdminHome({
         </PanelHeading>
         {!data ? (
           !error && (
-            <p className={styles.empty}>{ar ? "جارٍ التحميل…" : "Loading…"}</p>
+            <AdminSkeleton kind="rows" label={ar ? "جارٍ التحميل…" : "Loading…"} />
           )
         ) : data.recent.length === 0 ? (
           <p className={styles.empty}>
@@ -417,7 +418,7 @@ export function AdminHome({
           </PanelHeading>
           {!data ? (
             !error && (
-              <p className={styles.empty}>{ar ? "جارٍ التحميل…" : "Loading…"}</p>
+              <AdminSkeleton kind="rows" label={ar ? "جارٍ التحميل…" : "Loading…"} />
             )
           ) : data.best.length === 0 ? (
             <p className={styles.empty}>

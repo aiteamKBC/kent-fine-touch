@@ -1,6 +1,15 @@
 // The store's pages (shown inside the store frame). Their data comes from
 // the loaders in routes.tsx.
-import { Outlet, useLoaderData, useParams, useRouteLoaderData, useSearchParams } from "react-router";
+import { useEffect } from "react";
+import {
+  Outlet,
+  useLoaderData,
+  useLocation,
+  useNavigation,
+  useParams,
+  useRouteLoaderData,
+  useSearchParams,
+} from "react-router";
 import "@/styles/storefront.css";
 import { AccessoryProductDetails } from "@/components/store/accessory-product-details";
 import { AuthForm, Checkout, OrderConfirmation } from "@/components/store/account";
@@ -13,6 +22,8 @@ import { StoreFooter } from "@/components/store/footer";
 import { StoreHeader, StoreToast } from "@/components/store/header";
 import { Home, type HomeData } from "@/components/store/home";
 import { OfficeSetDetails } from "@/components/store/office-set-details";
+import { samePage, skeletonKind, useDelayed } from "@/components/store/page-loading";
+import { PageSkeleton } from "@/components/store/page-skeleton";
 import { PageTransition } from "@/components/store/page-transition";
 import { ProductCard } from "@/components/store/product-card";
 import { ProductDetails } from "@/components/store/product-details";
@@ -35,6 +46,7 @@ const locale: Locale = "ar";
 export function StoreLayout() {
   const { customerService, whatsapp, social } = useLoaderData() as Contacts;
   const whatsappLink = whatsapp?.links?.[locale];
+  const loading = usePageLoading();
   return (
     <StoreProvider locale={locale}>
       <div className="storefront" dir="rtl" lang={locale}>
@@ -44,7 +56,7 @@ export function StoreLayout() {
         <StoreHeader locale={locale} />
         <main id="main" data-brand-watermarks="store-page">
           <PageTransition>
-            <Outlet />
+            {loading ? <PageSkeleton kind={loading} /> : <Outlet />}
           </PageTransition>
           {whatsapp?.enabled && whatsappLink && (
             <FloatingWhatsApp locale={locale} href={whatsappLink} />
@@ -60,6 +72,29 @@ export function StoreLayout() {
       </div>
     </StoreProvider>
   );
+}
+
+// While another store page's data loads, the placeholder for that page
+// (after a short delay, so quick moves show none). Moving between listings,
+// or between the tabs or parts of one page, keeps that page on screen
+// instead. Into or out of
+// a product page the wait is longer, so on a normal connection the product
+// photo still grows from its card (the card must stay on screen for that).
+function usePageLoading() {
+  const navigation = useNavigation();
+  const { pathname } = useLocation();
+  const base = `/${locale}`;
+  const next = navigation.state === "loading" ? navigation.location.pathname : "";
+  const inStore = next === base || next.startsWith(`${base}/`);
+  const kind = inStore && next !== pathname ? skeletonKind(next, base) : null;
+  const here = skeletonKind(pathname, base);
+  const between = samePage(next, pathname, base);
+  const photo = kind === "product" || here === "product";
+  const shown = useDelayed(Boolean(kind) && !between, photo ? 450 : 150);
+  useEffect(() => {
+    if (shown) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [shown]);
+  return shown ? kind : null;
 }
 
 export function HomeRoute() {

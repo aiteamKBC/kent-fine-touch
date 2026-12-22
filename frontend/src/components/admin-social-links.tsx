@@ -1,5 +1,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import { Facebook, Instagram } from "lucide-react";
 import type { Locale } from "@/lib/model";
 import type { SocialLinks } from "@/lib/social-links";
@@ -143,9 +144,7 @@ export function AdminSocialLinks({ locale }: { locale: Locale }) {
         </div>
       )}
       {!links && !error && (
-        <p className={styles.notice} role="status">
-          {t.loading}
-        </p>
+        <AdminSkeleton kind="form" label={t.loading} className={styles.notice} />
       )}
       {links && (
         <form

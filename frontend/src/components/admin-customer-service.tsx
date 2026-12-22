@@ -1,5 +1,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import { Mail, Phone } from "lucide-react";
 import type { CustomerServiceSettings } from "@/lib/customer-service";
 import type { Locale } from "@/lib/model";
@@ -142,9 +143,7 @@ export function AdminCustomerService({ locale }: { locale: Locale }) {
         </div>
       )}
       {!settings && !error && (
-        <p className={styles.notice} role="status">
-          {t.loading}
-        </p>
+        <AdminSkeleton kind="form" label={t.loading} className={styles.notice} />
       )}
       {settings && (
         <form

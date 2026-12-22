@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import {
   Archive,
   ArchiveRestore,
@@ -1803,9 +1804,7 @@ function CustomerCard({
               : `${customer.orders} order${customer.orders === 1 ? "" : "s"} · ${money(customer.spent, locale)}`}
           </span>
         ) : (
-          <span className="muted small">
-            {ar ? "جارٍ التحميل…" : "Loading…"}
-          </span>
+          <AdminSkeleton kind="inline" label={ar ? "جارٍ التحميل…" : "Loading…"} />
         ))}
       {order.contact.phone && (
         <a href={`tel:${order.contact.phone}`} dir="ltr">
@@ -1856,19 +1855,28 @@ export function AdminCustomers({
   );
   const [shown, setShown] = useState<string | null>(null);
   const hide = useCallback(() => setShown(null), []);
+  // A failed first load says so (with a retry) instead of loading forever.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const id = setTimeout(
       async () => {
-        const r = await fetch(
-          `/api/admin/customers${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`,
-          { cache: "no-store" },
-        );
-        if (r.ok) setRows((await r.json()).customers);
+        try {
+          const r = await fetch(
+            `/api/admin/customers${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`,
+            { cache: "no-store" },
+          );
+          if (!r.ok) throw new Error(String(r.status));
+          setRows((await r.json()).customers);
+          setLoadFailed(false);
+        } catch {
+          setLoadFailed(true);
+        }
       },
       query ? 250 : 0,
     );
     return () => clearTimeout(id);
-  }, [query]);
+  }, [query, attempt]);
   const [now] = useState(() => Date.now());
   // Active: bought within the last 90 days. Inactive: bought before that.
   const state = (c: CustomerRow) =>
@@ -2023,7 +2031,23 @@ export function AdminCustomers({
             </option>
           </select>
         </div>
-        {rows && visible.length === 0 ? (
+        {!rows && loadFailed ? (
+          <div className={styles.empty} role="alert">
+            <p>{ar ? "تعذّر تحميل العملاء." : "The customers could not be loaded."}</p>
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => {
+                setLoadFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              {ar ? "إعادة المحاولة" : "Try again"}
+            </button>
+          </div>
+        ) : !rows ? (
+          <AdminSkeleton kind="rows" count={6} label={ar ? "جارٍ تحميل العملاء…" : "Loading customers…"} />
+        ) : visible.length === 0 ? (
           <div className={styles.empty}>
             <User size={40} aria-hidden="true" />
             <p>
@@ -2330,7 +2354,7 @@ export function CustomerModal({
               : "The customer could not be loaded."}
           </p>
         ) : !customer ? (
-          <p className="muted">{ar ? "جارٍ التحميل…" : "Loading…"}</p>
+          <AdminSkeleton kind="rows" count={3} label={ar ? "جارٍ التحميل…" : "Loading…"} />
         ) : (
           <div className={styles.modalBody}>
             <header className={styles.person}>

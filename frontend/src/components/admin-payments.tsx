@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import { CreditCard, Search } from "lucide-react";
 import { money, type Locale } from "@/lib/model";
 import { paymentLabels } from "./store/account";
@@ -248,15 +249,11 @@ export function AdminPayments({
           )}
         </>
       ) : (
-        <p role="status">
-          {result
-            ? ar
-              ? "لا توجد مدفوعات مطابقة."
-              : "No matching payments."
-            : ar
-              ? "جاري تحميل المدفوعات…"
-              : "Loading payments…"}
-        </p>
+        result ? (
+          <p role="status">{ar ? "لا توجد مدفوعات مطابقة." : "No matching payments."}</p>
+        ) : (
+          <AdminSkeleton kind="rows" label={ar ? "جارٍ تحميل المدفوعات…" : "Loading payments…"} />
+        )
       )}
     </section>
   );

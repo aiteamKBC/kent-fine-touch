@@ -1793,3 +1793,111 @@
     animation-delay: 0s !important;
   }
 }
+
+/* ---------- Loading placeholders (components/store/page-skeleton.tsx) ---------- */
+.storefront .skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #efe9e1 0%, #f7f3ee 45%, #efe9e1 90%) 0 0 / 200% 100%;
+  animation: kft-skeleton 1.3s ease-in-out infinite;
+}
+.storefront .skeleton-visual {
+  border-bottom: 1px solid #f1e8dc;
+  background: linear-gradient(90deg, #f3eee7 0%, #faf7f2 45%, #f3eee7 90%) 0 0 / 200% 100%;
+  animation: kft-skeleton 1.3s ease-in-out infinite;
+}
+.storefront .gallery-main.skeleton-visual {
+  border: 1px solid var(--line);
+}
+/* A placeholder card does not lift on hover like a real one. */
+.storefront .catalog-grid .product-card.skeleton-card,
+.storefront .catalog-grid .product-card.skeleton-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--kft-card-line);
+}
+.storefront .skeleton-card .product-meta {
+  display: grid;
+  gap: 8px;
+}
+.storefront .skeleton-line {
+  block-size: 0.85rem;
+  inline-size: 100%;
+}
+.storefront .skeleton-title {
+  block-size: 1.9rem;
+  inline-size: min(320px, 70%);
+  margin-block: 14px 10px;
+}
+.storefront .skeleton-price {
+  block-size: 1.1rem;
+  inline-size: 40%;
+  margin-top: 4px;
+}
+.storefront .skeleton-price-lg {
+  block-size: 1.6rem;
+  inline-size: 130px;
+  margin-block: 6px 22px;
+}
+.storefront .skeleton-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.storefront .skeleton-chip {
+  block-size: 36px;
+  inline-size: 96px;
+  border-radius: 999px;
+}
+.storefront .skeleton-field {
+  block-size: 44px;
+  inline-size: min(420px, 100%);
+  margin-bottom: 18px;
+  border-radius: 8px;
+}
+.storefront .skeleton-detail {
+  margin-top: 22px;
+}
+.storefront .skeleton-thumbs {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+.storefront .skeleton-thumb {
+  block-size: 75px;
+  inline-size: 80px;
+  border-radius: 3px;
+}
+.storefront .detail-copy .skeleton-line {
+  margin-bottom: 12px;
+}
+.storefront .skeleton-button {
+  block-size: 48px;
+  inline-size: min(260px, 100%);
+  margin-top: 26px;
+  border-radius: 8px;
+}
+.storefront .skeleton-hero {
+  block-size: clamp(260px, 52vw, 520px);
+  border-radius: 0;
+}
+.storefront .skeleton-page {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 820px;
+}
+@keyframes kft-skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront .skeleton,
+  .storefront .skeleton-visual {
+    animation: none;
+  }
+}

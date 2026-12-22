@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -283,9 +284,7 @@ export function AdminReviews({ locale }: { locale: Locale }) {
         </div>
       )}
       {!data && !loadError && (
-        <p className={panel.notice} role="status">
-          {t.loading}
-        </p>
+        <AdminSkeleton kind="form" label={t.loading} className={panel.notice} />
       )}
       {data && (
         <div className={`${panel.body} ${styles.body}`}>

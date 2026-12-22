@@ -1,27 +1,27 @@
-# Graph Report - Kent-Fine-Touch  (2026-12-20)
+# Graph Report - Kent-Fine-Touch  (2026-12-22)
 
 ## Corpus Check
-- 364 files · ~364,520 words
+- 370 files · ~366,874 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: .woff2 6, (none) 2, .example 1)
 
 ## Summary
-- 3238 nodes · 7867 edges · 170 communities (130 shown, 40 thin omitted)
+- 3260 nodes · 7950 edges · 161 communities (122 shown, 39 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 250 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6790b99f`
+- Built from commit: `e6fc2b95`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- commerce/api.py
+- api_view
 - commerce/models.py
 - localized
-- Admin
-- model.ts
-- site_url
+- admin-order-alerts.tsx
+- money
+- home.tsx
 - account.tsx
 - admin-staff.tsx
 - store.tsx
@@ -32,19 +32,19 @@
 - backend.ts
 - package.json
 - .register
-- WhatsAppTests
+- storefront.py
 - @playwright/test
 - files/tests.py
 - Implementation status — 5 December 2026
 - presentation.py
-- order_item_detail
-- saved_bag
+- catalog.tsx
+- payment_api.py
 - storage_for
 - catalog/models.py
 - staff_catalog.py
 - react
 - testing.py
-- useSortableGrid
+- register
 - StaffProfile
 - core.ts
 - commerce/admin.py
@@ -53,18 +53,18 @@
 - reviews.py
 - test_seo_rules.py
 - home_video.py
-- foundation.test.ts
+- index.ts
 - services.py
-- MediaManager
+- migration-phase1/validation.test.ts
 - pages.py
 - validation/audit.ts
 - StaffInvitation
 - StaffManagementTests
-- catalog/test_rules.py
+- components/admin.tsx
 - browser_session.py
-- api_routes.py
+- AuditEntry
 - commerce/tests.py
-- customer_service.py
+- Admin
 - SupabaseStorage
 - parser.ts
 - download-media.ts
@@ -72,44 +72,44 @@
 - GoogleSignInTests
 - proposal-builder.ts
 - useRouter
-- FilesTestCase
-- admin-history.tsx
+- money
+- vite.config.ts
 - run.ts
-- role_user
+- page-skeleton.tsx
 - Customer
 - OfficeGalleryView
 - تدقيق ترحيل عملاء وطلبات Shopify — المرحلة الأولى
 - rules.py
-- google_complete
-- RawSourceTests
+- scripts
+- Api
 - StaffAdmin
 - isolated.ts
 - Browser
-- AdminCustomers
+- office-set-design.spec.ts
 - CollectionEditor
 - compilerOptions
 - sync-media.ts
 - media.spec.ts
 - django_db
-- card_product
+- email-code.tsx
 - seo.py
 - prepare-proposals.ts
 - write-review.ts
 - settings.py
-- Api
+- AccountTests
 - customer_action
 - PaymobCheckoutTests
 - LocalStorage
-- migration-phase1/validation.test.ts
-- components/admin.tsx
+- postgres.ts
+- Locale
 - compilerOptions
 - compilerOptions
 - compilerOptions
 - compilerOptions
-- register
+- StaffInvitation
 - browser_extra.py
-- as_method
-- staff_dto
+- integration.test.ts
+- accounts/api.py
 - Moving from Next.js to React (Vite) + Django
 - Deploying on Hostinger (OpenLiteSpeed): React build + Django
 - Kent Fine Touch — approved project brief
@@ -118,16 +118,16 @@
 - account-reliability.spec.ts
 - compilerOptions
 - django_apps
-- is_heic
+- scripts
 - ref_node_fs
 - RateLimitTests
 - SEO and localization integration plan
-- catalog/tests.py
+- home_video.py
 - plain_text
 - ContactMessage
-- extract-bird.mjs
-- CustomerOrderTests
-- scripts
+- history.spec.ts
+- admin-home.tsx
+- OfficeGalleryView
 - attempt_login
 - AdminHomeVideo
 - .send
@@ -135,21 +135,21 @@
 - Api
 - GuestCheckoutTests
 - staff
-- test_reviews.py
+- extract-bird.mjs
 - Phases
 - StoreState
-- .call
+- .handle
 - Kent Fine Touch backend (Django)
 - AdminReviews
 - Kent Fine Touch
-- public_catalog
-- main.tsx
+- public_products
+- checkout_guest
 - Product media classification contract
 - تنفيذ تصميم تفاصيل أطقم المكتب
-- office_public_copy
-- admin-home.tsx
+- AdminMessages
+- StaffInvitationAdmin
 - Kent Fine Touch shared project rules
-- public_product
+- RoleRules
 - Shared instructions
 - تحديث صفحات تفاصيل الكريستال وإكسسوارات المكتب
 - Original Kent Fine Touch logos
@@ -158,32 +158,23 @@
 - MISSING_SPECS.ar.md
 - OWNER_DECISIONS.ar.md
 - validation/README.md
-- admin-messages.tsx
+- archived_order_ids
 - SearchEngineTests
-- google_complete_reply
-- media_index
-- google_start
-- product_head
+- commerce/api.py
 - seo-localization.spec.ts
-- SitemapViewRules
-- OrderCounter
-- AdminCatalogTests
-- test_guest_checkout.py
-- contact.py
+- error
 - FakeSupabase
-- PageTests
 - GoogleBrowserTests
-- AddressRules
 - Props
 
 ## God Nodes (most connected - your core abstractions)
-1. `Implementation status — 5 December 2026` - 58 edges
+1. `Implementation status — 5 December 2026` - 59 edges
 2. `Admin()` - 54 edges
-3. `Locale` - 50 edges
-4. `react` - 49 edges
+3. `react` - 51 edges
+4. `Locale` - 50 edges
 5. `Link()` - 48 edges
-6. `@playwright/test` - 46 edges
-7. `base` - 45 edges
+6. `@playwright/test` - 47 edges
+7. `base` - 46 edges
 8. `Product` - 42 edges
 9. `localized()` - 42 edges
 10. `money()` - 41 edges
@@ -191,287 +182,287 @@
 ## Surprising Connections (you probably didn't know these)
 - `P0 hardening — 5 December 2026` --references--> `AdminProduct`  [INFERRED]
   documentation/IMPLEMENTATION_STATUS.md → frontend/src/lib/model.ts
-- `Home page video — 12 December 2026` --references--> `HomeVideo`  [INFERRED]
-  documentation/IMPLEMENTATION_STATUS.md → backend/catalog/models.py
 - `P1 storefront architecture and performance — 5 December 2026` --references--> `operationScope()`  [INFERRED]
   documentation/IMPLEMENTATION_STATUS.md → frontend/src/lib/permissions.ts
-- `Sign in with Google — 7 December 2026` --references--> `GoogleSignInTests`  [INFERRED]
+- `Home page video — 12 December 2026` --references--> `HomeVideo`  [INFERRED]
+  documentation/IMPLEMENTATION_STATUS.md → backend/catalog/models.py
+- `Contact us form and Admin › Messages — 13 December 2026` --references--> `ContactMessage`  [INFERRED]
+  documentation/IMPLEMENTATION_STATUS.md → backend/commerce/models.py
+- `Account required to buy — 8 December 2026 (checkout part replaced on 17 December)` --references--> `CustomerOrderTests`  [INFERRED]
   documentation/IMPLEMENTATION_STATUS.md → backend/commerce/tests.py
-- `Guest checkout — 17 December 2026` --references--> `claim_guest_orders()`  [INFERRED]
-  documentation/IMPLEMENTATION_STATUS.md → backend/commerce/services.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (170 total, 40 thin omitted)
+## Communities (161 total, 39 thin omitted)
 
-### Community 0 - "commerce/api.py"
-Cohesion: 0.11
-Nodes (38): address_detail(), address_dto(), addresses(), change_password(), checkout(), checkout_error(), checkout_guest(), checkout_options() (+30 more)
+### Community 0 - "api_view"
+Cohesion: 0.19
+Nodes (19): checkout(), checkout_error(), checkout_options(), email_codes_status(), google_status(), guest_order_view(), my_order(), my_orders() (+11 more)
 
 ### Community 1 - "commerce/models.py"
-Cohesion: 0.07
-Nodes (30): Command, Command, Customer, Meta, Order, Meta, PaymentStatus, Status (+22 more)
+Cohesion: 0.06
+Nodes (31): Command, Command, Address, Meta, Customer, Meta, Order, Meta (+23 more)
 
 ### Community 2 - "localized"
-Cohesion: 0.10
-Nodes (37): CardBody(), AccessoryProductDetails(), DetailsProduct, ProductInformation(), Tab, CartPage(), name(), OfficeSetDetails() (+29 more)
-
-### Community 3 - "Admin"
 Cohesion: 0.08
-Nodes (33): AdminAccountMenu(), close(), onKey(), Admin(), openMessages(), openNewOrder(), persist(), setSection() (+25 more)
+Nodes (43): AccessoryProductDetails(), DetailsProduct, ProductInformation(), Tab, CartPage(), name(), copy, StoreHeader() (+35 more)
 
-### Community 4 - "model.ts"
+### Community 3 - "admin-order-alerts.tsx"
+Cohesion: 0.18
+Nodes (16): changed(), context(), copy, NewOrderToast(), notifySystem(), OrderAlertsButton(), Permission, playChime() (+8 more)
+
+### Community 4 - "money"
 Cohesion: 0.06
-Nodes (40): OrderItem, Group, DraftBase, lineTotal(), OrderDraftLine, OrderItemsEditor(), words, OrderPickerDetails() (+32 more)
+Nodes (36): OrderItem, DraftBase, lineTotal(), OrderDraftLine, OrderItemsEditor(), words, OrderPickerDetails(), variantDetails() (+28 more)
 
-### Community 5 - "site_url"
-Cohesion: 0.29
-Nodes (5): indexing(), robots_txt(), site_url(), DomainRules, SEO and localization integration — 2026-12-05
+### Community 5 - "home.tsx"
+Cohesion: 0.10
+Nodes (17): copy, Home(), renderSection(), HomeData, reasonIcons, copy, HomeReviews(), StoreReview (+9 more)
 
 ### Community 6 - "account.tsx"
-Cohesion: 0.07
-Nodes (52): AccessInput(), AccountArea(), changeAddress(), done(), accountError(), AccountPasswordCard(), Address, AddressFields() (+44 more)
+Cohesion: 0.08
+Nodes (47): AccessInput(), AccountArea(), changeAddress(), done(), accountError(), AccountPasswordCard(), Address, AddressFields() (+39 more)
 
 ### Community 7 - "admin-staff.tsx"
-Cohesion: 0.06
-Nodes (59): P1 storefront architecture and performance — 5 December 2026, mayOpen(), startSection(), AdminStaff(), dateText(), Dialog(), fieldText(), Invitation (+51 more)
+Cohesion: 0.14
+Nodes (31): AdminStaff(), dateText(), Dialog(), fieldText(), Invitation, InvitationRow(), InviteDialog(), inviteLink() (+23 more)
 
 ### Community 8 - "store.tsx"
-Cohesion: 0.06
-Nodes (56): AccountPage(), AccountShell(), Catalog(), CatalogListing(), StoreToast(), Home(), HomeData, PageTransition() (+48 more)
+Cohesion: 0.05
+Nodes (52): dependencies, lucide-react@^0.468.0, react@^19.3.1, react-dom@^19.3.1, react-router@^8.5.4, closed, InviteState, StaffInvite() (+44 more)
 
 ### Community 9 - "history.py"
-Cohesion: 0.19
-Nodes (11): iso(), number(), counted_items(), customers(), in_period(), page_slice(), period(), period_days() (+3 more)
+Cohesion: 0.11
+Nodes (15): iso(), number(), counted_items(), customers(), in_period(), page_slice(), period(), period_days() (+7 more)
 
 ### Community 10 - "admin-orders.tsx"
-Cohesion: 0.09
-Nodes (28): actionLabels, AdminOrders(), archivable(), cancelledLabels, ContactLinks(), CustomerCard(), CustomerRow, customizationLabels (+20 more)
+Cohesion: 0.07
+Nodes (34): actionLabels, AdminCustomers(), AdminOrders(), archivable(), cancelledLabels, ContactLinks(), CustomerModal(), CustomerPassword() (+26 more)
 
 ### Community 11 - "admin-media.tsx"
-Cohesion: 0.13
-Nodes (15): accepted, copy, Copy, heicTypes, Job, JobOverlay(), MediaUpdate, Section() (+7 more)
+Cohesion: 0.05
+Nodes (42): ProductThumbnail(), accepted, copy, Copy, heicTypes, isAccepted(), Job, JobOverlay() (+34 more)
 
 ### Community 12 - "frontend/package.json"
-Cohesion: 0.06
-Nodes (42): devDependencies, eslint@^10.17.0, @eslint/js@^10.0.1, eslint-plugin-react-hooks@^7.1.1, eslint-plugin-react-refresh@^0.5.8, globals@^17.15.0, tailwindcss@^4.3.5, @tailwindcss/vite@^4.3.5 (+34 more)
+Cohesion: 0.11
+Nodes (25): devDependencies, eslint@^10.17.0, @eslint/js@^10.0.1, eslint-plugin-react-hooks@^7.1.1, eslint-plugin-react-refresh@^0.5.8, globals@^17.15.0, tailwindcss@^4.3.5, @types/react@^19.2.0 (+17 more)
 
 ### Community 13 - "backend.ts"
-Cohesion: 0.09
-Nodes (18): AdminCollection, headers, StoredOrders, pendingFor(), stamp, admin(), headers, stamp (+10 more)
+Cohesion: 0.08
+Nodes (17): headers, stamp, AdminCollection, headers, StoredOrders, pendingFor(), stamp, headers (+9 more)
 
 ### Community 14 - "package.json"
-Cohesion: 0.11
-Nodes (24): devDependencies, cheerio@^1.2.0, csv-parse@^7.0.3, @playwright/test@^1.57.0, prettier@^3.10.2, sanitize-html@^2.17.0, sharp@^0.35.6, tsx@^4.21.0 (+16 more)
+Cohesion: 0.12
+Nodes (22): devDependencies, csv-parse@^7.0.3, @playwright/test@^1.57.0, prettier@^3.10.2, sanitize-html@^2.17.0, sharp@^0.35.6, tsx@^4.21.0, @types/node@^22.0.0 (+14 more)
 
 ### Community 15 - ".register"
-Cohesion: 0.11
-Nodes (7): CheckoutTests, CustomerDeletionTests, HistoryTests, SavedBagTests, StaffTests, Deleting a customer — 8 December 2026, Deleting an order — 8 December 2026
+Cohesion: 0.09
+Nodes (10): CheckoutTests, CustomerDeletionTests, CustomerOrderTests, HistoryTests, SavedBagTests, StaffTests, Account required to buy — 8 December 2026 (checkout part replaced on 17 December), Customer messages and live Admin orders — 8 December 2026 (+2 more)
+
+### Community 16 - "storefront.py"
+Cohesion: 0.16
+Nodes (5): cards_by_ids(), catalog(), collection_ids(), home(), product()
 
 ### Community 17 - "@playwright/test"
-Cohesion: 0.05
-Nodes (15): @playwright/test, headers, headers, headers, headers, headers, headers, headers (+7 more)
+Cohesion: 0.06
+Nodes (13): @playwright/test, headers, headers, headers, headers, headers, headers, headers (+5 more)
 
 ### Community 18 - "files/tests.py"
-Cohesion: 0.15
-Nodes (9): _encode(), _fit(), ImageFileError, _open(), _store(), store_logo_noting_new(), store_review_image(), store_upload() (+1 more)
+Cohesion: 0.06
+Nodes (25): _encode(), _fit(), ImageFileError, is_heic(), _open(), sniff(), _store(), store_logo() (+17 more)
 
 ### Community 19 - "Implementation status — 5 December 2026"
 Cohesion: 0.04
 Nodes (45): Account pages and header highlight — 9 December 2026, Actual source reconciliation, Admin Home and dashboard tidy-up — 7 December 2026, Admin Home redesign — 8 December 2026, Admin order window redesign — 12 December 2026, Admin orders screen redesign — 10 December 2026, Admin orders screen: reference polish — 12 December 2026, Admin › Sales history — 6 December 2026 (+37 more)
 
 ### Community 20 - "presentation.py"
-Cohesion: 0.17
-Nodes (10): apply_order(), by_price_high(), _data(), detail_contents(), detail_copy(), fingerprint(), is_public(), lowest_price() (+2 more)
+Cohesion: 0.07
+Nodes (39): apply_order(), available(), by_price_high(), card_product(), _data(), deliver(), deliver_url(), detail_contents() (+31 more)
 
-### Community 21 - "order_item_detail"
-Cohesion: 0.15
-Nodes (9): available(), localized(), normalize_lookup(), product_label(), cards_by_ids(), catalog(), order_item_detail(), order_items() (+1 more)
+### Community 21 - "catalog.tsx"
+Cohesion: 0.09
+Nodes (25): Catalog(), CatalogListing(), isStoreCategory(), storeCategories, StoreCategory, supportingPages, supportingSections, applyOrder() (+17 more)
 
-### Community 22 - "saved_bag"
-Cohesion: 0.15
-Nodes (7): clean_cart(), clean_wishlist(), orders_summary(), saved_bag(), SavedBag, Meta, SignedOut
+### Community 22 - "payment_api.py"
+Cohesion: 0.06
+Nodes (18): me(), clean_cart(), clean_wishlist(), orders_summary(), saved_bag(), SavedBag, Meta, signed_transaction() (+10 more)
 
 ### Community 23 - "storage_for"
-Cohesion: 0.13
-Nodes (6): store_logo(), delivery_url(), _local_root(), storage_for(), _timestamp(), SupabaseStorageTests
+Cohesion: 0.12
+Nodes (7): CheckoutInputTests, logo(), OpenOrderCapTests, _local_root(), storage_for(), SupabaseStorageTests, Full review fixes — 20 December 2026
 
 ### Community 24 - "catalog/models.py"
-Cohesion: 0.05
-Nodes (32): ImageInline, VariantInline, Bilingual, collection_detail(), CollectionInput, CustomizationInput, error(), health() (+24 more)
+Cohesion: 0.06
+Nodes (32): Bilingual, collection_detail(), CollectionInput, CustomizationInput, error(), health(), ImageInput, OptionInput (+24 more)
 
 ### Community 25 - "staff_catalog.py"
-Cohesion: 0.09
-Nodes (26): thumbnail_url(), admin_collections(), admin_product(), all_records(), apply_stock_changes(), _backend_error(), _bilingual(), _bool() (+18 more)
+Cohesion: 0.06
+Nodes (29): admin_collections(), apply_stock_changes(), _backend_error(), _bilingual(), _bool(), catalog(), check_input(), collections() (+21 more)
 
 ### Community 26 - "react"
-Cohesion: 0.08
-Nodes (30): AboutStory(), Chapter, copy, photos, OrderConfirmation(), ContactForm(), countries, Empty() (+22 more)
+Cohesion: 0.09
+Nodes (29): AdminSignIn(), copy, AboutStory(), Chapter, copy, photos, ContactForm(), countries (+21 more)
 
 ### Community 27 - "testing.py"
-Cohesion: 0.14
-Nodes (4): CustomerServiceTests, HomeVideoTests, SocialLinksTests, staff_client()
+Cohesion: 0.06
+Nodes (14): SessionRules, SocialLinks, WhatsAppSettings, CustomerServiceTests, HomeVideoTests, CustomerReviewTests, screenshot(), SocialLinksTests (+6 more)
 
-### Community 28 - "useSortableGrid"
-Cohesion: 0.15
-Nodes (13): move(), scrollParent(), SortableDrag, useSortableGrid(), columns(), indexAt(), itemProps(), onKeyDown() (+5 more)
+### Community 28 - "register"
+Cohesion: 0.13
+Nodes (19): auto_verified(), code_customer(), codes_off(), customer_dto(), forgot_password(), known_provider(), login(), register() (+11 more)
 
 ### Community 29 - "StaffProfile"
-Cohesion: 0.09
-Nodes (8): Command, RequestCount, Meta, StaffProfile, Meta, Role, RoleRules, can()
+Cohesion: 0.13
+Nodes (4): Command, StaffProfile, Meta, Role
 
 ### Community 30 - "core.ts"
 Cohesion: 0.13
-Nodes (30): IndexedCustomer, OrderGroup, preparePlan(), add(), count(), currency(), date(), duplicateGroups() (+22 more)
+Nodes (30): CatalogIdentity, IndexedCustomer, OrderGroup, preparePlan(), add(), count(), currency(), date() (+22 more)
 
 ### Community 31 - "commerce/admin.py"
 Cohesion: 0.10
-Nodes (15): AuditEntryAdmin, CollectionOrderAdmin, ProductAdmin, AddressInline, CustomerAdmin, EventInline, ItemInline, OrderAdmin (+7 more)
+Nodes (17): AuditEntryAdmin, CollectionOrderAdmin, ImageInline, ProductAdmin, VariantInline, AddressInline, CustomerAdmin, EventInline (+9 more)
 
 ### Community 32 - "views.py"
-Cohesion: 0.22
-Nodes (11): content_type(), imported_public_url(), _bytes(), home_video(), imported(), order_file(), _redirect(), review_image() (+3 more)
+Cohesion: 0.16
+Nodes (15): content_type(), imported_public_url(), _bytes(), home_video(), imported(), order_file(), _redirect(), review_image() (+7 more)
 
 ### Community 33 - "staff.py"
 Cohesion: 0.17
 Nodes (24): effective_sections(), accept(), audit(), body(), display_name(), email_taken(), error(), find_invitation() (+16 more)
 
 ### Community 34 - "reviews.py"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (16): CustomerReview, Meta, ReviewSettings, audit(), current_settings(), move(), remove_review_image(), review() (+8 more)
 
 ### Community 35 - "test_seo_rules.py"
-Cohesion: 0.24
-Nodes (5): JsonLdRules, locs(), product(), RobotsRules, variant()
+Cohesion: 0.11
+Nodes (10): robots_txt(), site_url(), AddressRules, DomainRules, HiddenProductPageRules, locs(), RequestHostTests, RobotsRules (+2 more)
 
 ### Community 36 - "home_video.py"
-Cohesion: 0.13
-Nodes (5): is_hevc(), sniff_video(), store_video(), temp_dir(), VideoFileError
+Cohesion: 0.10
+Nodes (6): product_version(), is_hevc(), sniff_video(), store_video(), temp_dir(), VideoFileError
 
-### Community 37 - "foundation.test.ts"
-Cohesion: 0.20
-Nodes (18): LOCALIZATION_REVIEW_STATUS, LocalizationLocale, LocalizedTerm, TermDefinition, TermKind, ar, dictionaries, DICTIONARY_REVIEW_STATUS (+10 more)
+### Community 37 - "index.ts"
+Cohesion: 0.37
+Nodes (11): LOCALIZATION_REVIEW_STATUS, LocalizationLocale, LocalizedTerm, TermDefinition, TermKind, indexes, localizeAttribute(), localizeTerm() (+3 more)
 
 ### Community 38 - "services.py"
-Cohesion: 0.07
-Nodes (35): address_snapshot(), amend_order_items(), apply_status(), archive_order(), archived_order_ids(), cancel_deleted_order(), cancelled_by(), change_status() (+27 more)
+Cohesion: 0.08
+Nodes (32): address_snapshot(), amend_order_items(), apply_status(), archive_order(), cancel_deleted_order(), cancelled_by(), change_status(), check_open_orders() (+24 more)
 
-### Community 39 - "MediaManager"
-Cohesion: 0.18
-Nodes (13): isAccepted(), Lightbox(), MediaManager(), dropJob(), enqueue(), moveTo(), patchJob(), pump() (+5 more)
+### Community 39 - "migration-phase1/validation.test.ts"
+Cohesion: 0.24
+Nodes (5): readSource(), catalog, csv(), fixture(), plan()
 
 ### Community 40 - "pages.py"
-Cohesion: 0.13
-Nodes (16): english(), go(), not_found(), render(), robots(), root(), shell(), signed_in() (+8 more)
+Cohesion: 0.15
+Nodes (15): public_by_handle(), english(), go(), not_found(), render(), robots(), root(), shell() (+7 more)
 
 ### Community 41 - "validation/audit.ts"
 Cohesion: 0.13
 Nodes (19): numberTokens(), AuditableProduct, auditAndRevise(), categoryEvidence(), plain(), Proposal, ReviewBundle, Row (+11 more)
 
 ### Community 42 - "StaffInvitation"
-Cohesion: 0.07
-Nodes (9): AccessFields, pending_invitation(), sign_in_taken(), StaffChangeForm, StaffCreationForm, Meta, StaffInvitationAdmin, StaffInvitation (+1 more)
+Cohesion: 0.10
+Nodes (6): AccessFields, pending_invitation(), sign_in_taken(), StaffChangeForm, StaffCreationForm, Meta
 
-### Community 44 - "catalog/test_rules.py"
-Cohesion: 0.16
-Nodes (6): AuditDiffRules, AuditEntryRules, form(), InputRules, PublicAllowlistRules, SaveRules
+### Community 44 - "components/admin.tsx"
+Cohesion: 0.13
+Nodes (19): handleFrom(), labels, navIcons, NumberField(), ProductEdit, ProductEditor(), roleNames, OfficeSetCopy (+11 more)
 
 ### Community 45 - "browser_session.py"
-Cohesion: 0.11
-Nodes (18): preview(), _clear(), customer_cookie_value(), customer_from_cookie(), _customer_key(), end_preview(), local_request(), preview_allowed() (+10 more)
+Cohesion: 0.07
+Nodes (28): _clear(), google_callback(), done(), google_complete(), google_pending(), google_start(), logout(), safe_next() (+20 more)
 
-### Community 46 - "api_routes.py"
-Cohesion: 0.05
-Nodes (19): current(), payload(), save(), settings(), storefront_payload(), storefront_video(), upload(), HomeVideo (+11 more)
+### Community 46 - "AuditEntry"
+Cohesion: 0.13
+Nodes (18): current_settings(), display_phone(), settings(), SettingsSerializer, Meta, storefront_contact(), AuditEntry, Entity (+10 more)
 
 ### Community 47 - "commerce/tests.py"
-Cohesion: 0.11
-Nodes (13): Command, stamp(), diff_records(), _diff_variants(), fingerprint(), _same(), to_record(), product_version() (+5 more)
+Cohesion: 0.07
+Nodes (12): RequestCount, Meta, Variant, Meta, GoogleError, identity(), _payload(), post_token() (+4 more)
 
-### Community 48 - "customer_service.py"
-Cohesion: 0.13
-Nodes (16): current_settings(), display_phone(), settings(), SettingsSerializer, Meta, storefront_contact(), AuditEntry, Entity (+8 more)
+### Community 48 - "Admin"
+Cohesion: 0.12
+Nodes (17): AdminAccountMenu(), close(), onKey(), Admin(), create(), mayOpen(), openMessages(), openNewOrder() (+9 more)
 
 ### Community 49 - "SupabaseStorage"
-Cohesion: 0.21
-Nodes (3): StorageError, SupabaseStorage, Media in Supabase Storage
+Cohesion: 0.19
+Nodes (4): StorageError, SupabaseStorage, _timestamp(), Media in Supabase Storage
 
 ### Community 50 - "parser.ts"
 Cohesion: 0.21
 Nodes (10): isPublic(), absent, file, { products, report }, root, target, cleanHtml(), normalizeType() (+2 more)
 
 ### Community 51 - "download-media.ts"
-Cohesion: 0.12
-Nodes (16): createJsonCheckpoint(), ReplaceFile, replaceWithRetry(), active, checkpoint, checkpointWarnings, dir, failures (+8 more)
+Cohesion: 0.14
+Nodes (13): active, checkpoint, checkpointWarnings, dir, failures, limitArg, manifestPath, { products } (+5 more)
 
 ### Community 54 - "proposal-builder.ts"
 Cohesion: 0.22
 Nodes (17): normalizeTermLookup(), modelTranslations, phraseTranslations, titleTranslations, buildTranslationProposal(), buildTranslationProposals(), descriptionSegments(), labels (+9 more)
 
 ### Community 55 - "useRouter"
-Cohesion: 0.20
-Nodes (12): CodeInput(), copy, digits(), ForgotPassword(), ask(), post(), Reply, ResendButton() (+4 more)
+Cohesion: 0.10
+Nodes (16): AdminCollections(), CardBody(), CollectionData, CollectionEditor(), columns(), name(), onKeyDown(), CollectionItem (+8 more)
 
-### Community 56 - "FilesTestCase"
-Cohesion: 0.15
-Nodes (9): box(), FilesTestCase, HomeVideoTests, jpeg_with_location(), mp4(), _named(), OrderFileTests, ReviewImageTests (+1 more)
-
-### Community 57 - "admin-history.tsx"
+### Community 56 - "money"
 Cohesion: 0.18
-Nodes (16): AdminHistory(), Bilingual, count(), CustomerRow, CustomersTable(), date(), day(), presets (+8 more)
+Nodes (18): AdminHistory(), Bilingual, count(), CustomerRow, CustomersTable(), date(), day(), presets (+10 more)
+
+### Community 57 - "vite.config.ts"
+Cohesion: 0.22
+Nodes (7): @tailwindcss/vite@^4.3.5, vite@^8.4.4, @vitejs/plugin-react@^6.3.1, forwarded, @tailwindcss/vite, vite, @vitejs/plugin-react
 
 ### Community 58 - "run.ts"
-Cohesion: 0.14
-Nodes (17): FILES, Plan, SourceKind, StageRow, arabicReport(), Integrity, git(), main() (+9 more)
+Cohesion: 0.12
+Nodes (19): FILES, Plan, SourceFile, SourceKind, StageRow, Table, arabicReport(), Integrity (+11 more)
 
-### Community 59 - "role_user"
-Cohesion: 0.23
-Nodes (4): SessionRules, staff_cookie_value(), ApiTestCase, role_user()
+### Community 59 - "page-skeleton.tsx"
+Cohesion: 0.27
+Nodes (13): Kind, samePage(), group(), skeletonKind(), useDelayed(), Bone(), CardsGrid(), CatalogSkeleton() (+5 more)
 
 ### Community 60 - "Customer"
-Cohesion: 0.10
-Nodes (14): check_code(), _digest(), is_disposable(), _message(), SendFailed, EmailCode, Meta, Purpose (+6 more)
+Cohesion: 0.11
+Nodes (14): check_code(), _digest(), _message(), send_code(), SendFailed, EmailCode, Meta, Purpose (+6 more)
 
 ### Community 61 - "OfficeGalleryView"
-Cohesion: 0.12
-Nodes (19): Photos, sharing, search snippets and staff invitations — 16–17 December 2026, CardPhoto(), FittedPhoto(), measure(), measured, OfficeGalleryView(), changeSlide(), changeZoom() (+11 more)
+Cohesion: 0.22
+Nodes (13): Photos, sharing, search snippets and staff invitations — 16–17 December 2026, CardPhoto(), FittedPhoto(), measure(), measured, offset(), PhotoFit, photoFit() (+5 more)
 
 ### Community 62 - "تدقيق ترحيل عملاء وطلبات Shopify — المرحلة الأولى"
 Cohesion: 0.12
 Nodes (14): استراتيجية تفعيل الحسابات المرحّلة — تصميم غير مفعّل, الطلبات وبنودها والشحن والإلغاء والاسترداد, العملاء والاتصال والعناوين والموافقات, القضايا غير المحسومة والجاهزية, المعاملات والمقارنات المالية, تدقيق ترحيل عملاء وطلبات Shopify — المرحلة الأولى, تسوية العملاء والطلبات, تسوية بنود الطلبات والكتالوج (+6 more)
 
 ### Community 63 - "rules.py"
-Cohesion: 0.19
-Nodes (6): admin_sections(), check_change(), check_delete(), other_active_super_admins(), StaffRuleError, clean_sections()
+Cohesion: 0.18
+Nodes (7): admin_sections(), check_change(), check_delete(), other_active_super_admins(), StaffRuleError, requested_sections(), clean_sections()
 
-### Community 64 - "google_complete"
-Cohesion: 0.21
-Nodes (7): _clear(), done(), google_complete(), google_pending(), logout(), session(), sign_out_customer()
+### Community 64 - "scripts"
+Cohesion: 0.33
+Nodes (6): scripts, build, dev, lint, preview, typecheck
 
-### Community 65 - "RawSourceTests"
-Cohesion: 0.16
-Nodes (4): product(), RawSourceTests, StorefrontTests, add_product()
-
-### Community 66 - "StaffAdmin"
-Cohesion: 0.13
-Nodes (4): StaffAdmin, write_audit(), Principal, has_permission()
+### Community 65 - "Api"
+Cohesion: 0.07
+Nodes (13): AdminCatalogTests, product(), RawSourceTests, StorefrontTests, add_product(), Api, AuthTests, CollectionTests (+5 more)
 
 ### Community 67 - "isolated.ts"
 Cohesion: 0.14
-Nodes (16): assertIsolated(), backendDatabase, backendEnv(), backendPort, port, protectedDirs, python, realDataDir (+8 more)
+Nodes (15): assertIsolated(), backendDatabase, backendEnv(), backendPort, port, protectedDirs, python, realDataDir (+7 more)
 
 ### Community 68 - "Browser"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (6): CustomerAddressTests, Browser, WebhookTests, OrderItemTests, SignedInRedirectTests, Guest checkout — 17 December 2026
 
-### Community 69 - "AdminCustomers"
-Cohesion: 0.23
-Nodes (8): AdminCustomers(), CustomerModal(), CustomerPassword(), suggest(), date(), DeleteCustomer(), fullName(), useModalFocus()
+### Community 69 - "office-set-design.spec.ts"
+Cohesion: 0.10
+Nodes (7): Product, children, python, root, vite, emails, dataDir
 
 ### Community 70 - "CollectionEditor"
-Cohesion: 0.21
-Nodes (11): CollectionEditor(), columns(), indexAt(), name(), onKeyDown(), onPointerDown(), begin(), finish() (+3 more)
+Cohesion: 0.36
+Nodes (6): indexAt(), onPointerDown(), begin(), finish(), moveTo(), onMove()
 
 ### Community 71 - "compilerOptions"
 Cohesion: 0.13
@@ -487,35 +478,35 @@ Nodes (5): cards(), headers, section(), uploadsDir, urls()
 
 ### Community 74 - "django_db"
 Cohesion: 0.04
-Nodes (28): Migration, Migration, Migration, Migration, Migration, Migration, Migration, Migration (+20 more)
+Nodes (25): Migration, Migration, Migration, Migration, Migration, Migration, Migration, Migration (+17 more)
+
+### Community 75 - "email-code.tsx"
+Cohesion: 0.17
+Nodes (15): CodeInput(), copy, digits(), ForgotPassword(), ask(), post(), Reply, ResendButton() (+7 more)
 
 ### Community 76 - "seo.py"
-Cohesion: 0.26
-Nodes (9): plain_text(), canonical_url(), localized_path(), _number(), _offer(), product_json_ld(), seo_text(), sitemap_xml() (+1 more)
+Cohesion: 0.10
+Nodes (21): plain_text(), sitemap(), canonical_url(), _head(), indexing(), localized_path(), _number(), _offer() (+13 more)
 
 ### Community 77 - "prepare-proposals.ts"
-Cohesion: 0.14
-Nodes (13): allowed, editorialFile, hashes, importedFile, issues, merged, output, outputArg (+5 more)
+Cohesion: 0.15
+Nodes (12): allowed, editorialFile, hashes, importedFile, issues, merged, output, outputArg (+4 more)
 
 ### Community 78 - "write-review.ts"
 Cohesion: 0.14
 Nodes (13): bundle, corrected, editorial, imported, inputFiles, inputs, issues, ledger (+5 more)
 
-### Community 80 - "Api"
-Cohesion: 0.09
-Nodes (7): HistoryCsvTests, PaymobBrowserTests, OpenOrderCapTests, AccountTests, Api, OrderListQueryTests, queries()
-
 ### Community 81 - "customer_action"
 Cohesion: 0.29
 Nodes (6): customer_action(), history_tab(), json_body(), refused(), revoke_invitation(), save_collection()
 
-### Community 84 - "migration-phase1/validation.test.ts"
-Cohesion: 0.13
-Nodes (16): CatalogIdentity, decimal(), digest(), readSource(), requiredHeaders, Columns, columns(), globalTables (+8 more)
+### Community 84 - "postgres.ts"
+Cohesion: 0.24
+Nodes (9): decimal(), digest(), Columns, columns(), globalTables, names, stagePostgres(), StagingConnection (+1 more)
 
-### Community 85 - "components/admin.tsx"
-Cohesion: 0.04
-Nodes (60): AdminCollections(), CollectionData, CollectionItem, copy, Drag, ContactSettingsActions(), ContactSettingsPanel(), AdminCustomerService() (+52 more)
+### Community 85 - "Locale"
+Cohesion: 0.07
+Nodes (33): ContactSettingsActions(), ContactSettingsPanel(), AdminCustomerService(), copy, FieldErrors, accepted, copy, Settings (+25 more)
 
 ### Community 86 - "compilerOptions"
 Cohesion: 0.15
@@ -533,21 +524,17 @@ Nodes (12): compilerOptions, esModuleInterop, incremental, lib, module, moduleRe
 Cohesion: 0.15
 Nodes (12): compilerOptions, esModuleInterop, incremental, lib, module, moduleResolution, noEmit, skipLibCheck (+4 more)
 
-### Community 90 - "register"
-Cohesion: 0.15
-Nodes (17): auto_verified(), code_customer(), customer_dto(), forgot_password(), known_provider(), login(), register(), request_locale() (+9 more)
-
 ### Community 91 - "browser_extra.py"
-Cohesion: 0.13
-Nodes (8): cell(), history_csv(), _locale(), paymob_resume(), paymob_return(), paymob_webhook(), _see_other(), _text()
+Cohesion: 0.10
+Nodes (9): cell(), history_csv(), _locale(), paymob_resume(), paymob_return(), paymob_webhook(), _see_other(), _text() (+1 more)
 
-### Community 92 - "as_method"
-Cohesion: 0.22
-Nodes (4): as_method(), by_method(), view(), no_store()
+### Community 92 - "integration.test.ts"
+Cohesion: 0.19
+Nodes (12): ar, dictionaries, DICTIONARY_REVIEW_STATUS, en, translate(), TranslationKey, keys, reviewedPublicCopy() (+4 more)
 
-### Community 93 - "staff_dto"
-Cohesion: 0.22
-Nodes (7): first_name(), login(), logout(), me(), person_name(), renew_session(), staff_dto()
+### Community 93 - "accounts/api.py"
+Cohesion: 0.19
+Nodes (8): first_name(), login(), logout(), person_name(), preview(), renew_session(), staff_dto(), sign_out_staff()
 
 ### Community 94 - "Moving from Next.js to React (Vite) + Django"
 Cohesion: 0.18
@@ -562,8 +549,8 @@ Cohesion: 0.18
 Nodes (11): Acceptance, Accounts and customization, Business and platform, CMS and later integrations, Design and localization, Foundation, Import rules, Kent Fine Touch — approved project brief (+3 more)
 
 ### Community 97 - "AdminProduct"
-Cohesion: 0.11
-Nodes (9): AdminProduct, Category, officeDescription, headers, stamp, address, headers, MyOrder (+1 more)
+Cohesion: 0.12
+Nodes (8): AdminProduct, address, headers, MyOrder, headers, admin(), stamp, backendUrl
 
 ### Community 98 - "account-pages.spec.ts"
 Cohesion: 0.20
@@ -581,33 +568,33 @@ Nodes (10): compilerOptions, esModuleInterop, lib, module, moduleResolution, noE
 Cohesion: 0.20
 Nodes (3): AccountsConfig, CatalogConfig, CommerceConfig
 
-### Community 102 - "is_heic"
-Cohesion: 0.21
-Nodes (5): is_heic(), sniff(), ftyp(), SniffRules, SniffTests
+### Community 102 - "scripts"
+Cohesion: 0.12
+Nodes (17): scripts, backend:createstaff, backend:dev, backend:import, backend:migrate, backend:test, build, dev (+9 more)
 
 ### Community 103 - "ref_node_fs"
-Cohesion: 0.17
-Nodes (14): create(), adminProduct(), defaultCustomization(), fixture(), sandbox(), headers, product(), runtimeDir (+6 more)
+Cohesion: 0.15
+Nodes (15): adminProduct(), createJsonCheckpoint(), ReplaceFile, replaceWithRetry(), fixture(), sandbox(), headers, runtimeDir (+7 more)
 
 ### Community 105 - "SEO and localization integration plan"
 Cohesion: 0.20
 Nodes (9): 1. Confirm the handoff and accepted content, 2. Add an explicit translation approval boundary, 3. Wire display localization without rewriting catalog values, 4. Connect the existing SEO helpers, 5. Shared-file touch list — deferred, 6. Validate before activation, Current integration status — 2026-12-05, Original pre-integration plan (historical) (+1 more)
 
-### Community 106 - "catalog/tests.py"
-Cohesion: 0.16
-Nodes (4): Api, AuthTests, CollectionTests, ApiCalls
+### Community 106 - "home_video.py"
+Cohesion: 0.24
+Nodes (10): current(), payload(), save(), settings(), storefront_payload(), storefront_video(), upload(), HomeVideo (+2 more)
 
 ### Community 108 - "ContactMessage"
 Cohesion: 0.15
 Nodes (9): as_json(), send(), staff_list(), staff_message(), staff_payload(), ContactMessage, Meta, ContactMessageTests (+1 more)
 
-### Community 109 - "extract-bird.mjs"
-Cohesion: 0.22
-Nodes (7): left, mask, pixels, seed, source, top, visited
+### Community 110 - "admin-home.tsx"
+Cohesion: 0.18
+Nodes (12): AdminHome(), orderCount(), CoinStack(), Data, day(), lowStockLimit, lowStockProducts(), Metric() (+4 more)
 
-### Community 111 - "scripts"
-Cohesion: 0.12
-Nodes (17): scripts, backend:createstaff, backend:dev, backend:import, backend:migrate, backend:test, build, dev (+9 more)
+### Community 111 - "OfficeGalleryView"
+Cohesion: 0.22
+Nodes (6): OfficeGalleryView(), changeSlide(), changeZoom(), handleKeys(), preview(), OfficePhotoArrow()
 
 ### Community 112 - "attempt_login"
 Cohesion: 0.22
@@ -618,24 +605,24 @@ Cohesion: 0.43
 Nodes (6): AdminHomeVideo(), choose(), refuse(), send(), setError(), textOf()
 
 ### Community 115 - "sourceFingerprint"
-Cohesion: 0.29
-Nodes (7): isProposalCurrent(), sourceFingerprint(), Active-product English translation proposals, Isolated checks (from project root, PowerShell), Later review/integration, Prepared bundle, Preparing a future review revision
+Cohesion: 0.16
+Nodes (10): isProposalCurrent(), LocalizableProduct, sourceFingerprint(), Active-product English translation proposals, Isolated checks (from project root, PowerShell), Later review/integration, Prepared bundle, Preparing a future review revision (+2 more)
 
 ### Community 116 - "Api"
 Cohesion: 0.16
 Nodes (4): Api, DjangoAdministrationStaffTests, DjangoAdministrationTests, SectionAccessTests
 
 ### Community 118 - "staff"
-Cohesion: 0.22
+Cohesion: 0.19
 Nodes (3): StaffSessionTests, staff(), StaffLoginTests
+
+### Community 119 - "extract-bird.mjs"
+Cohesion: 0.25
+Nodes (7): left, mask, pixels, seed, source, top, visited
 
 ### Community 120 - "Phases"
 Cohesion: 0.29
 Nodes (7): 1. Sign-in and sessions in Django, 2. Files and media in Django, 3. Catalog and admin logic in Django, 4. SEO and page HTML in Django, 5. The React app (Vite + React Router), 6. Tests, deployment and clean-up, Phases
-
-### Community 122 - ".call"
-Cohesion: 0.32
-Nodes (3): form(), ProductTests, stored()
 
 ### Community 124 - "Kent Fine Touch backend (Django)"
 Cohesion: 0.33
@@ -649,9 +636,13 @@ Nodes (5): AdminReviews(), call(), closeDraft(), json(), submit()
 Cohesion: 0.33
 Nodes (6): Commands, Data and media, Kent Fine Touch, Local product management, Structure and direction, Windows quick start
 
-### Community 128 - "main.tsx"
+### Community 127 - "public_products"
 Cohesion: 0.17
-Nodes (9): dependencies, lucide-react@^0.468.0, react@^19.3.1, react-dom@^19.3.1, react-router@^8.5.4, router, routes, react-dom (+1 more)
+Nodes (6): is_public(), public_product(), reviewed_public_copy(), public_products(), operation(), public_catalog()
+
+### Community 128 - "checkout_guest"
+Cohesion: 0.29
+Nodes (4): checkout_guest(), remove_unused_logos(), store_logos(), is_disposable()
 
 ### Community 129 - "Product media classification contract"
 Cohesion: 0.40
@@ -661,21 +652,13 @@ Nodes (4): Current state of the product detail pages, Data, Product media classi
 Cohesion: 0.40
 Nodes (4): التحقق ولقطات المراجعة, المراجعة, تعديل التصنيف, تنفيذ تصميم تفاصيل أطقم المكتب
 
-### Community 131 - "office_public_copy"
-Cohesion: 0.21
-Nodes (10): detail_gallery(), detail_media(), _material_conflict(), office_classifications(), office_public_copy(), office_wood_confirmed(), review_key(), reviewed_kind() (+2 more)
-
-### Community 132 - "admin-home.tsx"
-Cohesion: 0.16
-Nodes (15): AdminHome(), orderCount(), CoinStack(), Data, day(), lowStockLimit, lowStockProducts(), Metric() (+7 more)
+### Community 131 - "AdminMessages"
+Cohesion: 0.38
+Nodes (6): AdminMessages(), change(), remove(), setRead(), CopyButton(), whatsappNumber()
 
 ### Community 133 - "Kent Fine Touch shared project rules"
 Cohesion: 0.50
 Nodes (3): Git workflow — all future development sessions, Isolated browser testing, Kent Fine Touch shared project rules
-
-### Community 134 - "public_product"
-Cohesion: 0.29
-Nodes (4): public_product(), resolve_kind(), reviewed_public_copy(), with_kinds()
 
 ### Community 136 - "Shared instructions"
 Cohesion: 0.50
@@ -686,62 +669,38 @@ Cohesion: 0.50
 Nodes (3): التحقق, تحديث صفحات تفاصيل الكريستال وإكسسوارات المكتب, لقطات قبل وبعد
 
 ### Community 139 - "settings"
-Cohesion: 0.26
-Nodes (7): SocialLinks, clean_link(), current_links(), LinksSerializer, Meta, settings(), storefront_links()
-
-### Community 153 - "admin-messages.tsx"
-Cohesion: 0.23
-Nodes (9): AdminMessages(), change(), remove(), setRead(), CopyButton(), Message, Payload, useUnreadMessages() (+1 more)
-
-### Community 155 - "google_complete_reply"
-Cohesion: 0.20
-Nodes (10): google_complete_reply(), google_error(), google_identity_result(), google_pending_reply(), google_signed_in(), mark_google_sign_in(), _key(), pending_token() (+2 more)
-
-### Community 156 - "media_index"
-Cohesion: 0.31
-Nodes (7): deliver(), deliver_url(), office_gallery(), cards(), product_page(), media_index(), seo_product()
-
-### Community 157 - "google_start"
-Cohesion: 0.27
-Nodes (7): google_callback(), google_start(), safe_next(), _set(), authorization_url(), configured(), _secure()
-
-### Community 158 - "product_head"
 Cohesion: 0.29
-Nodes (5): _head(), page_head(), product_head(), public_image_url(), HeadRules
+Nodes (6): clean_link(), current_links(), LinksSerializer, Meta, settings(), storefront_links()
+
+### Community 155 - "commerce/api.py"
+Cohesion: 0.16
+Nodes (14): customer_row(), customer_stats(), google_complete_reply(), google_error(), google_identity_result(), google_pending_reply(), google_signed_in(), item_dto() (+6 more)
 
 ### Community 159 - "seo-localization.spec.ts"
-Cohesion: 0.11
-Nodes (6): officeDetails, Product, emails, bot, dataDir, plainSeoText()
+Cohesion: 0.32
+Nodes (5): officeDescription, cheerio@^1.2.0, cheerio, bot, plainSeoText()
 
-### Community 160 - "SitemapViewRules"
-Cohesion: 0.24
-Nodes (4): HiddenProductPageRules, RequestHostTests, SitemapViewRules, stored()
-
-### Community 163 - "test_guest_checkout.py"
-Cohesion: 0.31
-Nodes (3): CheckoutInputTests, logo(), png()
-
-### Community 164 - "contact.py"
-Cohesion: 0.38
-Nodes (3): address_values(), egyptian_mobile(), optional_mobile()
+### Community 164 - "error"
+Cohesion: 0.21
+Nodes (11): address_detail(), address_dto(), addresses(), change_password(), current_customer(), error(), me(), address_values() (+3 more)
 
 ## Knowledge Gaps
-- **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **39 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Photos, sharing, search snippets and staff invitations — 16–17 December 2026` connect `OfficeGalleryView` to `catalog/models.py`, `Implementation status — 5 December 2026`, `admin-home.tsx`, `StaffProfile`?**
-  _High betweenness centrality (0.373) - this node is a cross-community bridge._
-- **Should `commerce/api.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.11152882205513784 - nodes in this community are weakly interconnected._
-- **Why does `save_record()` connect `catalog/models.py` to `RawSourceTests`, `catalog/tests.py`, `.register`, `commerce/tests.py`, `OfficeGalleryView`?**
-  _High betweenness centrality (0.301) - this node is a cross-community bridge._
+- **Why does `Photos, sharing, search snippets and staff invitations — 16–17 December 2026` connect `OfficeGalleryView` to `catalog/models.py`, `Implementation status — 5 December 2026`, `useRouter`, `commerce/tests.py`?**
+  _High betweenness centrality (0.374) - this node is a cross-community bridge._
 - **Should `commerce/models.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.07259528130671507 - nodes in this community are weakly interconnected._
-- **Why does `arabicCount()` connect `admin-home.tsx` to `Admin`, `AdminCustomers`, `account.tsx`, `foundation.test.ts`, `admin-orders.tsx`, `components/admin.tsx`, `OfficeGalleryView`?**
-  _High betweenness centrality (0.292) - this node is a cross-community bridge._
+  _Cohesion score 0.06352087114337568 - nodes in this community are weakly interconnected._
+- **Why does `save_record()` connect `catalog/models.py` to `Api`, `.register`, `commerce/tests.py`, `.handle`, `OfficeGalleryView`?**
+  _High betweenness centrality (0.303) - this node is a cross-community bridge._
 - **Should `localized` be split into smaller, more focused modules?**
-  _Cohesion score 0.09921355111917725 - nodes in this community are weakly interconnected._
-- **Should `Admin` be split into smaller, more focused modules?**
-  _Cohesion score 0.07862679955703211 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08209255533199195 - nodes in this community are weakly interconnected._
+- **Why does `arabicCount()` connect `useRouter` to `home.tsx`, `account.tsx`, `admin-orders.tsx`, `components/admin.tsx`, `admin-home.tsx`, `Admin`, `sourceFingerprint`, `money`, `OfficeGalleryView`?**
+  _High betweenness centrality (0.291) - this node is a cross-community bridge._
+- **Should `money` be split into smaller, more focused modules?**
+  _Cohesion score 0.0647342995169082 - nodes in this community are weakly interconnected._
+- **Should `home.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.10317460317460317 - nodes in this community are weakly interconnected._

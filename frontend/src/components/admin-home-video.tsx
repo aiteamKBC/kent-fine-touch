@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import {
   ArrowUpRight,
   Clapperboard,
@@ -433,9 +434,7 @@ export function AdminHomeVideo({ locale }: { locale: Locale }) {
         </div>
       )}
       {!data && !loadError && (
-        <p className={panel.notice} role="status">
-          {t.loading}
-        </p>
+        <AdminSkeleton kind="form" label={t.loading} className={panel.notice} />
       )}
       {data && (
         <div className={`${panel.body} ${styles.body}`}>

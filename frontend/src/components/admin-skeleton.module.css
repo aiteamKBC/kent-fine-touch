@@ -1,0 +1,79 @@
+.bone {
+  display: block;
+  block-size: 0.85rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #efe9e1 0%, #f7f3ee 45%, #efe9e1 90%) 0 0 / 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+.rows,
+.form {
+  display: grid;
+  gap: 10px;
+  padding-block: 6px;
+}
+.form {
+  gap: 18px;
+}
+.row {
+  display: flex;
+  background: #fffdfa;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid #eee7de;
+  border-radius: 10px;
+}
+.short {
+  inline-size: 48px;
+}
+.grow {
+  flex: 1;
+  max-inline-size: 260px;
+}
+.medium {
+  inline-size: 80px;
+  margin-inline-start: auto;
+}
+.pill {
+  inline-size: 72px;
+  block-size: 1.4rem;
+  border-radius: 999px;
+}
+.field {
+  display: grid;
+  gap: 8px;
+  justify-self: stretch;
+}
+.label {
+  inline-size: 140px;
+}
+.input {
+  block-size: 42px;
+  inline-size: min(100%, 520px);
+  border-radius: 8px;
+}
+.inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+.inline .bone {
+  inline-size: 110px;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (max-width: 560px) {
+  .medium {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}

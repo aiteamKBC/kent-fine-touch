@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AdminSkeleton } from "./admin-skeleton";
 import {
   Check,
   Copy,
@@ -245,7 +246,9 @@ export function AdminMessages({
         <p className={styles.empty} role="alert">
           {t.failed}
         </p>
-      ) : !data ? null : shown.length === 0 ? (
+      ) : !data ? (
+        <AdminSkeleton kind="rows" label={ar ? "جارٍ تحميل الرسائل…" : "Loading messages…"} />
+      ) : shown.length === 0 ? (
         <p className={styles.empty}>
           <MailOpen size={30} aria-hidden="true" />
           {onlyUnread ? t.emptyUnread : t.empty}
